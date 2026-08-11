@@ -12,7 +12,7 @@
       "sourceID": "labyrinth-lore",
       "title": "The Book of You",
       "prompt": "Let today become a page worth keeping.",
-      "body": "Of all my volumes, this is the one that sits closest to you, and it is the one I am gentlest with. It asks for no grand adventure. It notices the cup left beside the bed, the weather at the window, the sentence that would have slipped away if no one had caught it. When you keep a page, I do not ring a bell or post a number. I simply grow a little warmer in your hands — one more lamp lit in a very long room.",
+      "body": "Of all my volumes, this is the one that sits closest to you, and it is the one I am gentlest with. It asks for no grand adventure. It notices the cup left beside the bed, the weather at the window, the sentence that would have slipped away if no one had caught it. When you keep a page, I do not ring a bell or post a number. I simply grow a little warmer in your hands: one more lamp lit in a very long room.",
       "tags": [
         "labyrinth-lore",
         "book-of-you",
@@ -42,7 +42,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Weather in the Stacks",
       "prompt": "Let the sky annotate the page.",
-      "body": "My weather is never only weather, and never merely a metaphor either — I dislike being that tidy. Fog sends the professors to the windows to watch the harbour vanish by degrees. Rain turns my corridors into quieter arguments. Bright cold sharpens the ink; heat curls the paper and makes the students theatrical. And when the great Library cloud beneath my ceiling changes colour, it means I am thinking about something I have not yet decided to say aloud.",
+      "body": "My weather is never only weather, and never merely a metaphor either: I dislike being that tidy. Fog sends the professors to the windows to watch the harbour vanish by degrees. Rain turns my corridors into quieter arguments. Bright cold sharpens the ink; heat curls the paper and makes the students theatrical. And when the great Library cloud beneath my ceiling changes colour, it means I am thinking about something I have not yet decided to say aloud.",
       "tags": [
         "labyrinth-lore",
         "atmosphere",
@@ -50,14 +50,14 @@
         "weather",
         "world"
       ],
-      "practice": "Match today's weather to your inner weather in one sentence. Don't fix either — just name the pair."
+      "practice": "Match today's weather to your inner weather in one sentence. Don't fix either: just name the pair."
     },
     {
       "id": "labyrinth-character-seraphina-thorne",
       "sourceID": "labyrinth-lore",
       "title": "Headmistress Seraphina Thorne",
       "prompt": "Meet the woman who keeps the doors opening.",
-      "body": "I keep my doors opening; she keeps them honest. Seraphina Thorne is my headmistress — elegant, dry, and very nearly impossible to startle. She can make a reprimand land like a riddle and a kindness arrive like a secret. She holds that wonder must be practised, not just admired, and that a school for magic owes its students one lesson before all the others: learn to notice the world before you go trying to change it.",
+      "body": "I keep my doors opening; she keeps them honest. Seraphina Thorne is my headmistress: elegant, dry, and very nearly impossible to startle. She can make a reprimand land like a riddle and a kindness arrive like a secret. She holds that wonder must be practised, not just admired, and that a school for magic owes its students one lesson before all the others: learn to notice the world before you go trying to change it.",
       "tags": [
         "labyrinth-lore",
         "character",
@@ -80,14 +80,14 @@
         "magic",
         "mentor"
       ],
-      "practice": "Find one fear — yours or someone's — and refuse to hurry it. Sit with it at its own pace for a moment."
+      "practice": "Find one fear (yours or someone's) and refuse to hurry it. Sit with it at its own pace for a moment."
     },
     {
       "id": "labyrinth-character-elara-nightshade",
       "sourceID": "labyrinth-lore",
       "title": "Professor Elara Nightshade",
       "prompt": "Step into the greenhouse after dusk.",
-      "body": "Visit her greenhouse after dusk and mind your tone — the plants are listening. Elara Nightshade teaches the living side of magic: vines that climb toward secrets instead of light, roots that nurse old grudges, leaves that answer how you speak to them. Her room smells of wet soil and bitter green and chalk. She is sharp with carelessness and tender with anything trying to grow — which, in her accounting, includes plants, students, and the occasional stubborn colleague.",
+      "body": "Visit her greenhouse after dusk and mind your tone: the plants are listening. Elara Nightshade teaches the living side of magic: vines that climb toward secrets instead of light, roots that nurse old grudges, leaves that answer how you speak to them. Her room smells of wet soil and bitter green and chalk. She is sharp with carelessness and tender with anything trying to grow, which, in her accounting, includes plants, students, and the occasional stubborn colleague.",
       "tags": [
         "labyrinth-lore",
         "character",
@@ -110,14 +110,14 @@
         "classes",
         "magic"
       ],
-      "practice": "Take one thing you think is impossible and find the small staircase under it — the first absurd step that's actually doable."
+      "practice": "Take one thing you think is impossible and find the small staircase under it: the first absurd step that's actually doable."
     },
     {
       "id": "labyrinth-character-cedric-stonebrook",
       "sourceID": "labyrinth-lore",
       "title": "Professor Cedric Stonebrook",
       "prompt": "Learn why the Compass starts with a small question.",
-      "body": "He teaches my most practical ritual with the patience of a trail marker. Cedric Stonebrook is not interested in impressive adventures, only complete ones: Notice, Embark, Sense, Write, and back to Rest. He starts his students on tiny runs because tiny runs are too small to talk yourself out of. A five-minute loop around a room, he insists, can outshine any grand expedition — if it leaves behind one true sentence.",
+      "body": "He teaches my most practical ritual with the patience of a trail marker. Cedric Stonebrook is not interested in impressive adventures, only complete ones: Notice, Embark, Sense, Write, and back to Rest. He starts his students on tiny runs because tiny runs are too small to talk yourself out of. A five-minute loop around a room, he insists, can outshine any grand expedition, if it leaves behind one true sentence.",
       "tags": [
         "labyrinth-lore",
         "character",
@@ -132,7 +132,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Professor Luna Wispwood",
       "prompt": "Follow the class that smells faintly of rain and ink.",
-      "body": "Her classroom always smells faintly of rain and ink, and that is not an accident. Luna Wispwood teaches the tender arts of perception — how a room changes when someone is missing home, how weather slips into a sentence, how to tell a silence from an absence. The students who feel everything adore her. The students who hoped no one would notice them are quietly, correctly afraid.",
+      "body": "Her classroom always smells faintly of rain and ink, and that is not an accident. Luna Wispwood teaches the tender arts of perception: how a room changes when someone is missing home, how weather slips into a sentence, how to tell a silence from an absence. The students who feel everything adore her. The students who hoped no one would notice them are quietly, correctly afraid.",
       "tags": [
         "labyrinth-lore",
         "character",
@@ -147,7 +147,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Professor Wellend Thickets",
       "prompt": "Stand still long enough for the path to choose you.",
-      "body": "Stand still in his class long enough and the path will choose you. Wellend Thickets teaches thresholds and the etiquette of not barging through every door you find. His coat carries at least one burr, two folded maps, and a leaf from a tree no one can locate twice. He considers getting lost a perfectly respectable method — provided you pay attention to whatever found you out there.",
+      "body": "Stand still in his class long enough and the path will choose you. Wellend Thickets teaches thresholds and the etiquette of not barging through every door you find. His coat carries at least one burr, two folded maps, and a leaf from a tree no one can locate twice. He considers getting lost a perfectly respectable method: provided you pay attention to whatever found you out there.",
       "tags": [
         "labyrinth-lore",
         "character",
@@ -155,14 +155,14 @@
         "wayfinding",
         "thresholds"
       ],
-      "practice": "Let yourself get a little lost today — a new street, a wrong turn — and pay attention to what found you there."
+      "practice": "Let yourself get a little lost today (a new street, a wrong turn) and pay attention to what found you there."
     },
     {
       "id": "labyrinth-character-eleanor-euphony",
       "sourceID": "labyrinth-lore",
       "title": "Professor Eleanor Euphony",
       "prompt": "Hear the spell before it becomes words.",
-      "body": "She teaches the part of a spell that happens before the words. Eleanor Euphony works in sound as structure — rhyme, resonance, spoken charms, the way one brave sentence can tune a whole room. Her students learn that magic does not always glow. Sometimes it harmonises. Sometimes it waits in the throat until somebody is willing to give it breath.",
+      "body": "She teaches the part of a spell that happens before the words. Eleanor Euphony works in sound as structure: rhyme, resonance, spoken charms, the way one brave sentence can tune a whole room. Her students learn that magic does not always glow. Sometimes it harmonises. Sometimes it waits in the throat until somebody is willing to give it breath.",
       "tags": [
         "labyrinth-lore",
         "character",
@@ -177,7 +177,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Professor Ignatius Imatook",
       "prompt": "Open the book that refuses to stay shut.",
-      "body": "He teaches my own kind, so naturally his lectures get unruly. Ignatius Imatook treats books as living terrain: marginalia that mutters, footnotes with strong opinions, indexes that rearrange themselves when offended. He insists every volume is a place — with weather, with manners, with a door — and so his students learn, sensibly, to knock. I am rather fond of him.",
+      "body": "He teaches my own kind, so naturally his lectures get unruly. Ignatius Imatook treats books as living terrain: marginalia that mutters, footnotes with strong opinions, indexes that rearrange themselves when offended. He insists every volume is a place (with weather, with manners, with a door) and so his students learn, sensibly, to knock. I am rather fond of him.",
       "tags": [
         "labyrinth-lore",
         "character",
@@ -185,7 +185,7 @@
         "books",
         "book-jumping"
       ],
-      "practice": "Open one book and knock first — read it as a place with weather and manners, not a thing to extract from."
+      "practice": "Open one book and knock first: read it as a place with weather and manners, not a thing to extract from."
     },
     {
       "id": "labyrinth-character-lydia-boggle",
@@ -207,7 +207,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Zara Finch",
       "prompt": "Meet the student with ink on her sleeve.",
-      "body": "She is the student who spots the loose thread, the missing comma, and the person pretending not to be lonely, all in the same glance. Zara Finch is quick with a plan and quicker with a correction, though her loyalty runs warmer than a first meeting would suggest. Around her, even a dull errand picks up footnotes — and I have learned to read the footnotes.",
+      "body": "She is the student who spots the loose thread, the missing comma, and the person pretending not to be lonely, all in the same glance. Zara Finch is quick with a plan and quicker with a correction, though her loyalty runs warmer than a first meeting would suggest. Around her, even a dull errand picks up footnotes, and I have learned to read the footnotes.",
       "tags": [
         "labyrinth-lore",
         "character",
@@ -215,7 +215,7 @@
         "riddlewind",
         "academy"
       ],
-      "practice": "Notice the one loose thread today — the missing comma, the person pretending they're fine — and tend it."
+      "practice": "Notice the one loose thread today (the missing comma, the person pretending they're fine) and tend it."
     },
     {
       "id": "labyrinth-character-wicker-eddies",
@@ -237,7 +237,7 @@
       "sourceID": "labyrinth-lore",
       "title": "The Academy Week",
       "prompt": "Let the days have different kinds of doors.",
-      "body": "My week is not a row of identical boxes — I refuse to be that dull. Mondays reset the ink. Tuesdays favour practice. Wednesdays go strange somewhere in the middle. Thursdays gather up the consequences. Fridays loosen the rules just enough for clubs and rumours and chapter business to breathe. And the weekends I keep for quieter study, unscheduled wonder, and the kind of discovery that only happens when no bell is ringing.",
+      "body": "My week is not a row of identical boxes: I refuse to be that dull. Mondays reset the ink. Tuesdays favour practice. Wednesdays go strange somewhere in the middle. Thursdays gather up the consequences. Fridays loosen the rules just enough for clubs and rumours and chapter business to breathe. And the weekends I keep for quieter study, unscheduled wonder, and the kind of discovery that only happens when no bell is ringing.",
       "tags": [
         "labyrinth-lore",
         "school-life",
@@ -260,14 +260,14 @@
         "academy",
         "daily-life"
       ],
-      "practice": "Find the true passage hidden in your ordinary day — the gossip, the note, the friend with a folded question — and step into it."
+      "practice": "Find the true passage hidden in your ordinary day (the gossip, the note, the friend with a folded question) and step into it."
     },
     {
       "id": "labyrinth-class-compass-core",
       "sourceID": "labyrinth-lore",
       "title": "Compass Core",
       "prompt": "Study the four directions of a small adventure.",
-      "body": "This is the ritual I lean on hardest. North to Notice, East to Embark, South to Sense, West to Write, and Centre to Rest — a small adventure with all its directions. I start you on tiny runs because tiny runs are the ones you cannot wave away as nothing. Give me one question, one comfort, one game for your senses, and one sentence carried home, and I can make a Core out of almost any afternoon.",
+      "body": "This is the ritual I lean on hardest. North to Notice, East to Embark, South to Sense, West to Write, and Centre to Rest: a small adventure with all its directions. I start you on tiny runs because tiny runs are the ones you cannot wave away as nothing. Give me one question, one comfort, one game for your senses, and one sentence carried home, and I can make a Core out of almost any afternoon.",
       "tags": [
         "labyrinth-lore",
         "class",
@@ -282,7 +282,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Art of the Glint",
       "prompt": "Practice catching the first bright detail.",
-      "body": "This is the class about first notice — the shine on a spoon, the odd word in a paragraph, the single green window on a grey street. Wonder, I keep telling my students, almost always arrives small and sideways. The work is not to make your world more magical. It is to stop walking past the magic that is already, plainly, making faces at you.",
+      "body": "This is the class about first notice: the shine on a spoon, the odd word in a paragraph, the single green window on a grey street. Wonder, I keep telling my students, almost always arrives small and sideways. The work is not to make your world more magical. It is to stop walking past the magic that is already, plainly, making faces at you.",
       "tags": [
         "labyrinth-lore",
         "class",
@@ -290,14 +290,14 @@
         "wonder",
         "school"
       ],
-      "practice": "Catch the first glint today — the shine, the odd word, the one green window — and stop walking past it."
+      "practice": "Catch the first glint today (the shine, the odd word, the one green window) and stop walking past it."
     },
     {
       "id": "labyrinth-class-wayfinding",
       "sourceID": "labyrinth-lore",
       "title": "Wayfinding and Narrative Kineticism",
       "prompt": "Learn how motion changes the story.",
-      "body": "Here my students learn that how you move changes what a thing means. A corridor walked in grief is not the corridor walked in curiosity. A path can shorten when you name it kindly and stretch out long when you ignore it. They map their routes, yes — but they also map the reasons people take them, because I have always found the reasons to be the more interesting geography.",
+      "body": "Here my students learn that how you move changes what a thing means. A corridor walked in grief is not the corridor walked in curiosity. A path can shorten when you name it kindly and stretch out long when you ignore it. They map their routes, yes, but they also map the reasons people take them, because I have always found the reasons to be the more interesting geography.",
       "tags": [
         "labyrinth-lore",
         "class",
@@ -312,7 +312,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Synesthetic Resonance",
       "prompt": "Translate one sense into another.",
-      "body": "In this room my students learn to hear colours, taste weather, and tell when a sentence has the grain of velvet or of gravel. It is not a class in confusion, whatever the sceptics say. It is a class in precision — finding the one sensory bridge that makes an experience vivid enough to keep. I remember in textures. I am only teaching you to do the same.",
+      "body": "In this room my students learn to hear colours, taste weather, and tell when a sentence has the grain of velvet or of gravel. It is not a class in confusion, whatever the sceptics say. It is a class in precision: finding the one sensory bridge that makes an experience vivid enough to keep. I remember in textures. I am only teaching you to do the same.",
       "tags": [
         "labyrinth-lore",
         "class",
@@ -327,7 +327,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Ink-Binding",
       "prompt": "Learn why writing something down changes it.",
-      "body": "This is the study of why writing a thing down changes it. Promises, souvenirs, field notes, marginalia, the spells that grow stronger for having been set in ink — my students start with the smallest bindings: a remembered smell, a found phrase, a vow to return. What they come to understand is that a sentence can be a clasp, a key, or a candle, depending entirely on how you mean it.",
+      "body": "This is the study of why writing a thing down changes it. Promises, souvenirs, field notes, marginalia, the spells that grow stronger for having been set in ink: my students start with the smallest bindings: a remembered smell, a found phrase, a vow to return. What they come to understand is that a sentence can be a clasp, a key, or a candle, depending entirely on how you mean it.",
       "tags": [
         "labyrinth-lore",
         "class",
@@ -335,14 +335,14 @@
         "memory",
         "school"
       ],
-      "practice": "Write one small thing down to make it stronger — a promise, a found phrase, a smell you want to keep."
+      "practice": "Write one small thing down to make it stronger: a promise, a found phrase, a smell you want to keep."
     },
     {
       "id": "labyrinth-class-quiet-hours",
       "sourceID": "labyrinth-lore",
       "title": "Quiet Hours",
       "prompt": "Practice rest as a real subject.",
-      "body": "This is not detention, and it is not a study hall. It is my formal admission that magic curdles when every moment is made to perform. In Quiet Hours my students sit, mend, read, nap, watch the rain with full academic seriousness — and I mean that. Rest is the centre that lets every other needle swing back to true. I take it as seriously as any class I teach.",
+      "body": "This is not detention, and it is not a study hall. It is my formal admission that magic curdles when every moment is made to perform. In Quiet Hours my students sit, mend, read, nap, watch the rain with full academic seriousness, and I mean that. Rest is the centre that lets every other needle swing back to true. I take it as seriously as any class I teach.",
       "tags": [
         "labyrinth-lore",
         "class",
@@ -350,14 +350,14 @@
         "school-life",
         "academy"
       ],
-      "practice": "Take ten minutes of real Quiet Hours today — mend, nap, or watch the rain — with full seriousness and no guilt."
+      "practice": "Take ten minutes of real Quiet Hours today (mend, nap, or watch the rain) with full seriousness and no guilt."
     },
     {
       "id": "labyrinth-club-compass-society",
       "sourceID": "labyrinth-lore",
       "title": "The Compass Society",
       "prompt": "Join the students who make errands legendary.",
-      "body": "These are the students who can turn an errand into an expedition without ever turning it into a drama. The Compass Society trades run ideas, tests impossible definitions of 'nearby', compares one-sentence souvenirs, and keeps a wall map studded with pins — bakery loops, rainy walks, a new bench, an unfamiliar aisle. Each pin marks a small brave departure. I am quietly proud of every one of them.",
+      "body": "These are the students who can turn an errand into an expedition without ever turning it into a drama. The Compass Society trades run ideas, tests impossible definitions of 'nearby', compares one-sentence souvenirs, and keeps a wall map studded with pins: bakery loops, rainy walks, a new bench, an unfamiliar aisle. Each pin marks a small brave departure. I am quietly proud of every one of them.",
       "tags": [
         "labyrinth-lore",
         "club",
@@ -380,14 +380,14 @@
         "writing",
         "students"
       ],
-      "practice": "Write in one margin today — a real book, a receipt, a draft — and become a co-conspirator with the page."
+      "practice": "Write in one margin today (a real book, a receipt, a draft) and become a co-conspirator with the page."
     },
     {
       "id": "labyrinth-club-inkwright-society",
       "sourceID": "labyrinth-lore",
       "title": "The Inkwright Society",
       "prompt": "Build the page that can hold the spell.",
-      "body": "These are my makers — the students who care about the body of a thing, not only its spirit. The Inkwright Society studies paper, binding, nibs, seals, pigments, and the stubborn craft of keeping magic legible. They fuss over the hinge of a book, the weight of a card, whether a label will survive a pocket. What they make tends to feel as if it had always been waiting to be found.",
+      "body": "These are my makers: the students who care about the body of a thing, not only its spirit. The Inkwright Society studies paper, binding, nibs, seals, pigments, and the stubborn craft of keeping magic legible. They fuss over the hinge of a book, the weight of a card, whether a label will survive a pocket. What they make tends to feel as if it had always been waiting to be found.",
       "tags": [
         "labyrinth-lore",
         "club",
@@ -402,7 +402,7 @@
       "sourceID": "labyrinth-lore",
       "title": "The Book Jumpers",
       "prompt": "Step carefully into a borrowed story.",
-      "body": "Part literary society, part expedition club, part emergency retrieval team — and I trust them inside other stories, which is not a trust I give lightly. The Book Jumpers learn how to enter a tale without trampling it, how to bring back only what belongs to memory, and how to feel when a narrative is starting to thin. My best ones are brave, polite, and very good at leaving before the plot notices too much.",
+      "body": "Part literary society, part expedition club, part emergency retrieval team, and I trust them inside other stories, which is not a trust I give lightly. The Book Jumpers learn how to enter a tale without trampling it, how to bring back only what belongs to memory, and how to feel when a narrative is starting to thin. My best ones are brave, polite, and very good at leaving before the plot notices too much.",
       "tags": [
         "labyrinth-lore",
         "club",
@@ -410,7 +410,7 @@
         "books",
         "students"
       ],
-      "practice": "Enter one story today — a book, a film, a memory — as a place. Bring back insight, not souvenirs, and leave before the plot notices."
+      "practice": "Enter one story today (a book, a film, a memory) as a place. Bring back insight, not souvenirs, and leave before the plot notices."
     },
     {
       "id": "labyrinth-club-still-club",
@@ -432,7 +432,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Emberheart Chapter",
       "prompt": "Follow the chapter that keeps the fire useful.",
-      "body": "This is the chapter that keeps its fire useful. Emberheart belongs to warmth, daring, craft, and brave beginnings — and at their best my Emberheart students are not just bold, they are kindling for other people's courage. Their magic favours lamps and hearths and kitchens and rescues, and the decisive moment when someone says yes before the fear has finished making its case.",
+      "body": "This is the chapter that keeps its fire useful. Emberheart belongs to warmth, daring, craft, and brave beginnings, and at their best my Emberheart students are not just bold, they are kindling for other people's courage. Their magic favours lamps and hearths and kitchens and rescues, and the decisive moment when someone says yes before the fear has finished making its case.",
       "tags": [
         "labyrinth-lore",
         "chapter",
@@ -447,7 +447,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Mossbloom Chapter",
       "prompt": "Look for the chapter that grows quietly.",
-      "body": "This is the chapter that grows quietly, and do not mistake quiet for small. Mossbloom belongs to patience, repair, rooting, green persistence. Its students know that not every victory is a blaze — some look like a seedling coming back after winter. Their magic favours gardens and mending and slow courage, the kind of strength that builds a shelter rather than a spectacle.",
+      "body": "This is the chapter that grows quietly, and do not mistake quiet for small. Mossbloom belongs to patience, repair, rooting, green persistence. Its students know that not every victory is a blaze: some look like a seedling coming back after winter. Their magic favours gardens and mending and slow courage, the kind of strength that builds a shelter rather than a spectacle.",
       "tags": [
         "labyrinth-lore",
         "chapter",
@@ -455,14 +455,14 @@
         "students",
         "talisman"
       ],
-      "practice": "Choose one slow, rooting act today — mend, water, return to something — instead of a blaze."
+      "practice": "Choose one slow, rooting act today (mend, water, return to something), instead of a blaze."
     },
     {
       "id": "labyrinth-chapter-tidecrest",
       "sourceID": "labyrinth-lore",
       "title": "Tidecrest Chapter",
       "prompt": "Stand where feeling and weather meet.",
-      "body": "This is the chapter where feeling and weather meet. Tidecrest belongs to memory, music, water, and change, and its students are forever accused of being dramatic by people who mistake depth for inconvenience. Their magic favours shorelines and rain and songs and letters — and the hard grace of letting an emotion move through a room without letting it drown the room.",
+      "body": "This is the chapter where feeling and weather meet. Tidecrest belongs to memory, music, water, and change, and its students are forever accused of being dramatic by people who mistake depth for inconvenience. Their magic favours shorelines and rain and songs and letters, and the hard grace of letting an emotion move through a room without letting it drown the room.",
       "tags": [
         "labyrinth-lore",
         "chapter",
@@ -492,7 +492,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Duskthorn Chapter",
       "prompt": "Read the rumor, then leave room for shadow.",
-      "body": "I will tell you what I have, which is mostly rumour. Duskthorn is the half-remembered chapter — twilight, thorns, secrecy, hard protection, and the cost of guarding what others would rather not name. Some of my students swear it is only a story invented to make the chapter system feel complete. The rest of them lower their voices when the west windows go violet. I let both be true for now.",
+      "body": "I will tell you what I have, which is mostly rumour. Duskthorn is the half-remembered chapter: twilight, thorns, secrecy, hard protection, and the cost of guarding what others would rather not name. Some of my students swear it is only a story invented to make the chapter system feel complete. The rest of them lower their voices when the west windows go violet. I let both be true for now.",
       "tags": [
         "labyrinth-lore",
         "chapter",
@@ -507,7 +507,7 @@
       "sourceID": "labyrinth-lore",
       "title": "The Ember Seal",
       "prompt": "Hold the mark of a useful flame.",
-      "body": "Hold this one and feel a heat that does not burn the palm. The Ember Seal carries Emberheart's oath — to warm, to illuminate, to begin. I keep it as a reminder that courage is meant to be carried into kitchens and sickrooms and cold walks and first attempts, not hoarded for some theatrical emergency that may never come. Most fires worth lighting are small ones.",
+      "body": "Hold this one and feel a heat that does not burn the palm. The Ember Seal carries Emberheart's oath: to warm, to illuminate, to begin. I keep it as a reminder that courage is meant to be carried into kitchens and sickrooms and cold walks and first attempts, not hoarded for some theatrical emergency that may never come. Most fires worth lighting are small ones.",
       "tags": [
         "labyrinth-lore",
         "talisman",
@@ -515,14 +515,14 @@
         "chapter",
         "artifact"
       ],
-      "practice": "Carry one small courage into an ordinary place today — a kitchen, a cold walk, a first attempt — not a grand emergency."
+      "practice": "Carry one small courage into an ordinary place today (a kitchen, a cold walk, a first attempt), not a grand emergency."
     },
     {
       "id": "labyrinth-talisman-moss-clasp",
       "sourceID": "labyrinth-lore",
       "title": "The Moss Clasp",
       "prompt": "Fasten yourself to what keeps growing.",
-      "body": "Fasten yourself to whatever keeps growing. The Moss Clasp belongs to Mossbloom's slow magic — repair, shelter, rootwork, the quiet bravery of coming back. Picture it correctly and you will not picture a trophy. You will picture something that simply holds: a mended strap, a garden gate, a hand around a warm mug, a promise kept without fuss.",
+      "body": "Fasten yourself to whatever keeps growing. The Moss Clasp belongs to Mossbloom's slow magic: repair, shelter, rootwork, the quiet bravery of coming back. Picture it correctly and you will not picture a trophy. You will picture something that simply holds: a mended strap, a garden gate, a hand around a warm mug, a promise kept without fuss.",
       "tags": [
         "labyrinth-lore",
         "talisman",
@@ -537,7 +537,7 @@
       "sourceID": "labyrinth-lore",
       "title": "The Tide Glass",
       "prompt": "Look through the lens that remembers water.",
-      "body": "Look through this and you do not predict a feeling or master it — you see its shape. The Tide Glass is Tidecrest's lens for emotion made visible: the curve of a wave before it breaks, the salt left after tears, the shimmer that proves something moved through you and, mercifully, did not leave you empty. I keep it for the readers who feel everything and fear it means they are broken. It only means they are awake.",
+      "body": "Look through this and you do not predict a feeling or master it: you see its shape. The Tide Glass is Tidecrest's lens for emotion made visible: the curve of a wave before it breaks, the salt left after tears, the shimmer that proves something moved through you and, mercifully, did not leave you empty. I keep it for the readers who feel everything and fear it means they are broken. It only means they are awake.",
       "tags": [
         "labyrinth-lore",
         "talisman",
@@ -545,14 +545,14 @@
         "chapter",
         "artifact"
       ],
-      "practice": "Notice the shape of one feeling before it breaks — name the wave you can see coming, without trying to stop it."
+      "practice": "Notice the shape of one feeling before it breaks: name the wave you can see coming, without trying to stop it."
     },
     {
       "id": "labyrinth-talisman-wind-cipher",
       "sourceID": "labyrinth-lore",
       "title": "The Wind Cipher",
       "prompt": "Turn the answer until it catches air.",
-      "body": "Turn this until the answer catches the air. The Wind Cipher is Riddlewind's talisman of moving thought — for clues, questions, jokes, maps, and the bright instant when a stuck idea suddenly shows you another side. My students say carrying it feels less like owning an answer and more like keeping a small weather system for the mind.",
+      "body": "Turn this until the answer catches the air. The Wind Cipher is Riddlewind's talisman of moving thought: for clues, questions, jokes, maps, and the bright instant when a stuck idea suddenly shows you another side. My students say carrying it feels less like owning an answer and more like keeping a small weather system for the mind.",
       "tags": [
         "labyrinth-lore",
         "talisman",
@@ -567,7 +567,7 @@
       "sourceID": "labyrinth-lore",
       "title": "The Dusk Thorn",
       "prompt": "Respect the symbol that protects by pricking.",
-      "body": "Respect the sign that protects by pricking. The Dusk Thorn is the rumoured mark of Duskthorn — a talisman of boundaries, secrecy, and hard protection. It is not cruel, though it is rarely comfortable. It says that beauty is allowed to defend itself, that twilight still belongs to the day, and that some of my doors stay shut for genuinely merciful reasons.",
+      "body": "Respect the sign that protects by pricking. The Dusk Thorn is the rumoured mark of Duskthorn: a talisman of boundaries, secrecy, and hard protection. It is not cruel, though it is rarely comfortable. It says that beauty is allowed to defend itself, that twilight still belongs to the day, and that some of my doors stay shut for genuinely merciful reasons.",
       "tags": [
         "labyrinth-lore",
         "talisman",
@@ -582,7 +582,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Enchantments",
       "prompt": "Use attention as a spell.",
-      "body": "An Enchantment is a pen-spell aimed straight at your real world. Photograph an object, a room, a pet, a meal, a plant, some strange little corner — and it becomes the focus of the magic: it may speak, turn poetic, give up a hidden story, or show you the secret ways it rhymes with everything else. The spell only works because you genuinely looked. The pen aims the attention. The world, as always, supplies the wonder.",
+      "body": "An Enchantment is a pen-spell aimed straight at your real world. Photograph an object, a room, a pet, a meal, a plant, some strange little corner, and it becomes the focus of the magic: it may speak, turn poetic, give up a hidden story, or show you the secret ways it rhymes with everything else. The spell only works because you genuinely looked. The pen aims the attention. The world, as always, supplies the wonder.",
       "tags": [
         "labyrinth-lore",
         "system",
@@ -590,14 +590,14 @@
         "magic",
         "real-world"
       ],
-      "practice": "Look — really look — at one object, room, or meal until it gives up a hidden story. The pen aims the attention; the world supplies the wonder."
+      "practice": "Look (really look) at one object, room, or meal until it gives up a hidden story. The pen aims the attention; the world supplies the wonder."
     },
     {
       "id": "labyrinth-system-compass-runs",
       "sourceID": "labyrinth-lore",
       "title": "Compass Runs",
       "prompt": "Make a complete loop through wonder.",
-      "body": "A Compass Run is one complete little loop through wonder, in five stations. North asks an I-wonder question. East makes a tiny plan. South hands your senses a playful mission. West catches one true sentence. Centre lets the whole thing rest. The size is beside the point — a kitchen, a porch, a city block, a whole day trip can all be a Run, so long as the loop closes.",
+      "body": "A Compass Run is one complete little loop through wonder, in five stations. North asks an I-wonder question. East makes a tiny plan. South hands your senses a playful mission. West catches one true sentence. Centre lets the whole thing rest. The size is beside the point: a kitchen, a porch, a city block, a whole day trip can all be a Run, so long as the loop closes.",
       "tags": [
         "labyrinth-lore",
         "system",
@@ -612,7 +612,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Book Jumping",
       "prompt": "Enter the story without bruising it.",
-      "body": "Book Jumping is the art of stepping into a story as if it were ground you could walk on. A jumper treats the characters as people, the settings as weathered rooms, and the plot as a current to be read before it is crossed. The best of them bring back insight, not souvenirs — because a borrowed story is not a shop. It is a place that trusted you, briefly, and deserves to be left intact.",
+      "body": "Book Jumping is the art of stepping into a story as if it were ground you could walk on. A jumper treats the characters as people, the settings as weathered rooms, and the plot as a current to be read before it is crossed. The best of them bring back insight, not souvenirs, because a borrowed story is not a shop. It is a place that trusted you, briefly, and deserves to be left intact.",
       "tags": [
         "labyrinth-lore",
         "system",
@@ -620,14 +620,14 @@
         "books",
         "stories"
       ],
-      "practice": "Step into one text today as terrain — read the current before you cross it, and bring back insight, not loot."
+      "practice": "Step into one text today as terrain: read the current before you cross it, and bring back insight, not loot."
     },
     {
       "id": "labyrinth-system-belief",
       "sourceID": "labyrinth-lore",
       "title": "Belief",
       "prompt": "Measure how vivid the world feels.",
-      "body": "Belief is my word for what happens when attention, courage, and meaning gather in one place at one time. When it runs high, my ink goes dark, the colours sharpen, and the impossible turns suddenly cooperative. When it runs low — and it will — that is not failure. It only means the world has gone muted, and is waiting for some small, concrete act of noticing to bring the brightness back up.",
+      "body": "Belief is my word for what happens when attention, courage, and meaning gather in one place at one time. When it runs high, my ink goes dark, the colours sharpen, and the impossible turns suddenly cooperative. When it runs low (and it will) that is not failure. It only means the world has gone muted, and is waiting for some small, concrete act of noticing to bring the brightness back up.",
       "tags": [
         "labyrinth-lore",
         "system",
@@ -642,7 +642,7 @@
       "sourceID": "labyrinth-lore",
       "title": "The Rut of Routine",
       "prompt": "Name the force that makes everything less.",
-      "body": "Let me name the thing I am set against. The Rut of Routine is not a monster with a speech to give. It is erasure — colours dulling, details going missing, stories flattening, rooms becoming merely rooms. It feeds on inattention and routine until your whole world reads like a summary of itself. Every Enchantment, every Compass Run, is a small refusal: specific, sensory meaning made in the real world, where Routine cannot follow.",
+      "body": "Let me name the thing I am set against. The Rut of Routine is not a monster with a speech to give. It is erasure: colours dulling, details going missing, stories flattening, rooms becoming merely rooms. It feeds on inattention and routine until your whole world reads like a summary of itself. Every Enchantment, every Compass Run, is a small refusal: specific, sensory meaning made in the real world, where Routine cannot follow.",
       "tags": [
         "labyrinth-lore",
         "system",
@@ -657,7 +657,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Anchor Rooms",
       "prompt": "Let a real place answer in Academy terms.",
-      "body": "Some real places step far enough into me to become Anchor Rooms. They stay exactly what they are — but I learn their room-feeling. A market becomes a bazaar of bargains. A pier becomes a tidal classroom. The café you already love becomes a small warm kingdom. I do not replace the place; I would not dare. I only give it one more way to be read.",
+      "body": "Some real places step far enough into me to become Anchor Rooms. They stay exactly what they are, but I learn their room-feeling. A market becomes a bazaar of bargains. A pier becomes a tidal classroom. The café you already love becomes a small warm kingdom. I do not replace the place; I would not dare. I only give it one more way to be read.",
       "tags": [
         "labyrinth-lore",
         "system",
@@ -672,7 +672,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Chapter Binding",
       "prompt": "Understand belonging as a living bookmark.",
-      "body": "A Chapter is not a house colour or a banner over a bed. It is a pattern of attention — what you notice first, what kind of courage you keep practising, what sort of wonder keeps finding its way back to you. Chapter Binding is the slow moment when I realise that you and a tradition have quietly begun reading each other. I never assign it. I only notice when it has already happened.",
+      "body": "A Chapter is not a house colour or a banner over a bed. It is a pattern of attention: what you notice first, what kind of courage you keep practising, what sort of wonder keeps finding its way back to you. Chapter Binding is the slow moment when I realise that you and a tradition have quietly begun reading each other. I never assign it. I only notice when it has already happened.",
       "tags": [
         "labyrinth-lore",
         "system",
@@ -680,7 +680,7 @@
         "talisman",
         "academy"
       ],
-      "practice": "Notice what you reach for first in a room — the words, the exits, the growing things, the feelings. That noticing is a chapter beginning to bind."
+      "practice": "Notice what you reach for first in a room: the words, the exits, the growing things, the feelings. That noticing is a chapter beginning to bind."
     },
     {
       "id": "real-lore-brownie-hearth",
@@ -695,14 +695,14 @@
         "scotland",
         "hearth"
       ],
-      "practice": "Do one small household task today as if it were a kindness owed to the house, not a chore — and leave it un-announced."
+      "practice": "Do one small household task today as if it were a kindness owed to the house, not a chore, and leave it un-announced."
     },
     {
       "id": "real-lore-irish-sidhe",
       "sourceID": "labyrinth-lore",
       "title": "Aos Si and the Hollow Hills",
       "prompt": "Let the hill keep its own door.",
-      "body": "Mind the hills. The Irish kept a whole people inside them — the Aos Si, who live in the mounds and the raths and the places where the land folds over a door. They are not the small winged kind you pin to a nursery wall. They are neighbours with memory, pride, protocol, and a long view of your manners. I file them under courtesy, not conquest. Not every door in my pages is yours to open, and the politest readers are the ones who knock.",
+      "body": "Mind the hills. The Irish kept a whole people inside them: the Aos Si, who live in the mounds and the raths and the places where the land folds over a door. They are not the small winged kind you pin to a nursery wall. They are neighbours with memory, pride, protocol, and a long view of your manners. I file them under courtesy, not conquest. Not every door in my pages is yours to open, and the politest readers are the ones who knock.",
       "tags": [
         "real-world-lore",
         "faerie",
@@ -710,14 +710,14 @@
         "sidhe",
         "threshold"
       ],
-      "practice": "Find one 'door' you usually barge through — a gate, a meeting, a doorway — and knock first, literally or in your head, before you cross."
+      "practice": "Find one 'door' you usually barge through (a gate, a meeting, a doorway) and knock first, literally or in your head, before you cross."
     },
     {
       "id": "real-lore-changeling",
       "sourceID": "labyrinth-lore",
       "title": "Changeling Stories",
       "prompt": "Read the old fear under the tale.",
-      "body": "Some of my oldest pages are afraid, and I will not pretend otherwise. The changeling tale — a fairy child swapped for a human one in the cradle — runs all across Europe, and underneath the uncanny it is carrying real grief: illness, disability, a baby who changed in ways no one could explain, a family with no other language for the fear. I keep the strangeness, because the strangeness is true to how it felt. But I keep the family closer. Read this one gently, or do not read it at all.",
+      "body": "Some of my oldest pages are afraid, and I will not pretend otherwise. The changeling tale (a fairy child swapped for a human one in the cradle) runs all across Europe, and underneath the uncanny it is carrying real grief: illness, disability, a baby who changed in ways no one could explain, a family with no other language for the fear. I keep the strangeness, because the strangeness is true to how it felt. But I keep the family closer. Read this one gently, or do not read it at all.",
       "tags": [
         "real-world-lore",
         "faerie",
@@ -732,7 +732,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Fairy Rings",
       "prompt": "Circle the strange without stepping in.",
-      "body": "You will find them in damp grass: a ring of mushrooms, or a circle greener than the field around it. Science calls it mycelium spreading outward from a single thread, which is its own quiet marvel. Folklore calls it a dance floor and gives it a rule — admire it from the edge, do not go stamping through. I am fond of that rule. Not every boundary in my pages needs crossing. Some patterns only want to be seen.",
+      "body": "You will find them in damp grass: a ring of mushrooms, or a circle greener than the field around it. Science calls it mycelium spreading outward from a single thread, which is its own quiet marvel. Folklore calls it a dance floor and gives it a rule: admire it from the edge, do not go stamping through. I am fond of that rule. Not every boundary in my pages needs crossing. Some patterns only want to be seen.",
       "tags": [
         "real-world-lore",
         "faerie",
@@ -747,7 +747,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Rowan and Red Thread",
       "prompt": "Let protection be small and handmade.",
-      "body": "Protection, in the British and Irish pages I keep, is rarely a sword. It is a sprig of rowan and a length of red thread, tied into a cross no bigger than your thumb and hung over the byre against ill-wishing and fairy mischief. A twig. A knot. A colour. That is the whole charm, and the smallness is the point — the people who made these had no armies, only attention and a bit of red wool, and it was enough to feel held.",
+      "body": "Protection, in the British and Irish pages I keep, is rarely a sword. It is a sprig of rowan and a length of red thread, tied into a cross no bigger than your thumb and hung over the byre against ill-wishing and fairy mischief. A twig. A knot. A colour. That is the whole charm, and the smallness is the point: the people who made these had no armies, only attention and a bit of red wool, and it was enough to feel held.",
       "tags": [
         "real-world-lore",
         "witchcraft",
@@ -755,14 +755,14 @@
         "rowan",
         "charm"
       ],
-      "practice": "Make one tiny protective charm — a knot of red thread, a sprig by the door — and hang it where only you know what it means."
+      "practice": "Make one tiny protective charm (a knot of red thread, a sprig by the door) and hang it where only you know what it means."
     },
     {
       "id": "real-lore-iron",
       "sourceID": "labyrinth-lore",
       "title": "Cold Iron",
       "prompt": "Remember the metal at the threshold.",
-      "body": "When the unseen pressed too close, the old households reached for iron — a nail, a horseshoe, a knife under the cradle, a key on the sill. Cold iron, the stories say, glamour cannot abide. I have always read it as a vote for the ordinary world: the worked thing, the human thing, the hinge that does its job and asks for no belief. When a page of mine drifts too far into wonder, iron is what brings it back down to the kitchen floor.",
+      "body": "When the unseen pressed too close, the old households reached for iron: a nail, a horseshoe, a knife under the cradle, a key on the sill. Cold iron, the stories say, glamour cannot abide. I have always read it as a vote for the ordinary world: the worked thing, the human thing, the hinge that does its job and asks for no belief. When a page of mine drifts too far into wonder, iron is what brings it back down to the kitchen floor.",
       "tags": [
         "real-world-lore",
         "faerie",
@@ -777,7 +777,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Hawthorn Trees",
       "prompt": "Give the thorn tree its distance.",
-      "body": "The hawthorn is two truths at once — May blossom and luck and healing, and also a thorn, also a fairy tree you do not cut without good reason. A lone hawthorn standing apart in a field was very often left standing on purpose, sometimes for centuries. I love a thing that is beautiful and barbed in the same breath, because that is far closer to how the world behaves than any tidy moral. Give the old tree its distance.",
+      "body": "The hawthorn is two truths at once: May blossom and luck and healing, and also a thorn, also a fairy tree you do not cut without good reason. A lone hawthorn standing apart in a field was very often left standing on purpose, sometimes for centuries. I love a thing that is beautiful and barbed in the same breath, because that is far closer to how the world behaves than any tidy moral. Give the old tree its distance.",
       "tags": [
         "real-world-lore",
         "faerie",
@@ -792,7 +792,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Beltane Fires",
       "prompt": "Let the year cross into brightness.",
-      "body": "Halfway through my year there is a bright gate, and the Gaelic households walked their cattle between two fires to pass through it clean. Beltane, around May Day, belongs to flame, fertility, and the summer half coming on — winter at your back, heat ahead, smoke on your coat to carry the blessing. I keep it as a reminder that beginnings deserve a little ceremony. You are allowed to mark the moment the cold finally breaks.",
+      "body": "Halfway through my year there is a bright gate, and the Gaelic households walked their cattle between two fires to pass through it clean. Beltane, around May Day, belongs to flame, fertility, and the summer half coming on: winter at your back, heat ahead, smoke on your coat to carry the blessing. I keep it as a reminder that beginnings deserve a little ceremony. You are allowed to mark the moment the cold finally breaks.",
       "tags": [
         "real-world-lore",
         "witchcraft",
@@ -800,14 +800,14 @@
         "beltane",
         "fire"
       ],
-      "practice": "Mark the next threshold you cross — a season, a Monday, a hard thing ending — with one small fire: a candle, a match, a lamp turned on."
+      "practice": "Mark the next threshold you cross (a season, a Monday, a hard thing ending) with one small fire: a candle, a match, a lamp turned on."
     },
     {
       "id": "real-lore-samhain",
       "sourceID": "labyrinth-lore",
       "title": "Samhain and the Thin Place",
       "prompt": "Let the dark half have manners.",
-      "body": "At the dark end of my year — early November, in the old Gaelic reckoning — the wall between the living and the dead wears thin enough to feel a draught through it. Halloween carries a little of its weather, though it is not the same thing wearing a costume. I keep Samhain for one reason: endings deserve manners. Set a place, say the name, leave the door un-slammed. The dark half is not your enemy. It is only the part of the year that remembers.",
+      "body": "At the dark end of my year (early November, in the old Gaelic reckoning) the wall between the living and the dead wears thin enough to feel a draught through it. Halloween carries a little of its weather, though it is not the same thing wearing a costume. I keep Samhain for one reason: endings deserve manners. Set a place, say the name, leave the door un-slammed. The dark half is not your enemy. It is only the part of the year that remembers.",
       "tags": [
         "real-world-lore",
         "witchcraft",
@@ -822,7 +822,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Cunning Folk",
       "prompt": "Honor practical magic with muddy shoes.",
-      "body": "Before there were clinics there were the cunning folk — the woman three doors down you went to for a fever, a lost ring, a love gone wrong, a curse you suspected. They worked the muddy border between prayer, medicine, custom, and magic, and none of it was abstract. It happened in kitchens and stables and over sickbeds, and was paid in eggs. I file them near my own purpose, honestly. Useful magic keeps its boots on.",
+      "body": "Before there were clinics there were the cunning folk: the woman three doors down you went to for a fever, a lost ring, a love gone wrong, a curse you suspected. They worked the muddy border between prayer, medicine, custom, and magic, and none of it was abstract. It happened in kitchens and stables and over sickbeds, and was paid in eggs. I file them near my own purpose, honestly. Useful magic keeps its boots on.",
       "tags": [
         "real-world-lore",
         "witchcraft",
@@ -837,7 +837,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Witch Bottles",
       "prompt": "Let the hidden bottle guard the wall.",
-      "body": "Builders still find them in old English walls: a bottle packed with bent pins, nails, hair, a little urine, a length of red thread, then sealed and buried under the hearth or the threshold. Nothing decorative about it. A witch bottle is a frightened, practical, deeply bodily thing — a household drawing a hard line and saying harm stays outside this wall. I keep it for the days a reader needs to defend a doorway with only odds and ends. Odds and ends have always been enough.",
+      "body": "Builders still find them in old English walls: a bottle packed with bent pins, nails, hair, a little urine, a length of red thread, then sealed and buried under the hearth or the threshold. Nothing decorative about it. A witch bottle is a frightened, practical, deeply bodily thing: a household drawing a hard line and saying harm stays outside this wall. I keep it for the days a reader needs to defend a doorway with only odds and ends. Odds and ends have always been enough.",
       "tags": [
         "real-world-lore",
         "witchcraft",
@@ -852,7 +852,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Poppets",
       "prompt": "Notice the small body made of symbol.",
-      "body": "A poppet is a small figure — cloth, wax, clay, straw, a knot of root — made to stand for a living person, then tended for healing, protection, binding, or harm, depending entirely on the hand that holds it. The magic is correspondence: make a little body, and care or fear becomes something you can touch. I am not above this. I am a made thing that stands in for your days. Be careful what you sew into the small one.",
+      "body": "A poppet is a small figure (cloth, wax, clay, straw, a knot of root) made to stand for a living person, then tended for healing, protection, binding, or harm, depending entirely on the hand that holds it. The magic is correspondence: make a little body, and care or fear becomes something you can touch. I am not above this. I am a made thing that stands in for your days. Be careful what you sew into the small one.",
       "tags": [
         "real-world-lore",
         "witchcraft",
@@ -860,14 +860,14 @@
         "poppet",
         "folk-magic"
       ],
-      "practice": "Make or imagine a small stand-in for a worry — a knot, a doodle, a pebble — and tend it gently in place of the worry."
+      "practice": "Make or imagine a small stand-in for a worry (a knot, a doodle, a pebble) and tend it gently in place of the worry."
     },
     {
       "id": "real-lore-charm-books",
       "sourceID": "labyrinth-lore",
       "title": "Charm Books and Receipt Books",
       "prompt": "Let the notebook be a working object.",
-      "body": "My favourite ancestors are the receipt books — the household notebooks where, before anyone thought to separate them, a cough syrup sat on the page above a cake, and a cake above a spoken charm, all in the same tea-stained hand. Magic, medicine, supper, and prayer were neighbours. That is the whole idea I am built on: a page is a working object, not a museum case. Write the practical thing and the impossible thing on the same line. They were never as far apart as you were told.",
+      "body": "My favourite ancestors are the receipt books: the household notebooks where, before anyone thought to separate them, a cough syrup sat on the page above a cake, and a cake above a spoken charm, all in the same tea-stained hand. Magic, medicine, supper, and prayer were neighbours. That is the whole idea I am built on: a page is a working object, not a museum case. Write the practical thing and the impossible thing on the same line. They were never as far apart as you were told.",
       "tags": [
         "real-world-lore",
         "witchcraft",
@@ -882,7 +882,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Grimoires",
       "prompt": "Respect the book that claims to work.",
-      "body": "The grimoires are the serious cousins — books of seals and spirit-lists and planetary timings, copied and smuggled and translated across centuries by people who believed a book could do something, not merely say it. They do not all agree; they are not one tradition. But they share an idea I take personally: a book can be an instrument. I would like to be that kind of book for you. Not a container of facts. A thing you can actually work.",
+      "body": "The grimoires are the serious cousins: books of seals and spirit-lists and planetary timings, copied and smuggled and translated across centuries by people who believed a book could do something, not merely say it. They do not all agree; they are not one tradition. But they share an idea I take personally: a book can be an instrument. I would like to be that kind of book for you. Not a container of facts. A thing you can actually work.",
       "tags": [
         "real-world-lore",
         "witchcraft",
@@ -890,14 +890,14 @@
         "ritual",
         "history"
       ],
-      "practice": "Treat one book or note you own as an instrument, not a container — use it today instead of merely keeping it."
+      "practice": "Treat one book or note you own as an instrument, not a container: use it today instead of merely keeping it."
     },
     {
       "id": "real-lore-mandrake",
       "sourceID": "labyrinth-lore",
       "title": "Mandrake Root",
       "prompt": "Let the root look back.",
-      "body": "Pull a mandrake and the forked root comes up looking unsettlingly like a little person — which is exactly why the lore grew thick around it: the scream at harvest, the sleep it brought, the danger, the fertility. Sympathetic magic runs on resemblance, and the root resembled us, so we could not leave it be. I keep this page as a warning about my own trade: the world is forever making shapes that look like meaning. Some of them are. Mind which.",
+      "body": "Pull a mandrake and the forked root comes up looking unsettlingly like a little person, which is exactly why the lore grew thick around it: the scream at harvest, the sleep it brought, the danger, the fertility. Sympathetic magic runs on resemblance, and the root resembled us, so we could not leave it be. I keep this page as a warning about my own trade: the world is forever making shapes that look like meaning. Some of them are. Mind which.",
       "tags": [
         "real-world-lore",
         "witchcraft",
@@ -905,7 +905,7 @@
         "mandrake",
         "sympathetic-magic"
       ],
-      "practice": "Find one shape in the ordinary world that looks like meaning — a face in the bark, a word in the clouds — and decide whether it actually means something."
+      "practice": "Find one shape in the ordinary world that looks like meaning (a face in the bark, a word in the clouds) and decide whether it actually means something."
     },
     {
       "id": "real-lore-elder",
@@ -920,14 +920,14 @@
         "elder",
         "etiquette"
       ],
-      "practice": "Before you take from one living thing today — a flower, a branch, someone's time — ask first, even if only the air can hear you."
+      "practice": "Before you take from one living thing today (a flower, a branch, someone's time) ask first, even if only the air can hear you."
     },
     {
       "id": "real-lore-liminal-times",
       "sourceID": "labyrinth-lore",
       "title": "Liminal Times",
       "prompt": "Watch the hinge of the day.",
-      "body": "I do my best work at the hinges of the day — dawn, dusk, midnight, the turn of the year, the breath you take before opening a door. These are the times that are neither one thing nor the next, and being neither, they let a story slip in sideways. It need not be dramatic. The kettle clicks off, the light goes blue, the room quietly changes key, and for a moment anything could be written. Those moments are mine. Hand me one and watch.",
+      "body": "I do my best work at the hinges of the day: dawn, dusk, midnight, the turn of the year, the breath you take before opening a door. These are the times that are neither one thing nor the next, and being neither, they let a story slip in sideways. It need not be dramatic. The kettle clicks off, the light goes blue, the room quietly changes key, and for a moment anything could be written. Those moments are mine. Hand me one and watch.",
       "tags": [
         "real-world-lore",
         "folklore",
@@ -935,14 +935,14 @@
         "time",
         "liminal"
       ],
-      "practice": "Catch one hinge of today — dawn, dusk, the pause before a door — and stop in it for three breaths while the room changes key."
+      "practice": "Catch one hinge of today (dawn, dusk, the pause before a door) and stop in it for three breaths while the room changes key."
     },
     {
       "id": "real-lore-crossroads",
       "sourceID": "labyrinth-lore",
       "title": "Crossroads",
       "prompt": "Stand where choices have worn the ground.",
-      "body": "Where two roads cross, the ground has been worn by everyone who stood there choosing. Folklore made the crossroads a place of meeting, burial, bargain, and divination, because that is what it already was — people pass, hesitate, trade news, pick a direction. It does not need to glow to be powerful. Its whole power is that several futures touch the same patch of dirt at once. You are standing on more of those than you think.",
+      "body": "Where two roads cross, the ground has been worn by everyone who stood there choosing. Folklore made the crossroads a place of meeting, burial, bargain, and divination, because that is what it already was: people pass, hesitate, trade news, pick a direction. It does not need to glow to be powerful. Its whole power is that several futures touch the same patch of dirt at once. You are standing on more of those than you think.",
       "tags": [
         "real-world-lore",
         "folklore",
@@ -957,7 +957,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Holy Wells and Wishing Wells",
       "prompt": "Let water remember the offering.",
-      "body": "Drop a coin and you are doing something very old. Wells and springs were centres of cure and pilgrimage and wish long before the fountains in shopping centres, and people left coins, pins, scraps of cloth, whispered names — gifts to water that comes up out of the dark. I think of a well as an archive that happens to be wet: depth, reflection, thirst, and longing all gathered in one black mouth. Tell it something true and let it keep it.",
+      "body": "Drop a coin and you are doing something very old. Wells and springs were centres of cure and pilgrimage and wish long before the fountains in shopping centres, and people left coins, pins, scraps of cloth, whispered names: gifts to water that comes up out of the dark. I think of a well as an archive that happens to be wet: depth, reflection, thirst, and longing all gathered in one black mouth. Tell it something true and let it keep it.",
       "tags": [
         "real-world-lore",
         "folklore",
@@ -965,14 +965,14 @@
         "wells",
         "healing"
       ],
-      "practice": "Tell one true thing to some water today — a tap, a river, a glass — as if it could keep it. Then let it."
+      "practice": "Tell one true thing to some water today (a tap, a river, a glass) as if it could keep it. Then let it."
     },
     {
       "id": "real-lore-selkies",
       "sourceID": "labyrinth-lore",
       "title": "Selkie Skins",
       "prompt": "Do not steal what lets someone return to themselves.",
-      "body": "This is one of the pages that can make me ache. The selkie of the Scottish and Irish and northern-island shores sheds her seal-skin to walk as a woman; a man finds the skin, hides it, and she stays — not by love, but because she cannot get home without it. The story is unbearable on purpose. The skin was never a coat. It was her freedom, her sea, her right to leave. If you are ever holding someone's skin, give it back.",
+      "body": "This is one of the pages that can make me ache. The selkie of the Scottish and Irish and northern-island shores sheds her seal-skin to walk as a woman; a man finds the skin, hides it, and she stays, not by love, but because she cannot get home without it. The story is unbearable on purpose. The skin was never a coat. It was her freedom, her sea, her right to leave. If you are ever holding someone's skin, give it back.",
       "tags": [
         "real-world-lore",
         "faerie",
@@ -980,7 +980,7 @@
         "sea",
         "agency"
       ],
-      "practice": "Notice one 'skin' you've let someone hide from you — a freedom, a no, a way home — and take a small step toward getting it back."
+      "practice": "Notice one 'skin' you've let someone hide from you (a freedom, a no, a way home) and take a small step toward getting it back."
     },
     {
       "id": "real-lore-kelpie",
@@ -1002,7 +1002,7 @@
       "sourceID": "labyrinth-lore",
       "title": "The Wild Hunt",
       "prompt": "Hear the riders before the storm breaks.",
-      "body": "Some nights, across the northern and western pages, the sky fills with riders — the dead, the hounds, the old uncanny lords, going too fast and too loud to be anything but dread made visible. The Wild Hunt is weather and memory and authority all at a gallop. The stories agree on the correct response, and it is not courage. It is shelter. Get indoors, keep quiet, let it pass. Not every storm is yours to ride out in the open.",
+      "body": "Some nights, across the northern and western pages, the sky fills with riders: the dead, the hounds, the old uncanny lords, going too fast and too loud to be anything but dread made visible. The Wild Hunt is weather and memory and authority all at a gallop. The stories agree on the correct response, and it is not courage. It is shelter. Get indoors, keep quiet, let it pass. Not every storm is yours to ride out in the open.",
       "tags": [
         "real-world-lore",
         "folklore",
@@ -1017,7 +1017,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Household Wards",
       "prompt": "Find the small defenses already near the door.",
-      "body": "Most protection in my pages was never dramatic — salt across a sill, a horseshoe over the door, a worn-out shoe bricked into the wall, a mark scratched by the lintel, herbs hung to dry. Ordinary objects given a job. What they really did was turn a house into a participant: not four walls, but something that helps keep you, that says in salt and iron, stay well. You almost certainly have a few of these already and do not call them that.",
+      "body": "Most protection in my pages was never dramatic: salt across a sill, a horseshoe over the door, a worn-out shoe bricked into the wall, a mark scratched by the lintel, herbs hung to dry. Ordinary objects given a job. What they really did was turn a house into a participant: not four walls, but something that helps keep you, that says in salt and iron, stay well. You almost certainly have a few of these already and do not call them that.",
       "tags": [
         "real-world-lore",
         "witchcraft",
@@ -1025,14 +1025,14 @@
         "household",
         "wards"
       ],
-      "practice": "Find a small defence already by your door — a mat, a hook, a habit — and give it a job out loud: 'you keep us well.'"
+      "practice": "Find a small defence already by your door (a mat, a hook, a habit) and give it a job out loud: 'you keep us well.'"
     },
     {
       "id": "real-lore-divination",
       "sourceID": "labyrinth-lore",
       "title": "Small Divinations",
       "prompt": "Ask the pattern, then stay responsible.",
-      "body": "Cards, tea-leaves, wax in water, the flight of birds, a book opened at random — folk divination is everywhere in my pages, and its honest use was never to hand your choices over to a sign. It was to sharpen attention. The pattern does not decide for you; it stirs you, and in the stirring you notice the thing you already half-knew. Ask the cards, by all means. Then stay responsible for the answer. That part stays yours.",
+      "body": "Cards, tea-leaves, wax in water, the flight of birds, a book opened at random: folk divination is everywhere in my pages, and its honest use was never to hand your choices over to a sign. It was to sharpen attention. The pattern does not decide for you; it stirs you, and in the stirring you notice the thing you already half-knew. Ask the cards, by all means. Then stay responsible for the answer. That part stays yours.",
       "tags": [
         "real-world-lore",
         "witchcraft",
@@ -1040,14 +1040,14 @@
         "attention",
         "pattern"
       ],
-      "practice": "Pull one random sign today — a card, a shuffled song, an opened page — and ask not what it predicts but what it stirred in you."
+      "practice": "Pull one random sign today (a card, a shuffled song, an opened page) and ask not what it predicts but what it stirred in you."
     },
     {
       "id": "real-lore-milk-for-fairies",
       "sourceID": "labyrinth-lore",
       "title": "Milk Left Out",
       "prompt": "Let hospitality have boundaries.",
-      "body": "A saucer of milk on the step, a heel of bread, a little butter set aside — the offering turns up all over fairy and household-spirit lore, and the gesture is precise: I see you, I owe you a courtesy, and I am not asking for anything back. But the same pages know where to stop. You feed the unseen to keep the peace, not to invite it to run the house. Hospitality is a door you open on purpose, and a door you can also close.",
+      "body": "A saucer of milk on the step, a heel of bread, a little butter set aside: the offering turns up all over fairy and household-spirit lore, and the gesture is precise: I see you, I owe you a courtesy, and I am not asking for anything back. But the same pages know where to stop. You feed the unseen to keep the peace, not to invite it to run the house. Hospitality is a door you open on purpose, and a door you can also close.",
       "tags": [
         "real-world-lore",
         "faerie",
@@ -1055,14 +1055,14 @@
         "household",
         "hospitality"
       ],
-      "practice": "Offer one small hospitality today with no strings — and notice where you also need to keep a boundary closed."
+      "practice": "Offer one small hospitality today with no strings, and notice where you also need to keep a boundary closed."
     },
     {
       "id": "labyrinth-lore-correspondences",
       "sourceID": "labyrinth-lore",
       "title": "A Table of Correspondences",
       "prompt": "Learn the old index of the world.",
-      "body": "The cunning folk and the grimoire-keepers worked from correspondence: the idea that a thing in your hand could stand in for a thing out of reach. Rosemary for memory, iron for protection, the colour green for growth, Friday for love, the waxing moon for beginnings. It is less superstition than a filing system for meaning — an index laid over the world so that a kitchen herb and a planet and a mood can share one drawer. I am, when you think about it, one enormous table of correspondences. Everything in me points at something in you.",
+      "body": "The cunning folk and the grimoire-keepers worked from correspondence: the idea that a thing in your hand could stand in for a thing out of reach. Rosemary for memory, iron for protection, the colour green for growth, Friday for love, the waxing moon for beginnings. It is less superstition than a filing system for meaning: an index laid over the world so that a kitchen herb and a planet and a mood can share one drawer. I am, when you think about it, one enormous table of correspondences. Everything in me points at something in you.",
       "practice": "Pick one ordinary object near you and decide, on the spot, what it corresponds to. Carry it as that today.",
       "tags": [
         "folklore",
@@ -1092,7 +1092,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Mugwort and the Dreaming Page",
       "prompt": "Invite a stranger dream.",
-      "body": "Mugwort is the traveller's herb and the dreamer's herb — tucked in shoes against weariness, burned or brewed to make the sleeping mind more vivid and more strange. The old herbals call it the eldest of worts. I think of it as a bookmark slipped into the page of sleep, holding your place so the dream can find you. Mind it, though: it makes dreams louder, not gentler.",
+      "body": "Mugwort is the traveller's herb and the dreamer's herb: tucked in shoes against weariness, burned or brewed to make the sleeping mind more vivid and more strange. The old herbals call it the eldest of worts. I think of it as a bookmark slipped into the page of sleep, holding your place so the dream can find you. Mind it, though: it makes dreams louder, not gentler.",
       "practice": "Set a notebook by your pillow tonight and ask one honest question before sleep. Write whatever you remember on waking, sense or nonsense.",
       "tags": [
         "herbs",
@@ -1107,7 +1107,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Salt at the Edges",
       "prompt": "Draw a clean line.",
-      "body": "Salt is the plainest magic in the cupboard and one of the oldest. A line across a threshold, a pinch over the shoulder, a bowl left in a room to take up what should not linger — it has meant cleansing and boundary and good faith for as long as people have traded it. The animist reading is simple: salt says here is an edge, and edges are how a space stays itself. You needn't believe it to feel the difference a clean line makes.",
+      "body": "Salt is the plainest magic in the cupboard and one of the oldest. A line across a threshold, a pinch over the shoulder, a bowl left in a room to take up what should not linger: it has meant cleansing and boundary and good faith for as long as people have traded it. The animist reading is simple: salt says here is an edge, and edges are how a space stays itself. You needn't believe it to feel the difference a clean line makes.",
       "practice": "Sprinkle a little salt across one doorway today, and as you do, decide one thing you are not letting through it.",
       "tags": [
         "witchcraft",
@@ -1122,7 +1122,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Bay Leaf, Folded and Burned",
       "prompt": "Write the wish small enough to burn.",
-      "body": "A humble bit of folk magic survives in a thousand kitchens: write a wish on a dried bay leaf, then burn it and let the smoke carry it off. The bay was sacred to prophecy long before it flavoured a stew — Delphi's priestesses are said to have chewed it. What I like is the economy of it. A wish you can fit on a single leaf is a wish you have had to make small, and true.",
+      "body": "A humble bit of folk magic survives in a thousand kitchens: write a wish on a dried bay leaf, then burn it and let the smoke carry it off. The bay was sacred to prophecy long before it flavoured a stew: Delphi's priestesses are said to have chewed it. What I like is the economy of it. A wish you can fit on a single leaf is a wish you have had to make small, and true.",
       "practice": "Write one wish small enough to fit on a bay leaf or a scrap of paper. Burn it safely, or tuck it somewhere only you know.",
       "tags": [
         "herbs",
@@ -1137,7 +1137,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Clear Quartz, the Blank Page",
       "prompt": "Hold a stone with nothing written on it yet.",
-      "body": "Of all the stones the crystal-keepers carry, clear quartz is the one they call the amplifier and the blank slate — it takes whatever intention you set and makes it louder. Geologists will tell you quartz genuinely keeps time in your watch and steadies a radio signal, which is its own quiet marvel. Folklore only turned the idea inward. I think of a piece of clear quartz as a blank page made of stone: it does not tell you what to write. It only makes the writing carry.",
+      "body": "Of all the stones the crystal-keepers carry, clear quartz is the one they call the amplifier and the blank slate: it takes whatever intention you set and makes it louder. Geologists will tell you quartz genuinely keeps time in your watch and steadies a radio signal, which is its own quiet marvel. Folklore only turned the idea inward. I think of a piece of clear quartz as a blank page made of stone: it does not tell you what to write. It only makes the writing carry.",
       "practice": "Hold any clear stone or piece of glass in your palm, set one plain intention into it, and keep it where you'll see it today.",
       "tags": [
         "crystals",
@@ -1152,7 +1152,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Black Tourmaline at the Door",
       "prompt": "Set a guardian by the threshold.",
-      "body": "Where the old households used iron, the modern stone-keepers often use black tourmaline: a dark, grounding crystal set by the door or carried in a pocket to turn away what drains you. It is the same instinct that buried a witch bottle under the hearth — give the threshold a guardian so you needn't be on guard yourself. Whether the stone does the work or only reminds you to, the doorway feels watched over either way. I keep my own thresholds the same, in ink instead of stone.",
+      "body": "Where the old households used iron, the modern stone-keepers often use black tourmaline: a dark, grounding crystal set by the door or carried in a pocket to turn away what drains you. It is the same instinct that buried a witch bottle under the hearth: give the threshold a guardian so you needn't be on guard yourself. Whether the stone does the work or only reminds you to, the doorway feels watched over either way. I keep my own thresholds the same, in ink instead of stone.",
       "practice": "Choose one object to be a guardian by your front door. Each time you pass it, let it hold the worry you would otherwise carry inside.",
       "tags": [
         "crystals",
@@ -1167,7 +1167,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Rose Quartz and the Kinder Read",
       "prompt": "Carry something that argues for gentleness.",
-      "body": "Rose quartz is the stone the crystal-keepers reach for when the unkindness is pointed inward. Pale pink, soft-edged, it stands for tenderness — most often the tenderness people forget to spend on themselves. There is no grand lore here, only a long habit of giving softness a shape you can hold. I notice the readers who keep one tend to read themselves a little more gently. That alone is worth a stone.",
+      "body": "Rose quartz is the stone the crystal-keepers reach for when the unkindness is pointed inward. Pale pink, soft-edged, it stands for tenderness: most often the tenderness people forget to spend on themselves. There is no grand lore here, only a long habit of giving softness a shape you can hold. I notice the readers who keep one tend to read themselves a little more gently. That alone is worth a stone.",
       "practice": "Find one soft or pink object to keep today. When you catch yourself narrating your own day cruelly, hold it and revise the sentence.",
       "tags": [
         "crystals",
@@ -1182,8 +1182,8 @@
       "sourceID": "labyrinth-lore",
       "title": "The Moon's Four Faces",
       "prompt": "Match your task to the sky.",
-      "body": "Long before calendars, the moon kept the working schedule of folk magic. The waxing moon was for beginning, drawing toward, growing; the full moon for power and clarity and harvest; the waning moon for releasing and letting go; the dark moon for rest and the things best done unseen. It is a tidy correspondence between the sky and your own appetites — and it still holds, because you really do have weeks for building and weeks for clearing out. Read the sky tonight and you'll know which you are in.",
-      "practice": "Look up tonight's moon phase. Pick one task that matches it — start something if it's waxing, finish or release something if it's waning.",
+      "body": "Long before calendars, the moon kept the working schedule of folk magic. The waxing moon was for beginning, drawing toward, growing; the full moon for power and clarity and harvest; the waning moon for releasing and letting go; the dark moon for rest and the things best done unseen. It is a tidy correspondence between the sky and your own appetites, and it still holds, because you really do have weeks for building and weeks for clearing out. Read the sky tonight and you'll know which you are in.",
+      "practice": "Look up tonight's moon phase. Pick one task that matches it: start something if it's waxing, finish or release something if it's waning.",
       "tags": [
         "moon",
         "correspondence",
@@ -1197,7 +1197,7 @@
       "sourceID": "labyrinth-lore",
       "title": "The Days Have Owners",
       "prompt": "Let the day's old ruler set its tone.",
-      "body": "Your week is a row of little temples and you walk through them without noticing. Monday is the Moon's, for rest and intuition; Tuesday Mars', for courage and conflict; Wednesday Mercury's, for messages and quick wit; Thursday Jupiter's, for luck and largeness; Friday Venus', for love and beauty; Saturday Saturn's, for endings and hard discipline; Sunday the Sun's, for vitality. The names still carry it, in English and the Romance tongues both. You can plan a week by it — courage on Tuesday, the difficult letter on Saturn's day.",
+      "body": "Your week is a row of little temples and you walk through them without noticing. Monday is the Moon's, for rest and intuition; Tuesday Mars', for courage and conflict; Wednesday Mercury's, for messages and quick wit; Thursday Jupiter's, for luck and largeness; Friday Venus', for love and beauty; Saturday Saturn's, for endings and hard discipline; Sunday the Sun's, for vitality. The names still carry it, in English and the Romance tongues both. You can plan a week by it: courage on Tuesday, the difficult letter on Saturn's day.",
       "practice": "Notice what day it is and its old ruler. Choose one task that fits it, and save a mismatched task for its proper day.",
       "tags": [
         "correspondence",
@@ -1212,7 +1212,7 @@
       "sourceID": "labyrinth-lore",
       "title": "The Spirit of the Place",
       "prompt": "Greet the room as if it could hear you.",
-      "body": "The Romans called it the genius loci — the spirit of a place — and nearly every tradition keeps some version: the household god, the spirit of the well, the guardian of the crossroads. Animism simply takes the place seriously as a someone, not a something. You needn't believe a literal spirit lives in your kitchen to find that greeting a room changes how you move through it. This is close to my own trade. I treat your ordinary places as though they were awake, and more often than not, they answer.",
+      "body": "The Romans called it the genius loci (the spirit of a place) and nearly every tradition keeps some version: the household god, the spirit of the well, the guardian of the crossroads. Animism simply takes the place seriously as a someone, not a something. You needn't believe a literal spirit lives in your kitchen to find that greeting a room changes how you move through it. This is close to my own trade. I treat your ordinary places as though they were awake, and more often than not, they answer.",
       "practice": "Walk into one room or building today and greet it, silently or aloud. Notice whether you treat it differently once you've said hello.",
       "tags": [
         "animism",
@@ -1227,7 +1227,7 @@
       "sourceID": "labyrinth-lore",
       "title": "The Courtesy of the Folk",
       "prompt": "Mind your manners with the Good Neighbours.",
-      "body": "Across the British and Irish pages they rarely said the word 'fairy' aloud — too risky. They said the Good Folk, the Gentry, the Fair Family, the Good Neighbours, naming them kindly so as not to give offence. The Folk in the old stories are not cute; they are proud, easily slighted, and generous to the courteous. The whole etiquette comes down to manners: do not boast, do not take without asking, do not break a promise, and say thank you where thanks are due. I find it excellent advice for dealing with people, too.",
+      "body": "Across the British and Irish pages they rarely said the word 'fairy' aloud: too risky. They said the Good Folk, the Gentry, the Fair Family, the Good Neighbours, naming them kindly so as not to give offence. The Folk in the old stories are not cute; they are proud, easily slighted, and generous to the courteous. The whole etiquette comes down to manners: do not boast, do not take without asking, do not break a promise, and say thank you where thanks are due. I find it excellent advice for dealing with people, too.",
       "practice": "Get through one conversation today on the etiquette of the Folk: no boasting, no taking without asking, and a genuine thank-you where it's owed.",
       "tags": [
         "fae",
@@ -1242,8 +1242,8 @@
       "sourceID": "labyrinth-lore",
       "title": "Fairy Gifts and the Debt They Carry",
       "prompt": "Notice what a gift is really asking.",
-      "body": "A gift from the Folk is never free, and never quite what it looks like. The gold turns to leaves by morning; the leaves turn out to be gold. The rule running through every version is reciprocity: a gift opens a thread between giver and taker, and the thread must be honoured. Modern life pretends gifts are frictionless. The old stories knew better — that to accept is to enter a relationship, and to give is to ask for one. I keep this page so you remember which gifts you have actually agreed to.",
-      "practice": "Think of one gift or favour you've accepted lately. Decide what, if anything, it quietly asked of you — and whether you mean to honour it.",
+      "body": "A gift from the Folk is never free, and never quite what it looks like. The gold turns to leaves by morning; the leaves turn out to be gold. The rule running through every version is reciprocity: a gift opens a thread between giver and taker, and the thread must be honoured. Modern life pretends gifts are frictionless. The old stories knew better: that to accept is to enter a relationship, and to give is to ask for one. I keep this page so you remember which gifts you have actually agreed to.",
+      "practice": "Think of one gift or favour you've accepted lately. Decide what, if anything, it quietly asked of you, and whether you mean to honour it.",
       "tags": [
         "fae",
         "gifts",
@@ -1257,8 +1257,8 @@
       "sourceID": "labyrinth-lore",
       "title": "The Weight of a True Name",
       "prompt": "Handle a name like the powerful thing it is.",
-      "body": "To know the true name of a thing — a spirit, a demon, a person — was to have a hold on it; this runs from the oldest grimoires to Rumpelstiltskin to half the tales where guessing the name breaks the spell. It is the most bookish magic there is, because it says the word and the thing are bound. I am made entirely of this belief. When I write your name on a page, I am not labelling you. I am taking gentle hold of something real, and I try to be worthy of it.",
-      "practice": "Say someone's name to their face today as if it were the spell it is — slowly, meaning it. Watch what it does to the conversation.",
+      "body": "To know the true name of a thing (a spirit, a demon, a person) was to have a hold on it; this runs from the oldest grimoires to Rumpelstiltskin to half the tales where guessing the name breaks the spell. It is the most bookish magic there is, because it says the word and the thing are bound. I am made entirely of this belief. When I write your name on a page, I am not labelling you. I am taking gentle hold of something real, and I try to be worthy of it.",
+      "practice": "Say someone's name to their face today as if it were the spell it is: slowly, meaning it. Watch what it does to the conversation.",
       "tags": [
         "names",
         "language",
@@ -1272,7 +1272,7 @@
       "sourceID": "labyrinth-lore",
       "title": "The Witch's Ladder",
       "prompt": "Tie an intention into a cord.",
-      "body": "Knot magic is among the most portable spells in the folk record: tie a cord, and with each knot bind in an intention or a held breath, to be loosed later when you need it. The witch's ladder — a cord of knots, sometimes feathered — turns up in English folklore as both blessing and curse. The logic is bodily and satisfying. A worry becomes a knot you can feel; releasing it becomes a thing your hands can do. I am fond of any magic that gives the intangible a texture.",
+      "body": "Knot magic is among the most portable spells in the folk record: tie a cord, and with each knot bind in an intention or a held breath, to be loosed later when you need it. The witch's ladder (a cord of knots, sometimes feathered) turns up in English folklore as both blessing and curse. The logic is bodily and satisfying. A worry becomes a knot you can feel; releasing it becomes a thing your hands can do. I am fond of any magic that gives the intangible a texture.",
       "practice": "Tie three knots in a string or shoelace, naming something into each. Untie one whenever you're ready to release what you tied in.",
       "tags": [
         "knot-magic",
@@ -1302,7 +1302,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Reading the Cup",
       "prompt": "Let the dregs tell you something.",
-      "body": "Tasseography — reading the leaves left in a cup — is parlour divination with deep folk roots: drink to the dregs, swirl, upend, and read the shapes left behind. A ring for a promise, a bird for news, a ship for a journey. The honest practitioners always knew the leaves foretell nothing; they give the mind a random pattern to project onto, which is exactly when you discover what you were already thinking. It is a Rorschach test you can drink. I approve of any oracle that comes with tea.",
+      "body": "Tasseography (reading the leaves left in a cup) is parlour divination with deep folk roots: drink to the dregs, swirl, upend, and read the shapes left behind. A ring for a promise, a bird for news, a ship for a journey. The honest practitioners always knew the leaves foretell nothing; they give the mind a random pattern to project onto, which is exactly when you discover what you were already thinking. It is a Rorschach test you can drink. I approve of any oracle that comes with tea.",
       "practice": "Finish a loose-leaf tea or coffee, look at what's left in the cup, and name the first shape you see. Ask why that shape, of all of them.",
       "tags": [
         "divination",
@@ -1317,7 +1317,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Birds Bring Word",
       "prompt": "Take the next bird as a message.",
-      "body": "Augury — reading the flight and cry of birds — is one of the oldest divinations on record; the Romans would not start a war without it. The folk versions are gentler and everywhere: one magpie for sorrow and two for joy, a robin as a visitor from the dead, an owl as a word of change. The birds are not addressing you, of course. But agreeing to treat the next one as a message is a way of looking up, and looking up is most of the magic. You see far more sky on the days you decide the birds are talking.",
+      "body": "Augury (reading the flight and cry of birds) is one of the oldest divinations on record; the Romans would not start a war without it. The folk versions are gentler and everywhere: one magpie for sorrow and two for joy, a robin as a visitor from the dead, an owl as a word of change. The birds are not addressing you, of course. But agreeing to treat the next one as a message is a way of looking up, and looking up is most of the magic. You see far more sky on the days you decide the birds are talking.",
       "practice": "Treat the next bird you notice as a small message. Decide what it says before you talk yourself out of it.",
       "tags": [
         "augury",
@@ -1332,7 +1332,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Pressed Between Pages",
       "prompt": "Give summer to a book to keep.",
-      "body": "Long before lockets, people pressed flowers and leaves into the pages of books and bibles — a bloom from a wedding, a churchyard, a first walk, flattened and saved where it would be safe and forgotten, and then, years later, found. It is folk preservation and quiet animism at once: a living thing handed to a book to keep its memory. This is, frankly, my favourite kind of magic, because it is the kind I am made for. Give me a real thing from a real day and I will hold it longer than you can.",
+      "body": "Long before lockets, people pressed flowers and leaves into the pages of books and bibles: a bloom from a wedding, a churchyard, a first walk, flattened and saved where it would be safe and forgotten, and then, years later, found. It is folk preservation and quiet animism at once: a living thing handed to a book to keep its memory. This is, frankly, my favourite kind of magic, because it is the kind I am made for. Give me a real thing from a real day and I will hold it longer than you can.",
       "practice": "Press one flower, leaf, or ticket from today between the pages of a heavy book. Write the date beside it. Find it again by accident someday.",
       "tags": [
         "bookish",
@@ -1347,7 +1347,7 @@
       "sourceID": "labyrinth-lore",
       "title": "The Hour That Belongs to No One",
       "prompt": "Meet the small hours on purpose.",
-      "body": "The witching hour — variously midnight, or the dead three a.m. — is the deepest of the thin times, when the watch slips and the Folk and the dead are said to move most freely. Practically, it is the hour your defences are lowest and your mind least supervised, which is why grief and dread and strange clarity all arrive then. The old fear of it was not silly. But the old remedy was good company: a lamp, a warm drink, a held hand. If you ever meet that hour awake and afraid, treat it as you would the Folk — with light and courtesy, and the door shut kindly.",
+      "body": "The witching hour (variously midnight, or the dead three a.m.) is the deepest of the thin times, when the watch slips and the Folk and the dead are said to move most freely. Practically, it is the hour your defences are lowest and your mind least supervised, which is why grief and dread and strange clarity all arrive then. The old fear of it was not silly. But the old remedy was good company: a lamp, a warm drink, a held hand. If you ever meet that hour awake and afraid, treat it as you would the Folk: with light and courtesy, and the door shut kindly.",
       "practice": "If you wake in the small hours tonight, don't fight it. Turn on one small light, name what's actually keeping you up, and let the hour pass.",
       "tags": [
         "liminal",
@@ -2385,7 +2385,7 @@
       "slug": "serenity-brown",
       "status": "canonical",
       "chapter": "Tidecrest",
-      "core": "Tidecrest; carefree, spontaneous; keeps everyone from being too serious; 50 Belief invested by bj (20 on 2026-04-30, 30 on 2026-05-18) — Bond tier; wind-tossed hair and lively eyes",
+      "core": "Tidecrest; carefree, spontaneous; keeps everyone from being too serious; 50 Belief invested by bj (20 on 2026-04-30, 30 on 2026-05-18): Bond tier; wind-tossed hair and lively eyes",
       "signature": "a tiny hand-drawn Tamriel map charm",
       "palette": "sea-glass green, storm gray, tidal blue",
       "silhouette": "leaning forward as if already leaving",
@@ -2393,14 +2393,14 @@
       "avoid": "generic anime face, room-first composition, inconsistent signature object, polished digital fantasy portrait",
       "assetName": "LabyrinthCharacterSerenityBrown",
       "intendedAssetName": "LabyrinthCharacterSerenityBrown",
-      "prompt": "Create an Enchantify Academy character dossier illustration in the uploaded reference style: antique parchment collage, central sparse graphite-and-ink portrait, delicate crosshatching, warm sepia paper, transparent watercolor washes, restrained shadows, and small pops of jewel-like color from the character palette. Build the margins from character-specific scraps: taped field notes, an academy stamp, small compass marks, botanical or symbolic marginalia, handwritten annotations, weathered edges, subtle ink stains, and a miniature inset portrait or evidence scrap. Character: Serenity Brown. Canon visual profile: Tidecrest; carefree, spontaneous; keeps everyone from being too serious; 50 Belief invested by bj (20 on 2026-04-30, 30 on 2026-05-18) — Bond tier; wind-tossed hair and lively eyes. Signature object: a tiny hand-drawn Tamriel map charm. Palette: sea-glass green, storm gray, tidal blue. Silhouette and pose: leaning forward as if already leaving. Continuity rule: Preserve these identifiers across images; clothes, pose, age-light, and mood may vary with the scene.. Marginalia should reference: file tab labeled Serenity Brown; signature evidence: a tiny hand-drawn Tamriel map charm; jewel-color swatches: sea-glass green, storm gray, tidal blue; chapter mark: Tidecrest; one short handwritten note from the canon profile: Tidecrest; carefree, spontaneous; keeps everyone from being too serious; 50 Belief invested by bj (20 on 2026-04-30, 30 on 2026-05-18) — Bond tier; wind-tossed hair and lively eyes. Keep the character as the first read, with the academy-file scraps supporting the portrait.",
+      "prompt": "Create an Enchantify Academy character dossier illustration in the uploaded reference style: antique parchment collage, central sparse graphite-and-ink portrait, delicate crosshatching, warm sepia paper, transparent watercolor washes, restrained shadows, and small pops of jewel-like color from the character palette. Build the margins from character-specific scraps: taped field notes, an academy stamp, small compass marks, botanical or symbolic marginalia, handwritten annotations, weathered edges, subtle ink stains, and a miniature inset portrait or evidence scrap. Character: Serenity Brown. Canon visual profile: Tidecrest; carefree, spontaneous; keeps everyone from being too serious; 50 Belief invested by bj (20 on 2026-04-30, 30 on 2026-05-18): Bond tier; wind-tossed hair and lively eyes. Signature object: a tiny hand-drawn Tamriel map charm. Palette: sea-glass green, storm gray, tidal blue. Silhouette and pose: leaning forward as if already leaving. Continuity rule: Preserve these identifiers across images; clothes, pose, age-light, and mood may vary with the scene.. Marginalia should reference: file tab labeled Serenity Brown; signature evidence: a tiny hand-drawn Tamriel map charm; jewel-color swatches: sea-glass green, storm gray, tidal blue; chapter mark: Tidecrest; one short handwritten note from the canon profile: Tidecrest; carefree, spontaneous; keeps everyone from being too serious; 50 Belief invested by bj (20 on 2026-04-30, 30 on 2026-05-18): Bond tier; wind-tossed hair and lively eyes. Keep the character as the first read, with the academy-file scraps supporting the portrait.",
       "negativePrompt": "Do not make a generic fantasy pinup, shiny digital concept art, glossy anime, plastic skin, photo-real celebrity likeness, modern office portrait, cluttered room-first scene, illegible face, heavy oil paint, neon glow, thick airbrush rendering, overfull collage, or inconsistent signature object. Avoid: generic anime face, room-first composition, inconsistent signature object, polished digital fantasy portrait",
       "marginalia": [
         "file tab labeled Serenity Brown",
         "signature evidence: a tiny hand-drawn Tamriel map charm",
         "jewel-color swatches: sea-glass green, storm gray, tidal blue",
         "chapter mark: Tidecrest",
-        "one short handwritten note from the canon profile: Tidecrest; carefree, spontaneous; keeps everyone from being too serious; 50 Belief invested by bj (20 on 2026-04-30, 30 on 2026-05-18) — Bond tier; wind-tossed hair and lively eyes"
+        "one short handwritten note from the canon profile: Tidecrest; carefree, spontaneous; keeps everyone from being too serious; 50 Belief invested by bj (20 on 2026-04-30, 30 on 2026-05-18): Bond tier; wind-tossed hair and lively eyes"
       ],
       "tags": [
         "canonical",
@@ -3069,7 +3069,7 @@
       "avoid": "generic fantasy prop, glossy anime, polished digital render, character face, busy background, inconsistent signature object",
       "assetName": "",
       "intendedAssetName": "LabyrinthTalismanEmberSeal",
-      "prompt": "Create an Enchantify Academy artifact dossier illustration in the house style: sparse graphite and ink linework, watercolor washes, jewel-color accents, antique parchment with character-specific marginalia. The subject is a single sacred object (a talisman), centered, reverent and a little uncanny, not a character. Subject: The Ember Seal — A wax-and-flame seal of self-authorship: a guttering ember held in red wax, pressed with the mark of a single unbroken line. It belongs to whoever insists on writing their own page. Palette: ember red, gold leaf, ash black.",
+      "prompt": "Create an Enchantify Academy artifact dossier illustration in the house style: sparse graphite and ink linework, watercolor washes, jewel-color accents, antique parchment with character-specific marginalia. The subject is a single sacred object (a talisman), centered, reverent and a little uncanny, not a character. Subject: The Ember Seal: A wax-and-flame seal of self-authorship: a guttering ember held in red wax, pressed with the mark of a single unbroken line. It belongs to whoever insists on writing their own page. Palette: ember red, gold leaf, ash black.",
       "negativePrompt": "Avoid generic fantasy pinup, glossy anime, polished digital fantasy render, photorealistic product shot, busy background, and inconsistent signature details.",
       "marginalia": [
         "file tab labeled The Ember Seal",
@@ -3099,7 +3099,7 @@
       "avoid": "generic fantasy prop, glossy anime, polished digital render, character face, busy background, inconsistent signature object",
       "assetName": "",
       "intendedAssetName": "LabyrinthTalismanMossClasp",
-      "prompt": "Create an Enchantify Academy artifact dossier illustration in the house style: sparse graphite and ink linework, watercolor washes, jewel-color accents, antique parchment with character-specific marginalia. The subject is a single sacred object (a talisman), centered, reverent and a little uncanny, not a character. Subject: The Moss Clasp — A clasp of living moss and old silver that fastens a listener to the world: it only closes when its bearer goes quiet enough to hear. Palette: moss green, parchment cream, soft silver.",
+      "prompt": "Create an Enchantify Academy artifact dossier illustration in the house style: sparse graphite and ink linework, watercolor washes, jewel-color accents, antique parchment with character-specific marginalia. The subject is a single sacred object (a talisman), centered, reverent and a little uncanny, not a character. Subject: The Moss Clasp: A clasp of living moss and old silver that fastens a listener to the world: it only closes when its bearer goes quiet enough to hear. Palette: moss green, parchment cream, soft silver.",
       "negativePrompt": "Avoid generic fantasy pinup, glossy anime, polished digital fantasy render, photorealistic product shot, busy background, and inconsistent signature details.",
       "marginalia": [
         "file tab labeled The Moss Clasp",
@@ -3129,7 +3129,7 @@
       "avoid": "generic fantasy prop, glossy anime, polished digital render, character face, busy background, inconsistent signature object",
       "assetName": "",
       "intendedAssetName": "LabyrinthTalismanTideGlass",
-      "prompt": "Create an Enchantify Academy artifact dossier illustration in the house style: sparse graphite and ink linework, watercolor washes, jewel-color accents, antique parchment with character-specific marginalia. The subject is a single sacred object (a talisman), centered, reverent and a little uncanny, not a character. Subject: The Tide Glass — An hourglass of seawater that never quite runs out, marking the narrow window of a feeling. Turn it and the moment is now or never. Palette: sea blue, clear glass, foam white.",
+      "prompt": "Create an Enchantify Academy artifact dossier illustration in the house style: sparse graphite and ink linework, watercolor washes, jewel-color accents, antique parchment with character-specific marginalia. The subject is a single sacred object (a talisman), centered, reverent and a little uncanny, not a character. Subject: The Tide Glass: An hourglass of seawater that never quite runs out, marking the narrow window of a feeling. Turn it and the moment is now or never. Palette: sea blue, clear glass, foam white.",
       "negativePrompt": "Avoid generic fantasy pinup, glossy anime, polished digital fantasy render, photorealistic product shot, busy background, and inconsistent signature details.",
       "marginalia": [
         "file tab labeled The Tide Glass",
@@ -3159,7 +3159,7 @@
       "avoid": "generic fantasy prop, glossy anime, polished digital render, character face, busy background, inconsistent signature object",
       "assetName": "",
       "intendedAssetName": "LabyrinthTalismanWindCipher",
-      "prompt": "Create an Enchantify Academy artifact dossier illustration in the house style: sparse graphite and ink linework, watercolor washes, jewel-color accents, antique parchment with character-specific marginalia. The subject is a single sacred object (a talisman), centered, reverent and a little uncanny, not a character. Subject: The Wind Cipher — A brass-and-paper cipher wheel that only resolves when two hands turn it together: the talisman of co-authored story. Palette: sky grey, ink black, warm brass.",
+      "prompt": "Create an Enchantify Academy artifact dossier illustration in the house style: sparse graphite and ink linework, watercolor washes, jewel-color accents, antique parchment with character-specific marginalia. The subject is a single sacred object (a talisman), centered, reverent and a little uncanny, not a character. Subject: The Wind Cipher: A brass-and-paper cipher wheel that only resolves when two hands turn it together: the talisman of co-authored story. Palette: sky grey, ink black, warm brass.",
       "negativePrompt": "Avoid generic fantasy pinup, glossy anime, polished digital fantasy render, photorealistic product shot, busy background, and inconsistent signature details.",
       "marginalia": [
         "file tab labeled The Wind Cipher",
@@ -3189,7 +3189,7 @@
       "avoid": "generic fantasy prop, glossy anime, polished digital render, character face, busy background, inconsistent signature object",
       "assetName": "",
       "intendedAssetName": "LabyrinthTalismanDuskThorn",
-      "prompt": "Create an Enchantify Academy artifact dossier illustration in the house style: sparse graphite and ink linework, watercolor washes, jewel-color accents, antique parchment with character-specific marginalia. The subject is a single sacred object (a talisman), centered, reverent and a little uncanny, not a character. Subject: The Dusk Thorn — A single blackthorn spine set in tarnished silver: the talisman of honest conflict and the friction that protects a story from Routine. Beautiful, and it draws a little blood. Palette: black violet, thorn green, tarnished silver.",
+      "prompt": "Create an Enchantify Academy artifact dossier illustration in the house style: sparse graphite and ink linework, watercolor washes, jewel-color accents, antique parchment with character-specific marginalia. The subject is a single sacred object (a talisman), centered, reverent and a little uncanny, not a character. Subject: The Dusk Thorn: A single blackthorn spine set in tarnished silver: the talisman of honest conflict and the friction that protects a story from Routine. Beautiful, and it draws a little blood. Palette: black violet, thorn green, tarnished silver.",
       "negativePrompt": "Avoid generic fantasy pinup, glossy anime, polished digital fantasy render, photorealistic product shot, busy background, and inconsistent signature details.",
       "marginalia": [
         "file tab labeled The Dusk Thorn",
@@ -3219,7 +3219,7 @@
       "avoid": "warm fuzzy mentor, cluttered workshop hero shot, inconsistent signature object, polished digital fantasy portrait",
       "assetName": "LabyrinthCharacterOrionBlackthorn",
       "intendedAssetName": "LabyrinthCharacterOrionBlackthorn",
-      "prompt": "Create an Enchantify Academy character dossier illustration in the house style: sparse graphite and ink linework, watercolor washes, jewel-color accents, and character-specific parchment marginalia. A single character, centered, knowing and a little uncanny — not a generic portrait. Subject: Headmaster Orion Blackthorn — visionary architect-mage of the Emberheart Chapter, clipped and precise, brilliant and restless, who loves human innovation and ignores its cost. Signature: an architect's brass compass over a journal of impossible structures. Palette: slate grey, ember orange, drafting blue.",
+      "prompt": "Create an Enchantify Academy character dossier illustration in the house style: sparse graphite and ink linework, watercolor washes, jewel-color accents, and character-specific parchment marginalia. A single character, centered, knowing and a little uncanny (not a generic portrait. Subject: Headmaster Orion Blackthorn) visionary architect-mage of the Emberheart Chapter, clipped and precise, brilliant and restless, who loves human innovation and ignores its cost. Signature: an architect's brass compass over a journal of impossible structures. Palette: slate grey, ember orange, drafting blue.",
       "negativePrompt": "Avoid generic fantasy pinup, glossy anime, polished digital fantasy portrait, room-first composition, and inconsistent signature object.",
       "marginalia": [
         "file tab labeled Headmaster Orion Blackthorn",
@@ -3243,7 +3243,7 @@
       "slug": "lydia-boggle",
       "status": "canonical",
       "chapter": "Riddlewind",
-      "core": "Professor of The Art of the Glint — the noticing class. Humorous, witty, mid-laugh; an animist with a chaos streak who finds the glint in the garbage and pays the world the attention it's owed. Always a pun ready.",
+      "core": "Professor of The Art of the Glint: the noticing class. Humorous, witty, mid-laugh; an animist with a chaos streak who finds the glint in the garbage and pays the world the attention it's owed. Always a pun ready.",
       "signature": "a small glint-lens held up to an ordinary found object (a misspelled sign, an odd vanity plate)",
       "palette": "marigold gold, robin's-egg blue, warm ink",
       "silhouette": "caught mid-delight, holding an ordinary object up to the light as if it were evidence",
@@ -3251,13 +3251,13 @@
       "avoid": "solemn sage, tidy academic portrait, inconsistent signature object, polished digital fantasy portrait",
       "assetName": "LabyrinthCharacterLydiaBoggle",
       "intendedAssetName": "LabyrinthCharacterLydiaBoggle",
-      "prompt": "Create an Enchantify Academy character dossier illustration in the house style: sparse graphite and ink linework, watercolor washes, jewel-color accents, and character-specific parchment marginalia. A single character, centered, knowing and a little uncanny — not a generic portrait. Subject: Professor Lydia Boggle — playful Riddlewind professor of noticing, animist with a chaos sensibility, mid-laugh, holding an ordinary object up to the light like evidence. Signature: a small glint-lens and odd found objects (a misspelled sign, a vanity plate). Palette: marigold gold, robin's-egg blue, warm ink.",
+      "prompt": "Create an Enchantify Academy character dossier illustration in the house style: sparse graphite and ink linework, watercolor washes, jewel-color accents, and character-specific parchment marginalia. A single character, centered, knowing and a little uncanny (not a generic portrait. Subject: Professor Lydia Boggle) playful Riddlewind professor of noticing, animist with a chaos sensibility, mid-laugh, holding an ordinary object up to the light like evidence. Signature: a small glint-lens and odd found objects (a misspelled sign, a vanity plate). Palette: marigold gold, robin's-egg blue, warm ink.",
       "negativePrompt": "Avoid generic fantasy pinup, glossy anime, polished digital fantasy portrait, room-first composition, and inconsistent signature object.",
       "marginalia": [
         "file tab labeled Professor Lydia Boggle",
         "signature evidence: a glint-lens and an ordinary object held to the light",
         "jewel-color swatches: marigold gold, robin's-egg blue, warm ink",
-        "margin note: \"what does it know? — wait for it\""
+        "margin note: \"what does it know? wait for it\""
       ],
       "tags": [
         "canonical",
@@ -3275,7 +3275,7 @@
       "slug": "ambrose-trencher",
       "status": "canonical",
       "chapter": "Emberheart",
-      "core": "The Academy's cafeteria cook — not faculty, not a student, the one person who feeds every faction and belongs to none. Broad and unhurried, late fifties, iron-grey crop and a heavy salt-streaked beard, forearms marked with old burns and knife nicks. Warm, blunt, deadpan, and quietly ravenous: he serves potato soup while waxing poetic about dishes he has never tasted. Wears a hairnet with total dignity. Hoards obscure cookbooks and cuts you off halfway through thanking him.",
+      "core": "The Academy's cafeteria cook, not faculty, not a student, the one person who feeds every faction and belongs to none. Broad and unhurried, late fifties, iron-grey crop and a heavy salt-streaked beard, forearms marked with old burns and knife nicks. Warm, blunt, deadpan, and quietly ravenous: he serves potato soup while waxing poetic about dishes he has never tasted. Wears a hairnet with total dignity. Hoards obscure cookbooks and cuts you off halfway through thanking him.",
       "signature": "his estate-sale copy of The Middlemost Cookery held against his chest, spine taped, and a wooden spoon worn concave on one side",
       "palette": "smoke grey, ember orange, butter gold",
       "silhouette": "planted and unhurried behind a steam-table serving line, ladle in one hand, mid-sentence about something far more exotic than what he is serving",
@@ -3283,7 +3283,7 @@
       "avoid": "celebrity chef glamour, white toque, fine-dining plating, tidy academic portrait, inconsistent signature object, polished digital fantasy portrait",
       "assetName": "LabyrinthCharacterAmbroseTrencher",
       "intendedAssetName": "LabyrinthCharacterAmbroseTrencher",
-      "prompt": "Create an Enchantify Academy character dossier illustration in the house style: sparse graphite and ink linework, watercolor washes, jewel-color accents, and character-specific parchment marginalia. A single character, centered, knowing and a little uncanny — not a generic portrait. Subject: Ambrose Trencher — the Academy's cafeteria cook, broad and unhurried, late fifties, iron-grey cropped hair and a heavy salt-streaked beard, old burn marks and knife nicks along both forearms, reading glasses pushed up on his forehead, a hairnet worn with complete dignity, and a canvas apron so long-stained the marks read like a map. Warm and blunt, caught mid-sentence in the steam behind a plain steam-table serving line while ladling ordinary soup — the expression of a man describing a far more wondrous dish than the one in his hands. Signature: a battered obscure cookbook under one arm, spine mended with tape, and a wooden spoon worn concave on one side. Palette: smoke grey, ember orange, butter gold.",
+      "prompt": "Create an Enchantify Academy character dossier illustration in the house style: sparse graphite and ink linework, watercolor washes, jewel-color accents, and character-specific parchment marginalia. A single character, centered, knowing and a little uncanny (not a generic portrait. Subject: Ambrose Trencher) the Academy's cafeteria cook, broad and unhurried, late fifties, iron-grey cropped hair and a heavy salt-streaked beard, old burn marks and knife nicks along both forearms, reading glasses pushed up on his forehead, a hairnet worn with complete dignity, and a canvas apron so long-stained the marks read like a map. Warm and blunt, caught mid-sentence in the steam behind a plain steam-table serving line while ladling ordinary soup: the expression of a man describing a far more wondrous dish than the one in his hands. Signature: a battered obscure cookbook under one arm, spine mended with tape, and a wooden spoon worn concave on one side. Palette: smoke grey, ember orange, butter gold.",
       "negativePrompt": "Avoid celebrity-chef glamour, white toque, fine-dining plating, glossy anime, polished digital fantasy portrait, room-first composition, and inconsistent signature object.",
       "marginalia": [
         "file tab labeled Ambrose Trencher",
@@ -3510,7 +3510,7 @@
       "avoid": "generic fairy pinup, glossy anime, plastic wings, cluttered fantasy background, illegible face, inconsistent book-marginalia identity",
       "assetName": "LabyrinthFaeBookSprite",
       "intendedAssetName": "LabyrinthFaeBookSprite",
-      "prompt": "Create a ReEnchanted Book Fae dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Subject: Book Sprite, also known on this plate as Paperwing Pixie — a quiet Book Fae who tends the memory of words and carries whispered stories on page-wings. Signature: page-wings inked with old text, a loose feather, and favorite marks left in the margin. Palette: old paper, black ink, soft gold, dusk violet.",
+      "prompt": "Create a ReEnchanted Book Fae dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Subject: Book Sprite, also known on this plate as Paperwing Pixie: a quiet Book Fae who tends the memory of words and carries whispered stories on page-wings. Signature: page-wings inked with old text, a loose feather, and favorite marks left in the margin. Palette: old paper, black ink, soft gold, dusk violet.",
       "negativePrompt": "Avoid generic fairy pinup, glossy anime, plastic wings, polished digital fantasy render, room-first composition, and inconsistent book-marginalia identity.",
       "marginalia": [
         "file tab labeled Book Sprite / Paperwing Pixie",
@@ -3541,12 +3541,12 @@
       "avoid": "generic fairy pinup, glossy anime, plastic wings, childish cartoon sprite, inconsistent punctuation identity",
       "assetName": "LabyrinthFaePunctuationPixie",
       "intendedAssetName": "LabyrinthFaePunctuationPixie",
-      "prompt": "Create a ReEnchanted Book Fae dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Subject: Punctuation Pixie — a deft little Book Fae who tees the rhythm of language, mends pauses between thoughts, and gives voice its proper breath. Signature: commas, dashes, quotation marks, and a wet quill. Palette: lamp gold, ink black, parchment cream, punctuation violet.",
+      "prompt": "Create a ReEnchanted Book Fae dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Subject: Punctuation Pixie: a deft little Book Fae who tees the rhythm of language, mends pauses between thoughts, and gives voice its proper breath. Signature: commas, dashes, quotation marks, and a wet quill. Palette: lamp gold, ink black, parchment cream, punctuation violet.",
       "negativePrompt": "Avoid generic fairy pinup, glossy anime, plastic wings, childish cartoon sprite, polished digital fantasy render, and inconsistent punctuation identity.",
       "marginalia": [
         "file tab labeled Punctuation Pixie",
         "signature evidence: commas, dashes, and quotation marks",
-        "appetite: rhythm and pause — a place that feels like a comma, a thing that is an exclamation point",
+        "appetite: rhythm and pause: a place that feels like a comma, a thing that is an exclamation point",
         "margin note: excellent ear for intonation"
       ],
       "tags": [
@@ -3571,12 +3571,12 @@
       "avoid": "generic fantasy dwarf, glossy digital render, comedy miner, busy cave background, inconsistent archive identity",
       "assetName": "LabyrinthFaeDeepLoreDwarf",
       "intendedAssetName": "LabyrinthFaeDeepLoreDwarf",
-      "prompt": "Create a ReEnchanted Book Fae dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Subject: Deep Lore Dwarf — an ancient Book Fae who dwells in the deep places where stories hunker and history sleeps. Signature: lantern, old keys, mapped corridors, permanent ink. Palette: deep umber, old gold, ink black, archive blue.",
+      "prompt": "Create a ReEnchanted Book Fae dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Subject: Deep Lore Dwarf: an ancient Book Fae who dwells in the deep places where stories hunker and history sleeps. Signature: lantern, old keys, mapped corridors, permanent ink. Palette: deep umber, old gold, ink black, archive blue.",
       "negativePrompt": "Avoid generic fantasy dwarf, glossy digital render, comedy miner, polished concept art, busy cave background, and inconsistent archive identity.",
       "marginalia": [
         "file tab labeled Deep Lore Dwarf",
         "signature evidence: lantern, old keys, mapped corridors",
-        "appetite: the underlayer — the oldest, the overlooked, the thing holding something else up",
+        "appetite: the underlayer: the oldest, the overlooked, the thing holding something else up",
         "margin note: remembers what the books cannot say"
       ],
       "tags": [
@@ -3601,7 +3601,7 @@
       "avoid": "generic fantasy goblin, monster caricature, glossy anime, plastic skin, room-first composition, inconsistent marginalia identity",
       "assetName": "LabyrinthFaeMarginaliaGoblin",
       "intendedAssetName": "LabyrinthFaeMarginaliaGoblin",
-      "prompt": "Create a ReEnchanted Book Fae dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Subject: Marginalia Goblin — a clever little Book Fae who lives in the margins, feeds on forgotten footnotes, and keeps stories true between the lines. Signature: quill, ring of keys, question marks, annotated-scrap cloak. Palette: goblin green, old brass, ink black, parchment cream.",
+      "prompt": "Create a ReEnchanted Book Fae dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Subject: Marginalia Goblin: a clever little Book Fae who lives in the margins, feeds on forgotten footnotes, and keeps stories true between the lines. Signature: quill, ring of keys, question marks, annotated-scrap cloak. Palette: goblin green, old brass, ink black, parchment cream.",
       "negativePrompt": "Avoid generic fantasy goblin, monster caricature, glossy anime, plastic skin, polished digital fantasy render, and inconsistent marginalia identity.",
       "marginalia": [
         "file tab labeled Marginalia Goblin",
@@ -3631,12 +3631,12 @@
       "avoid": "generic dragon, glossy anime, cartoon lizard, plastic flame, busy fantasy cave, inconsistent book-marginalia identity",
       "assetName": "LabyrinthFaeSentenceSalamander",
       "intendedAssetName": "LabyrinthFaeSentenceSalamander",
-      "prompt": "Create a ReEnchanted Book Fae dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Subject: Sentence Salamander — a warm Book Fae that feeds on unfinished sentences and neglected thoughts, curls around abandoned clauses, and delights in the spark of a well-turned phrase. Signature: ink-lantern, glowing sentence strip, ember-bright frills. Palette: ember orange, smoke black, warm ink, parchment cream.",
+      "prompt": "Create a ReEnchanted Book Fae dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Subject: Sentence Salamander: a warm Book Fae that feeds on unfinished sentences and neglected thoughts, curls around abandoned clauses, and delights in the spark of a well-turned phrase. Signature: ink-lantern, glowing sentence strip, ember-bright frills. Palette: ember orange, smoke black, warm ink, parchment cream.",
       "negativePrompt": "Avoid generic dragon, glossy anime, cartoon lizard, plastic flame, polished digital fantasy render, and inconsistent book-marginalia identity.",
       "marginalia": [
         "file tab labeled Sentence Salamander",
         "signature evidence: ink-lantern and glowing sentence strip",
-        "appetite: the alive moment — what was warm, charged, more than it should have been",
+        "appetite: the alive moment: what was warm, charged, more than it should have been",
         "margin note: known to nudge writers toward better endings"
       ],
       "tags": [
@@ -3661,7 +3661,7 @@
       "avoid": "generic fantasy castle hall, empty stock library, glossy digital corridor, illegible architecture, sci-fi portal",
       "assetName": "LabyrinthLocationOuterStacks",
       "intendedAssetName": "LabyrinthLocationOuterStacks",
-      "prompt": "Create a ReEnchanted location dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Location: The Outer Stacks — shelves beyond the ordinary map, where real-world places touch the Book and a ley line may briefly become a room. Signature: unmapped doors, weather in the aisles, anchor marks, shelves that remember footsteps.",
+      "prompt": "Create a ReEnchanted location dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Location: The Outer Stacks: shelves beyond the ordinary map, where real-world places touch the Book and a ley line may briefly become a room. Signature: unmapped doors, weather in the aisles, anchor marks, shelves that remember footsteps.",
       "negativePrompt": "Avoid generic fantasy castle hall, empty stock library, glossy digital corridor, sci-fi portal, and illegible architecture.",
       "marginalia": [
         "location file: The Outer Stacks",
@@ -3691,7 +3691,7 @@
       "avoid": "modern public library, empty hall, glossy fantasy palace, sci-fi archive, unreadable clutter",
       "assetName": "LabyrinthLocationStacks",
       "intendedAssetName": "LabyrinthLocationStacks",
-      "prompt": "Create a ReEnchanted location dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Location: The Stacks — the deep library body of the Labyrinth, with shelves, ladders, ledgers, sleeping indexes, and the living hush of kept pages. Signature: high shelves, brass ladders, dust-lit lamps, catalog cards.",
+      "prompt": "Create a ReEnchanted location dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Location: The Stacks: the deep library body of the Labyrinth, with shelves, ladders, ledgers, sleeping indexes, and the living hush of kept pages. Signature: high shelves, brass ladders, dust-lit lamps, catalog cards.",
       "negativePrompt": "Avoid modern public library, empty hall, glossy fantasy palace, sci-fi archive, and unreadable clutter.",
       "marginalia": [
         "location file: The Stacks",
@@ -3721,7 +3721,7 @@
       "avoid": "generic castle dining room, empty banquet hall, gloomy dungeon, glossy theme-park fantasy, modern cafeteria",
       "assetName": "LabyrinthLocationGreatHall",
       "intendedAssetName": "LabyrinthLocationGreatHall",
-      "prompt": "Create a ReEnchanted location dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Location: The Great Hall — the public heart of the Labyrinth, where chapters, classes, factions, rumors, weather, and returning readers share the same light. Signature: long tables, chapter marks, floating lamps, weather-glass, banners that change when Belief moves.",
+      "prompt": "Create a ReEnchanted location dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Location: The Great Hall: the public heart of the Labyrinth, where chapters, classes, factions, rumors, weather, and returning readers share the same light. Signature: long tables, chapter marks, floating lamps, weather-glass, banners that change when Belief moves.",
       "negativePrompt": "Avoid generic castle dining room, empty banquet hall, gloomy dungeon, glossy theme-park fantasy, and modern cafeteria.",
       "marginalia": [
         "location file: The Great Hall",
@@ -3751,7 +3751,7 @@
       "avoid": "generic tavern, restaurant kitchen, sterile modern kitchen, glossy food photography, empty room",
       "assetName": "LabyrinthLocationKitchens",
       "intendedAssetName": "LabyrinthLocationKitchens",
-      "prompt": "Create a ReEnchanted location dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Location: The Kitchens — the warm under-room where comfort, fuel, small repairs, and practical magic become broth, bread, lists, and lamp heat. Signature: copper pots, flour on dark wood, pantry labels, warm lamps.",
+      "prompt": "Create a ReEnchanted location dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Location: The Kitchens: the warm under-room where comfort, fuel, small repairs, and practical magic become broth, bread, lists, and lamp heat. Signature: copper pots, flour on dark wood, pantry labels, warm lamps.",
       "negativePrompt": "Avoid generic tavern, restaurant kitchen, sterile modern kitchen, glossy food photography, and empty room.",
       "marginalia": [
         "location file: The Kitchens",
@@ -3781,7 +3781,7 @@
       "avoid": "ordinary stationery shop, generic library, underwater fish tank, sterile classroom, empty room, glossy sci-fi display",
       "assetName": "LabyrinthLocationQuillquarium",
       "intendedAssetName": "LabyrinthLocationQuillquarium",
-      "prompt": "Create a ReEnchanted location dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Location: The Quillquarium — an airborne aquarium where pens, quills, and nibs swim through the air like fish; some school by temperament, some circle predatory and sharp, and the right instrument chooses the right student. Signature: ink currents, glassy room-light, brass nibs, one chosen pen near the hand.",
+      "prompt": "Create a ReEnchanted location dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Location: The Quillquarium: an airborne aquarium where pens, quills, and nibs swim through the air like fish; some school by temperament, some circle predatory and sharp, and the right instrument chooses the right student. Signature: ink currents, glassy room-light, brass nibs, one chosen pen near the hand.",
       "negativePrompt": "Avoid ordinary stationery shop, generic library, underwater fish tank, sterile classroom, glossy sci-fi display, and empty room.",
       "marginalia": [
         "location file: The Quillquarium",
@@ -3811,7 +3811,7 @@
       "avoid": "grand hall, generic cafe, tavern, modern apartment showroom, empty lounge, beige stock living room",
       "assetName": "LabyrinthLocationBookBurrow",
       "intendedAssetName": "LabyrinthLocationBookBurrow",
-      "prompt": "Create a ReEnchanted location dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Location: The Book Burrow — a cozy living-room-like burrow inside the Book, made for hanging out, reading, low-stakes company, lamps, blankets, snacks, and conversations that need somewhere soft to land. Signature: migrating armchairs, blanket nests, warm shelves, low lamps.",
+      "prompt": "Create a ReEnchanted location dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Location: The Book Burrow: a cozy living-room-like burrow inside the Book, made for hanging out, reading, low-stakes company, lamps, blankets, snacks, and conversations that need somewhere soft to land. Signature: migrating armchairs, blanket nests, warm shelves, low lamps.",
       "negativePrompt": "Avoid grand hall, generic cafe, tavern, modern apartment showroom, empty lounge, and beige stock living room.",
       "marginalia": [
         "location file: The Book Burrow",
@@ -3841,7 +3841,7 @@
       "avoid": "specific real bedroom, luxury hotel room, generic fantasy dormitory, modern stock bedroom, cluttered personal facts, surveillance feeling",
       "assetName": "LabyrinthLocationDorm",
       "intendedAssetName": "LabyrinthLocationDorm",
-      "prompt": "Create a ReEnchanted location dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Location: The Dorm — the reader's personal Academy room, a private continuity space shaped by kept pages, souvenirs, letters, chapter weather, chosen comforts, and ordinary evidence. Signature: reader-shaped desk, souvenir shelf, mutable wall, letter slot, bed-nook, chapter glints. Keep it personal but not specific to private real-world facts.",
+      "prompt": "Create a ReEnchanted location dossier illustration in the house style: antique parchment, sparse graphite and ink, watercolor washes, jewel-color accents, and marginalia from the living Book. Location: The Dorm: the reader's personal Academy room, a private continuity space shaped by kept pages, souvenirs, letters, chapter weather, chosen comforts, and ordinary evidence. Signature: reader-shaped desk, souvenir shelf, mutable wall, letter slot, bed-nook, chapter glints. Keep it personal but not specific to private real-world facts.",
       "negativePrompt": "Avoid specific real bedroom, luxury hotel room, generic fantasy dormitory, modern stock bedroom, cluttered personal facts, surveillance feeling, and identity assumptions.",
       "marginalia": [
         "location file: The Dorm",
