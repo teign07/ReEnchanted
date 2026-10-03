@@ -387,7 +387,7 @@
       "sourceID": "labyrinth-lore",
       "title": "The Inkwright Society",
       "prompt": "Build the page that can hold the spell.",
-      "body": "The Inkwright Society cares about a thing's body. Paper. Hinges. Nibs. Seals. Pigments. Whether a label survives a pocket. They fuss until magic can be handled without falling apart. Their best work looks like it was waiting years to be found.",
+      "body": "The Inkwright Society cares about a thing's body. Paper. Latches. Nibs. Seals. Pigments. Whether a label survives a pocket. They fuss until magic can be handled without falling apart. Their best work looks like it was waiting years to be found.",
       "tags": [
         "labyrinth-lore",
         "club",
@@ -395,7 +395,7 @@
         "books",
         "students"
       ],
-      "practice": "Make or mend one thing. Test its hinge, weight, and pocket manners."
+      "practice": "Make or mend one thing. Test its latch, weight, and pocket manners."
     },
     {
       "id": "labyrinth-club-book-jumpers",
@@ -762,7 +762,7 @@
       "sourceID": "labyrinth-lore",
       "title": "Cold Iron",
       "prompt": "Remember the metal at the threshold.",
-      "body": "When the unseen came too close, old households reached for iron: nail, horseshoe, knife, key. Folklore says glamour can't stand cold iron. I call it a vote for the ordinary world. A hinge does its job without asking for belief. When my Pages float too far, iron drops them onto the kitchen floor.",
+      "body": "When the unseen came too close, old households reached for iron: nail, horseshoe, knife, key. Folklore says glamour can't stand cold iron. I call it a vote for the ordinary world. A latch does its job without asking for belief. When my Pages float too far, iron drops them onto the kitchen floor.",
       "tags": [
         "real-world-lore",
         "faerie",
@@ -770,7 +770,7 @@
         "iron",
         "threshold"
       ],
-      "practice": "When glamour swells, grab a key, nail, or hinge. Let iron be plain."
+      "practice": "When glamour swells, grab a key, nail, or latch. Let iron be plain."
     },
     {
       "id": "real-lore-hawthorn",
@@ -926,8 +926,8 @@
       "id": "real-lore-liminal-times",
       "sourceID": "labyrinth-lore",
       "title": "Liminal Times",
-      "prompt": "Watch the hinge of the day.",
-      "body": "I do my best work in hinges: dawn, dusk, midnight, year-turn, the breath before a door. They're neither one thing nor the next, so stories slip through sideways. No fireworks needed. The kettle clicks. Light goes blue. The room changes key. Hand me that moment and watch.",
+      "prompt": "Watch the edge of the day.",
+      "body": "I do my best work in edges: dawn, dusk, midnight, year-turn, the breath before a door. They're neither one thing nor the next, so stories slip through sideways. No fireworks needed. The kettle clicks. Light goes blue. The room changes key. Hand me that moment and watch.",
       "tags": [
         "real-world-lore",
         "folklore",
@@ -935,7 +935,7 @@
         "time",
         "liminal"
       ],
-      "practice": "Catch one hinge of the day. Stay for three breaths."
+      "practice": "Catch one edge of the day. Stay for three breaths."
     },
     {
       "id": "real-lore-crossroads",
@@ -3094,7 +3094,7 @@
       "core": "A clasp of living moss and old silver that fastens a listener to the world: it only closes when its bearer goes quiet enough to hear.",
       "signature": "a silver clasp threaded with living green moss, half-open",
       "palette": "moss green, parchment cream, soft silver",
-      "silhouette": "the clasp resting open-palmed, moss still growing along its hinge",
+      "silhouette": "the clasp resting open-palmed, moss still growing along its seam",
       "continuity": "Preserve these identifiers across images; lighting, framing, and mood may vary with the scene.",
       "avoid": "generic fantasy prop, glossy anime, polished digital render, character face, busy background, inconsistent signature object",
       "assetName": "",
