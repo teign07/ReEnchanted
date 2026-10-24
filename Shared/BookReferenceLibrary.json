@@ -2385,7 +2385,7 @@
       "slug": "serenity-brown",
       "status": "canonical",
       "chapter": "Tidecrest",
-      "core": "Tidecrest; carefree, spontaneous; keeps everyone from being too serious; wind-tossed hair and lively eyes",
+      "core": "Tidecrest; carefree, spontaneous; keeps everyone from being too serious; 50 Belief invested by bj (20 on 2026-04-30, 30 on 2026-05-18): Bond tier; wind-tossed hair and lively eyes",
       "signature": "a tiny hand-drawn Tamriel map charm",
       "palette": "sea-glass green, storm gray, tidal blue",
       "silhouette": "leaning forward as if already leaving",
@@ -2393,14 +2393,14 @@
       "avoid": "generic anime face, room-first composition, inconsistent signature object, polished digital fantasy portrait",
       "assetName": "LabyrinthCharacterSerenityBrown",
       "intendedAssetName": "LabyrinthCharacterSerenityBrown",
-      "prompt": "Create an Enchantify Academy character dossier illustration in the uploaded reference style: antique parchment collage, central sparse graphite-and-ink portrait, delicate crosshatching, warm sepia paper, transparent watercolor washes, restrained shadows, and small pops of jewel-like color from the character palette. Build the margins from character-specific scraps: taped field notes, an academy stamp, small compass marks, botanical or symbolic marginalia, handwritten annotations, weathered edges, subtle ink stains, and a miniature inset portrait or evidence scrap. Character: Serenity Brown. Canon visual profile: Tidecrest; carefree, spontaneous; keeps everyone from being too serious; wind-tossed hair and lively eyes. Signature object: a tiny hand-drawn Tamriel map charm. Palette: sea-glass green, storm gray, tidal blue. Silhouette and pose: leaning forward as if already leaving. Continuity rule: Preserve these identifiers across images; clothes, pose, age-light, and mood may vary with the scene.. Marginalia should reference: file tab labeled Serenity Brown; signature evidence: a tiny hand-drawn Tamriel map charm; jewel-color swatches: sea-glass green, storm gray, tidal blue; chapter mark: Tidecrest; one short handwritten note from the canon profile: Tidecrest; carefree, spontaneous; keeps everyone from being too serious; wind-tossed hair and lively eyes. Keep the character as the first read, with the academy-file scraps supporting the portrait.",
+      "prompt": "Create an Enchantify Academy character dossier illustration in the uploaded reference style: antique parchment collage, central sparse graphite-and-ink portrait, delicate crosshatching, warm sepia paper, transparent watercolor washes, restrained shadows, and small pops of jewel-like color from the character palette. Build the margins from character-specific scraps: taped field notes, an academy stamp, small compass marks, botanical or symbolic marginalia, handwritten annotations, weathered edges, subtle ink stains, and a miniature inset portrait or evidence scrap. Character: Serenity Brown. Canon visual profile: Tidecrest; carefree, spontaneous; keeps everyone from being too serious; 50 Belief invested by bj (20 on 2026-04-30, 30 on 2026-05-18): Bond tier; wind-tossed hair and lively eyes. Signature object: a tiny hand-drawn Tamriel map charm. Palette: sea-glass green, storm gray, tidal blue. Silhouette and pose: leaning forward as if already leaving. Continuity rule: Preserve these identifiers across images; clothes, pose, age-light, and mood may vary with the scene.. Marginalia should reference: file tab labeled Serenity Brown; signature evidence: a tiny hand-drawn Tamriel map charm; jewel-color swatches: sea-glass green, storm gray, tidal blue; chapter mark: Tidecrest; one short handwritten note from the canon profile: Tidecrest; carefree, spontaneous; keeps everyone from being too serious; 50 Belief invested by bj (20 on 2026-04-30, 30 on 2026-05-18): Bond tier; wind-tossed hair and lively eyes. Keep the character as the first read, with the academy-file scraps supporting the portrait.",
       "negativePrompt": "Do not make a generic fantasy pinup, shiny digital concept art, glossy anime, plastic skin, photo-real celebrity likeness, modern office portrait, cluttered room-first scene, illegible face, heavy oil paint, neon glow, thick airbrush rendering, overfull collage, or inconsistent signature object. Avoid: generic anime face, room-first composition, inconsistent signature object, polished digital fantasy portrait",
       "marginalia": [
         "file tab labeled Serenity Brown",
         "signature evidence: a tiny hand-drawn Tamriel map charm",
         "jewel-color swatches: sea-glass green, storm gray, tidal blue",
         "chapter mark: Tidecrest",
-        "one short handwritten note from the canon profile: Tidecrest; carefree, spontaneous; keeps everyone from being too serious; wind-tossed hair and lively eyes"
+        "one short handwritten note from the canon profile: Tidecrest; carefree, spontaneous; keeps everyone from being too serious; 50 Belief invested by bj (20 on 2026-04-30, 30 on 2026-05-18): Bond tier; wind-tossed hair and lively eyes"
       ],
       "tags": [
         "canonical",
