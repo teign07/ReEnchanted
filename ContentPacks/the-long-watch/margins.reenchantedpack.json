@@ -1,0 +1,2011 @@
+{
+ "id": "the-long-watch-margins-pagepack",
+ "displayName": "The Long Watch Margins",
+ "version": 1,
+ "author": "ReEnchanted",
+ "availability": "userImported",
+ "archetypes": [
+  {
+   "id": "the-long-watch-spell-dark-at-four",
+   "title": "A Spell for When It's Dark at Four",
+   "headline": "A Spell for When It's Dark at Four",
+   "detail": "The dark's in before tea.",
+   "reason": "In December the dark comes before anybody's ready for it.",
+   "bodyTemplate": "It's {timeOfDay} and the dark's already at the windows. Here's a spell the Academy keeps for that.\n\nGo round and put one light on in every room you'll be in tonight. Not all the lights. One each. Say the room's name when you do it, out loud, like you're telling it you're home: kitchen, hall, bedroom.\n\nThe dark can stay outside. It's allowed. But every room you named is spoken for.\n\nThe rule: put the last light out yourself, when you go to bed. Not before.\n\nWrite in the margin which room you named first.",
+   "score": 57,
+   "cadenceHours": 24,
+   "renderStyleRaw": "loreLetter",
+   "symbolName": "lamp.table",
+   "tags": [
+    "the-long-watch",
+    "night",
+    "spell"
+   ],
+   "trigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "timeBands": [
+     "dusk"
+    ]
+   }
+  },
+  {
+   "id": "the-long-watch-spell-name-a-thing",
+   "title": "Call It by Its Name",
+   "headline": "Call It by Its Name",
+   "detail": "Things that have been somebody a long time like to be called.",
+   "reason": "On the long nights a house is safest when everything in it's known by name.",
+   "bodyTemplate": "There's something in your house that's been there for years and never had a name. The kettle. The armchair. The clock that's fast. The pan with the wobbly handle.\n\nGive it one. Not a joke name, unless it's that kind of thing. A real one, the kind you'd answer to.\n\nThen use it. Once today, out loud. “Morning, Margaret,” to the kettle. It'll feel silly. Do it anyway. Things notice.\n\nThe rule: once you've named it, you can't un-name it. It's on your Roll now.\n\nWrite in the margin what you called it.",
+   "score": 57,
+   "cadenceHours": 24,
+   "renderStyleRaw": "loreLetter",
+   "symbolName": "tag",
+   "tags": [
+    "the-long-watch",
+    "night",
+    "spell"
+   ],
+   "trigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "timeBands": [
+     "day"
+    ],
+    "rarity": 0.5
+   }
+  },
+  {
+   "id": "the-long-watch-spell-count-the-house",
+   "title": "A Spell for a Night You Can't Sleep",
+   "headline": "A Spell for a Night You Can't Sleep",
+   "detail": "Some nights are longer than the clock says.",
+   "reason": "When the night's long, count everybody under the roof.",
+   "bodyTemplate": "It's {timeOfDay}, and you're awake, and the house isn't.\n\nSo take the Roll. Lie still and count everybody under your roof, one at a time, by name. The people first. Then the animals. Then the things that have become somebody: the stair that creaks, the clock in the hall, the tap that drips.\n\nSay each one in your head and wait a moment, as if it's answering. Here.\n\nThe rule: count yourself last. Say your own name and wait for the Here, and then you're allowed to sleep.\n\nWrite in the margin who you counted last before you.",
+   "score": 57,
+   "cadenceHours": 24,
+   "renderStyleRaw": "loreLetter",
+   "symbolName": "moon.stars",
+   "tags": [
+    "the-long-watch",
+    "night",
+    "spell"
+   ],
+   "trigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "timeBands": [
+     "night"
+    ]
+   }
+  },
+  {
+   "id": "the-long-watch-spell-frost-reading",
+   "title": "Reading the Frost",
+   "headline": "Reading the Frost",
+   "detail": "The frost's been drawing in the night.",
+   "reason": "Frost draws on cold glass when nobody's looking, and it never draws the same thing twice.",
+   "bodyTemplate": "There's frost out there this morning. Go and find some on a window, or a car, or a leaf, or the top of a wall.\n\nLook at it close. Closer than you'd look at most things. The frost draws in the night: ferns, feathers, roads, sometimes something that looks like a word. Find one shape and decide what it is.\n\nThe rule: don't breathe on it till you've decided. Then breathe on it once, and watch it go, and that's your answer kept.\n\nWrite in the margin what the frost drew.",
+   "score": 57,
+   "cadenceHours": 24,
+   "renderStyleRaw": "loreLetter",
+   "symbolName": "snowflake",
+   "tags": [
+    "the-long-watch",
+    "night",
+    "spell"
+   ],
+   "trigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "timeBands": [
+     "day"
+    ],
+    "weatherTags": [
+     "frost",
+     "cold"
+    ]
+   }
+  },
+  {
+   "id": "the-long-watch-spell-riddle-at-supper",
+   "title": "A Riddle Before Supper",
+   "headline": "A Riddle Before Supper",
+   "detail": "The old way to get through a long night is company and noise.",
+   "reason": "Long nights are survived with games.",
+   "bodyTemplate": "Here's an old way to make a long night shorter. Before anybody eats tonight, somebody asks a riddle.\n\nIt can be an old one. What has a face and two hands but no arms? It can be one you made up on the way to the table. Nobody's allowed to start till somebody's guessed, or everybody gives up.\n\nIf everybody gives up, the asker gets the first potato.\n\nThe rule: no looking it up. A riddle you look up is a riddle that's over.\n\nWrite in the margin the riddle, and who got it.",
+   "score": 57,
+   "cadenceHours": 24,
+   "renderStyleRaw": "loreLetter",
+   "symbolName": "questionmark.bubble",
+   "tags": [
+    "the-long-watch",
+    "night",
+    "spell"
+   ],
+   "trigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "timeBands": [
+     "dusk",
+     "night"
+    ],
+    "rarity": 0.5
+   }
+  }
+ ],
+ "marginaliaSnippets": [
+  {
+   "id": "the-long-watch.pencil.here",
+   "text": "Here.",
+   "tags": [
+    "the-long-watch",
+    "name",
+    "roll"
+   ],
+   "packID": "the-long-watch-margins-pagepack",
+   "weight": 1.0,
+   "placementTrigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "issueYear": 2026
+   }
+  },
+  {
+   "id": "the-long-watch.pencil.keep-it-lit",
+   "text": "Keep the light lit.",
+   "tags": [
+    "the-long-watch",
+    "light",
+    "window",
+    "night"
+   ],
+   "packID": "the-long-watch-margins-pagepack",
+   "weight": 1.0,
+   "placementTrigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "issueYear": 2026
+   }
+  },
+  {
+   "id": "the-long-watch.pencil.both",
+   "text": "Filed under both.",
+   "tags": [
+    "the-long-watch",
+    "record",
+    "sky"
+   ],
+   "packID": "the-long-watch-margins-pagepack",
+   "weight": 1.0,
+   "placementTrigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "issueYear": 2026
+   }
+  },
+  {
+   "id": "the-long-watch.pencil.radiator",
+   "text": "Count the radiator too.",
+   "tags": [
+    "the-long-watch",
+    "roll",
+    "house"
+   ],
+   "packID": "the-long-watch-margins-pagepack",
+   "weight": 1.0,
+   "placementTrigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "issueYear": 2026
+   }
+  },
+  {
+   "id": "the-long-watch.pencil.who-sits-up",
+   "text": "Who sits up\nwith you?",
+   "tags": [
+    "the-long-watch",
+    "night",
+    "watch"
+   ],
+   "packID": "the-long-watch-margins-pagepack",
+   "weight": 1.0,
+   "placementTrigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "issueYear": 2026
+   }
+  },
+  {
+   "id": "the-long-watch.pencil.geese",
+   "text": "Geese.\nProbably.",
+   "tags": [
+    "the-long-watch",
+    "sky",
+    "night"
+   ],
+   "packID": "the-long-watch-margins-pagepack",
+   "weight": 1.0,
+   "placementTrigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "issueYear": 2026
+   }
+  },
+  {
+   "id": "the-long-watch.pencil.west-window",
+   "text": "One more saucer\nat the end of the row.",
+   "tags": [
+    "the-long-watch",
+    "light",
+    "window"
+   ],
+   "packID": "the-long-watch-margins-pagepack",
+   "weight": 1.0,
+   "placementTrigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "issueYear": 2026
+   }
+  },
+  {
+   "id": "the-long-watch.pencil.ways-out",
+   "text": "Know the ways out.",
+   "tags": [
+    "the-long-watch",
+    "night",
+    "door"
+   ],
+   "packID": "the-long-watch-margins-pagepack",
+   "weight": 1.0,
+   "placementTrigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "issueYear": 2026
+   }
+  },
+  {
+   "id": "the-long-watch.pencil.no-answer",
+   "text": "No answers, please.",
+   "tags": [
+    "the-long-watch",
+    "riddle",
+    "game"
+   ],
+   "packID": "the-long-watch-margins-pagepack",
+   "weight": 1.0,
+   "placementTrigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "issueYear": 2026
+   }
+  },
+  {
+   "id": "the-long-watch.pencil.washing",
+   "text": "Bring the washing in.",
+   "tags": [
+    "the-long-watch",
+    "twelve-nights",
+    "house"
+   ],
+   "packID": "the-long-watch-margins-pagepack",
+   "weight": 1.0,
+   "placementTrigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "issueYear": 2026
+   }
+  },
+  {
+   "id": "the-long-watch.pencil.knots",
+   "text": "Keep count.\nSomebody at home is.",
+   "tags": [
+    "the-long-watch",
+    "time",
+    "book"
+   ],
+   "packID": "the-long-watch-margins-pagepack",
+   "weight": 1.0,
+   "placementTrigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "issueYear": 2026
+   }
+  },
+  {
+   "id": "the-long-watch.pencil.eight-past-eight",
+   "text": "Sun's back at 8:08.",
+   "tags": [
+    "the-long-watch",
+    "dawn",
+    "watch"
+   ],
+   "packID": "the-long-watch-margins-pagepack",
+   "weight": 1.0,
+   "placementTrigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "issueYear": 2026
+   }
+  },
+  {
+   "id": "the-long-watch.pencil.ask-it",
+   "text": "Ask it what it needs.",
+   "tags": [
+    "the-long-watch",
+    "house",
+    "somebody"
+   ],
+   "packID": "the-long-watch-margins-pagepack",
+   "weight": 1.0,
+   "placementTrigger": {
+    "activeWorldEventIDs": [
+     "the-long-watch"
+    ],
+    "issueYear": 2026
+   }
+  }
+ ],
+ "undertakings": [
+  {
+   "id": "pack-the-long-watch-gwendolyn-both",
+   "actorID": "gwendolyn-mythwright",
+   "title": "The Both File",
+   "pursuit": "Keep one file for every sound that goes over the Academy at night: what it is, and what it's called.",
+   "why": "Gwendolyn won't throw away a wonder just because there's evidence for something else.",
+   "stages": [
+    {
+     "id": "two-labels",
+     "line": "Gwendolyn opens a new file for the sounds going over at night, with two labels on the front instead of one.",
+     "trace": "A brown card file on the windowsill of the top landing, labelled EVIDENCE and NAME.",
+     "tags": [
+      "record",
+      "night",
+      "sky"
+     ],
+     "scene": "Gwendolyn Mythwright files impossible animals. She's a student, and she's got a drawer for the thing under the bridge and a drawer for the cat that's sometimes two cats.\n\nTonight she's on the top landing under the skylight with a new file. She writes on the front of it. Then she stops, and turns it over, and writes on the back too.\n\nPenny Blackletter, who keeps the Academy's records, comes up the stairs in her dressing gown. “A file's got one label.”\n\n“This one's got two,” says Gwendolyn. On the front it says EVIDENCE. On the back it says NAME.\n\n“For what?”\n\nGwendolyn points up. At midwinter the Wild Hunt is said to ride over the roofs, horses and hounds and riders. Something's been going over every night this week, very high, calling.\n\n“For that,” she says. “Whatever it turns out to be. Both.”",
+     "surface": "witnessedScene",
+     "phaseID": "the-roll",
+     "castIDs": [
+      "penny-blackletter"
+     ],
+     "deniability": "A file with two labels isn't untidy. It's honest."
+    },
+    {
+     "id": "bird-book",
+     "line": "Penny lends Gwendolyn a bird book to prove the night sounds are geese, and Gwendolyn files the bird book under both.",
+     "trace": "A bird book with a ribbon at the page for pink-footed geese, tucked into the Both File.",
+     "tags": [
+      "record",
+      "birds",
+      "evidence"
+     ],
+     "scene": "THE BOTH FILE: ENTRY 4 (G. M.)\n\nEvidence: one bird book, lent by P. Blackletter, ribbon at page 212. Pink-footed goose. Flies at night in winter. Calls the whole way so the flock stays together. Sounds, at a distance, like dogs.\n\nName: Gabriel hounds. The Hunt's dogs, out early, looking for the road (north of England, old). Cŵn Annwn (Wales, white, red ears, close when they sound far).\n\nNote: the bird book proves they're geese. It doesn't prove they're not hounds. Penny says that's not how proving works.\n\nNote: Penny has asked for her bird book back. Filed under both.",
+     "surface": "note",
+     "phaseID": "the-roll",
+     "castIDs": [
+      "penny-blackletter"
+     ],
+     "deniability": "I didn't keep Penny's bird book. I filed it. There's a difference."
+    },
+    {
+     "id": "gwendolyn-letter",
+     "line": "Gwendolyn writes to the Reader that a wonder with evidence behind it is a wonder you don't have to be lonely about.",
+     "trace": "A letter with a small grey feather taped to the corner.",
+     "tags": [
+      "record",
+      "letter",
+      "sky"
+     ],
+     "scene": "Reader,\n\nI'm Gwendolyn Mythwright. I file impossible animals, and this month I'm filing the sky.\n\nHere's what I've worked out. Everybody thinks you have to pick. Geese or hounds. Weather or a ghost. A creaky stair or somebody on it. You don't. You can have the evidence for one and the name for the other, and keep both, and nobody gets hurt.\n\nThe Wild Hunt rides over the roofs on the long nights. That's the name. Pink-footed geese fly over at night in winter, talking. That's the evidence. I've written down every night they've gone over. Nineteen.\n\nA wonder with evidence behind it is a wonder you don't have to be lonely about.\n\nG. Mythwright\n\n*P.S. The feather's a goose's. Probably.*",
+     "surface": "letter",
+     "phaseID": "the-lights",
+     "castIDs": [],
+     "deniability": "I don't believe in the Hunt. I believe in the file.",
+     "door": {
+      "id": "gwendolyn-both",
+      "title": "Something You Kept Both Of",
+      "ask": "There's something you've heard or seen that has an ordinary explanation and an old story too. Gwendolyn would like it for the Both File, with both labels.",
+      "proofPrompt": "What was it, and what are its two names?",
+      "tags": [
+       "undertaking-door",
+       "sky",
+       "night",
+       "anywhere"
+      ]
+     }
+    },
+    {
+     "id": "nineteen-twenty",
+     "line": "Gwendolyn adds the longest night to the Both File, and leaves the evidence side blank for the first time.",
+     "trace": "One card in the Both File with the NAME side full and the EVIDENCE side empty.",
+     "tags": [
+      "record",
+      "night",
+      "hunt"
+     ],
+     "scene": "THE BOTH FILE: ENTRY 20 (G. M.)\n\nNight of the twenty-first. The longest.\n\nName: the Wild Hunt, over the Academy, from the west. Hounds. Horses. Something stopped at the window at the end of the row.\n\nEvidence:\n\nNote: I was in the Great Hall with everybody else, with the lamps out. I didn't go up to the roof. I didn't want to. That's the first night I haven't.\n\nNote: leaving the evidence side blank. On purpose. Penny says that's not like me. Penny's right.",
+     "surface": "note",
+     "phaseID": "the-twelve-nights",
+     "castIDs": [],
+     "deniability": "One blank card in twenty isn't a change of mind. It's a sample."
+    },
+    {
+     "id": "closed-open",
+     "line": "Gwendolyn puts the Both File back in her drawer on the last night of the year, with its two labels still on.",
+     "trace": "The Both File in Gwendolyn's drawer between the bridge and the two cats, labels facing out.",
+     "tags": [
+      "record",
+      "ending",
+      "night"
+     ],
+     "scene": "The geese have mostly gone south. The nights are getting shorter again, a minute at a time.\n\nGwendolyn sits on her bed with the Both File on her knees. Twenty-three cards. A bird book that isn't hers. A grey feather.\n\nShe doesn't close it with string. She just slides it into the drawer, between the thing under the bridge and the cat that's sometimes two cats, with both labels facing out.\n\n“Done?” says Penny, from the door.\n\n“Filed,” says Gwendolyn. “Not done. It's the sky. It'll go over again next year.”",
+     "surface": "witnessedScene",
+     "phaseID": "the-twelve-nights",
+     "castIDs": [
+      "penny-blackletter"
+     ],
+     "deniability": "Filed isn't finished. Ask any drawer."
+    }
+   ],
+   "castIDs": [
+    "gwendolyn-mythwright",
+    "penny-blackletter"
+   ],
+   "eventID": "the-long-watch"
+  },
+  {
+   "id": "pack-the-long-watch-ambrose-sits",
+   "actorID": "ambrose-trencher",
+   "title": "Sit Down, Ambrose",
+   "pursuit": "Get Ambrose Trencher to sit down and be brought a plate, once, before the year's out.",
+   "why": "He's fed the whole Academy every night for thirty years and nobody's ever seen him eat sitting down.",
+   "stages": [
+    {
+     "id": "the-chair",
+     "line": "Penny puts a chair by the range for Ambrose with a card on it that says his name, and he uses it to stand on.",
+     "trace": "A kitchen chair by the range with a name card on the seat and a floury bootprint beside it.",
+     "tags": [
+      "kitchen",
+      "chair",
+      "comic"
+     ],
+     "scene": "Ambrose Trencher's the cook. He's big and grey-bearded and he's got flour on him in places flour shouldn't reach. He feeds everybody, every night, and he does it standing up.\n\nPenny Blackletter puts a chair by the range. It's a good chair, with arms. She puts a card on the seat that says AMBROSE in her best capitals.\n\nHe comes in, looks at it, and says, “That's thoughtful.”\n\nThen he stands on it to get the big pan down off the top shelf.\n\nPenny writes something on her clipboard. It might be *attempt one*. It might be *ow*.",
+     "surface": "witnessedScene",
+     "phaseID": "the-roll",
+     "castIDs": [
+      "penny-blackletter"
+     ],
+     "deniability": "He's been very kind about the chair. He's been very kind on it."
+    },
+    {
+     "id": "the-tray",
+     "line": "Wicker brings Ambrose a plate on a tray, and Ambrose gives him a job and eats it standing at the sink.",
+     "trace": "A tray on the drainer with a clean plate on it and a tea towel folded over the edge.",
+     "tags": [
+      "kitchen",
+      "comic",
+      "supper"
+     ],
+     "scene": "Wicker Eddies argues with everything, for fun. Tonight he's decided to argue with Ambrose's feet.\n\nHe makes a plate up himself. Bread, cheese, the end of the ham, a pickled onion. He puts it on a tray. He carries it across the Kitchens like it's the Crown Jewels.\n\n“Sit,” says Wicker. “Eat. I'll do the washing up.”\n\nAmbrose looks at the tray. He looks at Wicker.\n\n“Right,” he says. He takes the plate. He hands Wicker the scrubbing brush. And he eats the whole thing standing at the sink, watching Wicker wash up, telling him which way to hold the pans.\n\n“That's not sitting,” says Wicker.\n\n“No,” Ambrose agrees, with his mouth full. “Rinse it.”",
+     "surface": "witnessedScene",
+     "phaseID": "the-lights",
+     "castIDs": [
+      "wicker-eddies"
+     ],
+     "deniability": "He ate the plate. That's half. I'm counting halves."
+    },
+    {
+     "id": "penny-attempts",
+     "line": "Penny writes to the Reader with the official record of everybody's attempts to get Ambrose to sit down.",
+     "trace": "A ruled sheet headed ATTEMPTS, every line ending in the same word.",
+     "tags": [
+      "kitchen",
+      "letter",
+      "comic"
+     ],
+     "scene": "Reader,\n\nPenny Blackletter here. I keep the Academy's records, so somebody has to keep this one.\n\nATTEMPTS TO GET A. TRENCHER TO SIT DOWN\n\nThe chair. He stood on it.\nThe tray. He ate at the sink.\nProfessor Boggle, who teaches noticing, asked the chair to ask him. He thanked the chair.\nSoren Ng drew a diagram of a man sitting down and pinned it to the larder. He corrected the knees.\nDr. Vellum told him standing all day is bad for his back. He agreed and went on standing.\n\nOn the longest night the whole Academy's going to sit up in the dark till the sun comes back, with the candles in the west windows, because of the Wild Hunt. Everybody will be sitting. Somebody has to be brought a plate.\n\nWe'll see.\n\nP. Blackletter\n\n*P.S. Who in your house never sits down? I'm collecting them.*",
+     "surface": "letter",
+     "phaseID": "the-lights",
+     "castIDs": [
+      "soren-ng",
+      "dr-vellum",
+      "lydia-boggle"
+     ],
+     "deniability": "It's not a campaign. It's a record of a campaign.",
+     "door": {
+      "id": "ambrose-never-sits",
+      "title": "The One Who Never Sits Down",
+      "ask": "In most houses there's somebody who feeds everybody and never sits down to eat. Penny's collecting them, for the record.",
+      "proofPrompt": "Who is it in yours, and what did you bring them?",
+      "tags": [
+       "undertaking-door",
+       "kitchen",
+       "people",
+       "home"
+      ]
+     }
+    },
+    {
+     "id": "the-window",
+     "line": "On the longest night Ambrose sat down at the west window with a blanket and a flask, because somebody had to watch it, and he called that work.",
+     "trace": "A blanket left folded on the west windowsill of the Great Hall, a flask lid beside it.",
+     "tags": [
+      "kitchen",
+      "watch",
+      "night"
+     ],
+     "scene": "ATTEMPTS, CONTINUED (P. B.)\n\nThe longest night. A. Trencher sat down at the west window at a quarter to five and didn't get up till the sun came over the orchard wall. Fifteen hours. Blanket. Flask.\n\nWhen asked, he said it wasn't sitting, it was watching, and watching's work.\n\nRuling: it counts. I'm the record and I say it counts.\n\nNote: nobody brought him a plate. He had the flask. Next time, a plate.",
+     "surface": "note",
+     "phaseID": "the-twelve-nights",
+     "castIDs": [],
+     "deniability": "He sat down for fifteen hours and says it doesn't count. I've written that it does."
+    },
+    {
+     "id": "the-forfeit",
+     "line": "At the forfeits after Christmas, Ambrose's forfeit was to sit down and be brought a plate, and Penny wrote it into the record as done.",
+     "trace": "The ATTEMPTS sheet with a line ruled under it at last, and a pie crumb pressed into the ink.",
+     "tags": [
+      "kitchen",
+      "supper",
+      "gift",
+      "ending"
+     ],
+     "scene": "ATTEMPTS, CONCLUDED (P. B.)\n\n26 December. Forfeits in the Great Hall. A. Trencher lost a round. Forfeit, chosen by W. Eddies: sit down and let somebody bring you a plate.\n\nSat. Got up for a spoon.\nSat. Got up for a pan boiling over two walls away.\nSat. Held the bench with both hands.\n\nA first-year brought him leftover pie. He looked at it for a long time. He said thank you. He ate all of it, sitting down.\n\nRuling: done. Campaign closed.\n\nNote: he's asked who chose the forfeit. Nobody's told him. Wicker's been eating his supper in the Stacks.",
+     "surface": "note",
+     "phaseID": "the-twelve-nights",
+     "castIDs": [
+      "wicker-eddies"
+     ],
+     "deniability": "It wasn't a trick. It was a forfeit. Forfeits are sacred. I looked it up."
+    }
+   ],
+   "castIDs": [
+    "ambrose-trencher",
+    "dr-vellum",
+    "lydia-boggle",
+    "penny-blackletter",
+    "soren-ng",
+    "wicker-eddies"
+   ],
+   "eventID": "the-long-watch"
+  },
+  {
+   "id": "pack-the-long-watch-pippa-no-answer",
+   "actorID": "pippa-pilcrow",
+   "title": "Riddles With No Answer",
+   "pursuit": "Collect a riddle with no answer from everybody in the Academy, because those are the ones that last.",
+   "why": "Pippa moves other people's full stops for fun, and a riddle with no answer is a sentence nobody can finish.",
+   "stages": [
+    {
+     "id": "the-jar",
+     "line": "Pippa puts a jar on the end of the long table with a sign that says RIDDLES WITH NO ANSWER, PLEASE, NO ANSWERS.",
+     "trace": "A jam jar on the long table, half full of folded paper slips, a sign leaning on it.",
+     "tags": [
+      "riddle",
+      "kitchen",
+      "game"
+     ],
+     "scene": "Pippa Pilcrow's a student who moves other people's full stops, so their sentences run on and on and nobody can stop them, she thinks it's the funniest thing in the world, she's usually right.\n\nShe puts a jam jar on the end of the long table. Beside it there's a sign, in purple ink.\n\nRIDDLES WITH NO ANSWER, PLEASE, NO ANSWERS, IF IT'S GOT AN ANSWER TAKE IT BACK\n\nBy supper there are three slips in it. By breakfast there are eleven. Two of them have answers. Pippa takes those out and puts them, very politely, on the floor.",
+     "surface": "witnessedScene",
+     "phaseID": "the-roll",
+     "castIDs": [],
+     "deniability": "I'm not collecting riddles. I'm collecting the bits after the question mark."
+    },
+    {
+     "id": "the-sorting",
+     "line": "Pippa sorts the jar on the Kitchens' floor and finds most of the riddles nobody can answer have an answer after all.",
+     "trace": "Paper slips sorted into two heaps on the flagstones, the smaller heap weighed down with a spoon.",
+     "tags": [
+      "riddle",
+      "kitchen",
+      "sorting"
+     ],
+     "scene": "The jar's full. Pippa tips it out on the Kitchens' flagstones and sorts it.\n\nPenny Blackletter, who keeps the records, helps. That means she reads each slip out and says the answer.\n\n“What has a neck and no head? A bottle.”\n\nPippa puts it on the big heap.\n\n“What gets wetter the more it dries? A towel.”\n\nBig heap.\n\n“What's the colour of the inside of a closed box?”\n\nPenny opens her mouth. Shuts it. Opens it again.\n\nPippa puts that one on the little heap and puts a spoon on it so it can't get away.\n\nBy the end the little heap's got four slips in it. Four, out of forty. Pippa looks very pleased.\n\n“Four's plenty,” she says, “four's enough to last a thousand years, if you look after them.”",
+     "surface": "witnessedScene",
+     "phaseID": "the-lights",
+     "castIDs": [
+      "penny-blackletter"
+     ],
+     "deniability": "Penny answered thirty-six of them. That's not my fault. That's hers."
+    },
+    {
+     "id": "pippa-letter",
+     "line": "Pippa writes to the Reader all in one sentence about why a riddle with no answer is the safest kind on a long night.",
+     "trace": "A letter with no full stops in it at all, until the very end.",
+     "tags": [
+      "riddle",
+      "letter",
+      "night"
+     ],
+     "scene": "Reader,\n\nit's Pippa, Pippa Pilcrow, the one who moves full stops, I've taken all of them out of this letter except one so you'll have to read it all at once, sorry, not sorry, anyway I wanted to tell you about the riddles, everybody's playing riddles this month because on the long nights the Wild Hunt rides over the roofs and its Huntsman stops at windows and asks riddles, that's an old story, it's in a saga about a king and a stranger, and the stranger wins with a question only he knows the answer to, and that's cheating, I think, but also it's the cleverest kind, and here's what I think, a riddle with an answer is over the moment somebody gets it, it's like a candle somebody's blown out, but a riddle with no answer keeps going, all night, all year, nobody can win it so nobody can lose, so if anything ever stops at your window and asks you one, ask it one of mine, that's all, that's the whole letter, here's the full stop.\n\nP.\n\n*P.S. Send me one with no answer. Please. No answers.*",
+     "surface": "letter",
+     "phaseID": "the-lights",
+     "castIDs": [],
+     "deniability": "There's one full stop in it. I counted. That's restraint.",
+     "door": {
+      "id": "pippa-no-answer",
+      "title": "A Riddle With No Answer",
+      "ask": "Pippa's jar is nearly empty again. She'd like a riddle with no answer, from you or anybody you ask. If somebody answers it, it doesn't count.",
+      "proofPrompt": "Your riddle with no answer, and who couldn't answer it.",
+      "tags": [
+       "undertaking-door",
+       "riddle",
+       "people",
+       "anywhere"
+      ]
+     }
+    },
+    {
+     "id": "the-window-slip",
+     "line": "The morning after the longest night Pippa finds one slip in her jar she didn't put there, in a cold grey hand.",
+     "trace": "A slip of paper at the bottom of the jar, the writing on it in chalk, smudged by a cold thumb.",
+     "tags": [
+      "riddle",
+      "kitchen",
+      "strange"
+     ],
+     "scene": "There's a slip at the bottom of Pippa's jar that wasn't there last night.\n\nIt isn't paper from the Academy. It's thick and grey and cold, as if it's been out on the road. The writing's in chalk. It's the same hand that's been leaving riddles on Ambrose's menu board in the mornings.\n\nIt says: *What do you call a road with nobody on it?*\n\nPippa reads it four times. She doesn't put it on either heap.\n\n“Has it got an answer?” says Penny.\n\n“I don't know,” says Pippa, and for once she stops right there.",
+     "surface": "witnessedScene",
+     "phaseID": "the-twelve-nights",
+     "castIDs": [
+      "penny-blackletter"
+     ],
+     "deniability": "I didn't answer it. I'm keeping it. Those are the rules. My rules."
+    },
+    {
+     "id": "the-lid",
+     "line": "Pippa puts the lid on her jar on the last night of the year with five riddles with no answer inside, and gives it to the Kitchens to keep.",
+     "trace": "A jam jar on the Kitchens' dresser with its lid screwed tight and five slips inside.",
+     "tags": [
+      "riddle",
+      "kitchen",
+      "ending"
+     ],
+     "scene": "Five. That's the count. Four from the Academy and one from the road.\n\nPippa screws the lid on the jar, very tight, and carries it to Ambrose Trencher, the cook, who's at the range.\n\n“For the dresser,” she says, “for next year, for whoever's up late and needs something to think about, they mustn't answer them, they can only keep them.”\n\nAmbrose puts the jar on the dresser between the salt and the good teapot.\n\n“They'll keep,” he says.\n\n“That's the whole idea,” says Pippa, and puts a full stop on it.",
+     "surface": "witnessedScene",
+     "phaseID": "the-twelve-nights",
+     "castIDs": [
+      "ambrose-trencher"
+     ],
+     "deniability": "I gave them away. They're still mine. That's what a riddle is."
+    }
+   ],
+   "castIDs": [
+    "pippa-pilcrow",
+    "ambrose-trencher",
+    "penny-blackletter"
+   ],
+   "eventID": "the-long-watch"
+  }
+ ],
+ "marginaliaPack": {
+  "id": "the-long-watch-margins",
+  "displayName": "December 2026 · The Long Watch",
+  "version": "1.0",
+  "author": "The Book",
+  "availability": "userImported",
+  "supportedTemplates": [
+   "harbor_field_note",
+   "creature_comfort",
+   "home_vessel",
+   "good_company",
+   "academy_field_study",
+   "rest_and_quiet"
+  ],
+  "backgrounds": [],
+  "paperScraps": [],
+  "stamps": [],
+  "tape": [],
+  "overlays": [],
+  "fallbackPhrases": [],
+  "doodles": [
+   {
+    "id": "the-long-watch.seasonal.candle-saucer",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.candle-saucer}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "candle-saucer",
+     "candle",
+     "light",
+     "window"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "watercolor",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "candle-saucer",
+      "candle",
+      "light",
+      "window"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.brass-snuffer",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.brass-snuffer}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "brass-snuffer",
+     "candle",
+     "snuffer",
+     "dark"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "scribble",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "brass-snuffer",
+      "candle",
+      "snuffer",
+      "dark"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.green-roll",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.green-roll}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "green-roll",
+     "book",
+     "roll",
+     "names"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "watercolor",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "green-roll",
+      "book",
+      "roll",
+      "names"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.roll-card",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.roll-card}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "roll-card",
+     "card",
+     "name",
+     "roll"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "fieldNote",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "roll-card",
+      "card",
+      "name",
+      "roll"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.goose-feather",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.goose-feather}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "goose-feather",
+     "feather",
+     "goose",
+     "sky"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "botanical",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "goose-feather",
+      "feather",
+      "goose",
+      "sky"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.chalk-stub",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.chalk-stub}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "chalk-stub",
+     "chalk",
+     "riddle",
+     "cold"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "scribble",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "chalk-stub",
+      "chalk",
+      "riddle",
+      "cold"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.frost-fern",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.frost-fern}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "frost-fern",
+     "frost",
+     "window",
+     "cold"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "texture",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "frost-fern",
+      "frost",
+      "window",
+      "cold"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.kettle",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.kettle}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "kettle",
+     "kettle",
+     "kitchen",
+     "somebody"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "watercolor",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "kettle",
+      "kettle",
+      "kitchen",
+      "somebody"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.iron-key",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.iron-key}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "iron-key",
+     "key",
+     "door",
+     "house"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "scribble",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "iron-key",
+      "key",
+      "door",
+      "house"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.string-knots",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.string-knots}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "string-knots",
+     "string",
+     "time",
+     "count"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "scribble",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "string-knots",
+      "string",
+      "time",
+      "count"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.tin-mug",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.tin-mug}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "tin-mug",
+     "mug",
+     "tea",
+     "roof"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "watercolor",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "tin-mug",
+      "mug",
+      "tea",
+      "roof"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.star-map",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.star-map}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "star-map",
+     "map",
+     "star",
+     "night"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "fieldNote",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "star-map",
+      "map",
+      "star",
+      "night"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.holly-sprig",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.holly-sprig}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "holly-sprig",
+     "holly",
+     "winter",
+     "green"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "botanical",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "holly-sprig",
+      "holly",
+      "winter",
+      "green"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.wassail-bowl",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.wassail-bowl}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "wassail-bowl",
+     "wassail",
+     "cider",
+     "apple"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "watercolor",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "wassail-bowl",
+      "wassail",
+      "cider",
+      "apple"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.toast-in-branches",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.toast-in-branches}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "toast-in-branches",
+     "apple",
+     "tree",
+     "toast"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "botanical",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "toast-in-branches",
+      "apple",
+      "tree",
+      "toast"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.odd-sock",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.odd-sock}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "odd-sock",
+     "sock",
+     "washing",
+     "twelve-nights"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "scribble",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "odd-sock",
+      "sock",
+      "washing",
+      "twelve-nights"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.lantern",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.lantern}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "lantern",
+     "lantern",
+     "light",
+     "road"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "watercolor",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "lantern",
+      "lantern",
+      "light",
+      "road"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.seasonal.hoofprint",
+    "assetName": "{{asset-path:the-long-watch.seasonal.v1.hoofprint}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "hoofprint",
+     "hoof",
+     "frost",
+     "hunt"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": false,
+    "placementTrigger": {
+     "months": [
+      12
+     ],
+     "issueYear": 2026
+    },
+    "leafTraits": {
+     "semanticRole": "texture",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "middleLeading",
+      "lowerLeading",
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "hoofprint",
+      "hoof",
+      "frost",
+      "hunt"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.margin.owl-lectern",
+    "assetName": "{{asset-path:the-long-watch.mark.v1.owl-lectern}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "owl-lectern",
+     "monthly-margin",
+     "ink"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": true,
+    "placementTrigger": null,
+    "leafTraits": {
+     "semanticRole": "fieldNote",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "owl-lectern"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.margin.both-labels",
+    "assetName": "{{asset-path:the-long-watch.mark.v1.both-labels}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "both-labels",
+     "monthly-margin",
+     "ink"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": true,
+    "placementTrigger": null,
+    "leafTraits": {
+     "semanticRole": "fieldNote",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "both-labels"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.margin.one-short",
+    "assetName": "{{asset-path:the-long-watch.mark.v1.one-short}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "one-short",
+     "monthly-margin",
+     "ink"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": true,
+    "placementTrigger": null,
+    "leafTraits": {
+     "semanticRole": "fieldNote",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "one-short"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.margin.saucer-row",
+    "assetName": "{{asset-path:the-long-watch.mark.v1.saucer-row}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "saucer-row",
+     "monthly-margin",
+     "ink"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": true,
+    "placementTrigger": null,
+    "leafTraits": {
+     "semanticRole": "fieldNote",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "saucer-row"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.margin.chalk-question",
+    "assetName": "{{asset-path:the-long-watch.mark.v1.chalk-question}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "chalk-question",
+     "monthly-margin",
+     "ink"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": true,
+    "placementTrigger": null,
+    "leafTraits": {
+     "semanticRole": "fieldNote",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "chalk-question"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.margin.three-mugs",
+    "assetName": "{{asset-path:the-long-watch.mark.v1.three-mugs}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "three-mugs",
+     "monthly-margin",
+     "ink"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": true,
+    "placementTrigger": null,
+    "leafTraits": {
+     "semanticRole": "fieldNote",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "three-mugs"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.margin.candle-held",
+    "assetName": "{{asset-path:the-long-watch.mark.v1.candle-held}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "candle-held",
+     "monthly-margin",
+     "ink"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": true,
+    "placementTrigger": null,
+    "leafTraits": {
+     "semanticRole": "fieldNote",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "candle-held"
+     ]
+    }
+   },
+   {
+    "id": "the-long-watch.margin.apple-toast",
+    "assetName": "{{asset-path:the-long-watch.mark.v1.apple-toast}}",
+    "kind": "doodle",
+    "tags": [
+     "monthly-content",
+     "december-2026",
+     "event:the-long-watch",
+     "winter",
+     "apple-toast",
+     "monthly-margin",
+     "ink"
+    ],
+    "supportedTemplates": [
+     "harbor_field_note",
+     "creature_comfort",
+     "home_vessel",
+     "good_company",
+     "academy_field_study",
+     "rest_and_quiet"
+    ],
+    "defaultOpacity": 1.0,
+    "canTint": false,
+    "directedOnly": true,
+    "placementTrigger": null,
+    "leafTraits": {
+     "semanticRole": "fieldNote",
+     "aspectRatio": 1.0,
+     "preferredAnchors": [
+      "lowerField"
+     ],
+     "crop": "contain",
+     "blend": "normal",
+     "visualWeight": 0.93,
+     "allowsTextOverlap": false,
+     "tintStrength": 0.0,
+     "subjectTags": [
+      "winter",
+      "apple-toast"
+     ]
+    }
+   }
+  ]
+ }
+}

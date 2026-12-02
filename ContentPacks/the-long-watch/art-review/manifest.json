@@ -1,0 +1,863 @@
+{
+  "tool": "Built-in image_gen.imagegen",
+  "assets": [
+    {
+      "file": "plates/frontispiece.png",
+      "group": "plates",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "publicationExport": "publication-plates/frontispiece.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1024,
+          1536
+        ]
+      },
+      "publicationBytes": 1127114,
+      "bytes": 3901390,
+      "sha256": "19e7c108a95c9c5ca571f88ec37423b1109c04f0e45ac963c1e7a5f5e9168a64"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.the-roll.png",
+      "group": "plates",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "publicationExport": "publication-plates/scene.the-long-watch.scene.the-roll.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "publicationBytes": 1187455,
+      "runtimeExport": "story-art/scene.the-long-watch.scene.the-roll.jpg",
+      "runtimeSettings": {
+        "quality": 88,
+        "subsampling": 1,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "runtimeBytes": 710096,
+      "bytes": 3943524,
+      "sha256": "91c5892a3520768c893489ec1fe11be011f8879c906680c7b5391acc595dc5f6"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.gabriel-hounds.png",
+      "group": "plates",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "publicationExport": "publication-plates/scene.the-long-watch.scene.gabriel-hounds.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "publicationBytes": 1043551,
+      "runtimeExport": "story-art/scene.the-long-watch.scene.gabriel-hounds.jpg",
+      "runtimeSettings": {
+        "quality": 88,
+        "subsampling": 1,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "runtimeBytes": 632150,
+      "bytes": 3797121,
+      "sha256": "cffcf4de297eff5d55c670586960987e8869961c84f87327260f78c10b476d8f"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.lucy-light.png",
+      "group": "plates",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "publicationExport": "publication-plates/scene.the-long-watch.scene.lucy-light.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "publicationBytes": 1094310,
+      "runtimeExport": "story-art/scene.the-long-watch.scene.lucy-light.jpg",
+      "runtimeSettings": {
+        "quality": 88,
+        "subsampling": 1,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "runtimeBytes": 656982,
+      "bytes": 3789218,
+      "sha256": "dce60a4d82050ede49601912aa9cf6e5c26cfc8ed98fa20ef7ace1f375ffe755"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.riddles.png",
+      "group": "plates",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "publicationExport": "publication-plates/scene.the-long-watch.scene.riddles.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "publicationBytes": 1156382,
+      "runtimeExport": "story-art/scene.the-long-watch.scene.riddles.jpg",
+      "runtimeSettings": {
+        "quality": 88,
+        "subsampling": 1,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "runtimeBytes": 694622,
+      "bytes": 3977069,
+      "sha256": "829c51c7cd2f2e6b0d48426d0fc4c3549c2bfd238e2075b60629f46826dd9b24"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.the-night-before.png",
+      "group": "plates",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "publicationExport": "publication-plates/scene.the-long-watch.scene.the-night-before.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "publicationBytes": 1091975,
+      "runtimeExport": "story-art/scene.the-long-watch.scene.the-night-before.jpg",
+      "runtimeSettings": {
+        "quality": 88,
+        "subsampling": 1,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "runtimeBytes": 668213,
+      "bytes": 3884587,
+      "sha256": "53e084d656fb09bd10b9c36398b82400f04713a19bb752757fa2530fff8bd6c0"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.the-long-watch.png",
+      "group": "plates",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "publicationExport": "publication-plates/scene.the-long-watch.scene.the-long-watch.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "publicationBytes": 1107274,
+      "runtimeExport": "story-art/scene.the-long-watch.scene.the-long-watch.jpg",
+      "runtimeSettings": {
+        "quality": 88,
+        "subsampling": 1,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "runtimeBytes": 675823,
+      "bytes": 3984078,
+      "sha256": "056be700433e825746bb22ec7203cfdb16fadcc27e707d1313f0f17614f93212"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.frost.png",
+      "group": "plates",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "publicationExport": "publication-plates/scene.the-long-watch.scene.frost.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "publicationBytes": 1129531,
+      "runtimeExport": "story-art/scene.the-long-watch.scene.frost.jpg",
+      "runtimeSettings": {
+        "quality": 88,
+        "subsampling": 1,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "runtimeBytes": 707445,
+      "bytes": 4142544,
+      "sha256": "9e3d8167439889fef35cb0200cebd58ed3be48b339e66d47ee5cef3548017f13"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.midnight-stable.png",
+      "group": "plates",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "publicationExport": "publication-plates/scene.the-long-watch.scene.midnight-stable.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "publicationBytes": 1133198,
+      "runtimeExport": "story-art/scene.the-long-watch.scene.midnight-stable.jpg",
+      "runtimeSettings": {
+        "quality": 88,
+        "subsampling": 1,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "runtimeBytes": 678476,
+      "bytes": 3927809,
+      "sha256": "be2b85069754bd3bba4d83548d828c85c14742680b1ddbb0c35419761440d8bf"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.forfeits.png",
+      "group": "plates",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "publicationExport": "publication-plates/scene.the-long-watch.scene.forfeits.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "publicationBytes": 897311,
+      "runtimeExport": "story-art/scene.the-long-watch.scene.forfeits.jpg",
+      "runtimeSettings": {
+        "quality": 88,
+        "subsampling": 1,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "runtimeBytes": 534738,
+      "bytes": 3224798,
+      "sha256": "f3aa8e9f649daf90bb2de0bb71223b1cc31735fb26b9268b7b0a0ab537e1d834"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.wassail.png",
+      "group": "plates",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "publicationExport": "publication-plates/scene.the-long-watch.scene.wassail.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "publicationBytes": 1263210,
+      "runtimeExport": "story-art/scene.the-long-watch.scene.wassail.jpg",
+      "runtimeSettings": {
+        "quality": 88,
+        "subsampling": 1,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "runtimeBytes": 760464,
+      "bytes": 4177518,
+      "sha256": "fdb9ba74fadc44120de5f1e9e588fd7124587632ad605fc458ded6a494ba3f5b"
+    },
+    {
+      "file": "plates/cast.lydia-boggle.png",
+      "group": "plates",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "publicationExport": "publication-plates/cast.lydia-boggle.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1024,
+          1536
+        ]
+      },
+      "publicationBytes": 1079520,
+      "bytes": 3798099,
+      "sha256": "591f77a1cd55f6bbbb150d06461720a8d47e48f5bf1f4a4127ea7295462dec85"
+    },
+    {
+      "file": "plates/cast.ambrose-trencher.png",
+      "group": "plates",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "publicationExport": "publication-plates/cast.ambrose-trencher.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1024,
+          1536
+        ]
+      },
+      "publicationBytes": 1055128,
+      "bytes": 3854606,
+      "sha256": "91a3794d7da12ab92a79aa497edc5e18309189e53f0f7756b0ffa408eb0ea2dc"
+    },
+    {
+      "file": "plates/cast.gwendolyn-mythwright.png",
+      "group": "plates",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "publicationExport": "publication-plates/cast.gwendolyn-mythwright.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1024,
+          1536
+        ]
+      },
+      "publicationBytes": 1100161,
+      "bytes": 3996341,
+      "sha256": "58d23db65d9664c7de199ac08aedeb6faef953b60c901840185b156a8c32bcef"
+    },
+    {
+      "file": "plates/cast.pippa-pilcrow.png",
+      "group": "plates",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "publicationExport": "publication-plates/cast.pippa-pilcrow.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1024,
+          1536
+        ]
+      },
+      "publicationBytes": 1165489,
+      "bytes": 3984090,
+      "sha256": "c20706d9f8eb6125d03fd4bd3508299e9ba675fda5a93abdc706ba5781dcf5cb"
+    },
+    {
+      "file": "plates/cast.penny-blackletter.png",
+      "group": "plates",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "publicationExport": "publication-plates/cast.penny-blackletter.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1024,
+          1536
+        ]
+      },
+      "publicationBytes": 1052451,
+      "bytes": 3730741,
+      "sha256": "60c596b924b3e938a9955b9b86f97e0cb1c3e8b40fa69f6bb780126fed3ea5d7"
+    },
+    {
+      "file": "plates/the-green-roll.png",
+      "group": "plates",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "publicationExport": "publication-plates/the-green-roll.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "publicationBytes": 1102505,
+      "bytes": 3845111,
+      "sha256": "221200d9d0b7e82b06173f99afa64a9da90791f8f52a2c1a399f6175bbe2d153"
+    },
+    {
+      "file": "plates/candles-in-the-west-windows.png",
+      "group": "plates",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "publicationExport": "publication-plates/candles-in-the-west-windows.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1024,
+          1536
+        ]
+      },
+      "publicationBytes": 1046012,
+      "bytes": 3908849,
+      "sha256": "7b5e9b7077f9360796286a29e4df1c84f44c1c3b1a5ea24641b79271a62c0269"
+    },
+    {
+      "file": "plates/the-chalk-board.png",
+      "group": "plates",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "publicationExport": "publication-plates/the-chalk-board.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1024,
+          1536
+        ]
+      },
+      "publicationBytes": 1104043,
+      "bytes": 3925525,
+      "sha256": "62930450fb43f2aee0aabee6c2eebc0852c45d1478756b9b8758a21eb86c9950"
+    },
+    {
+      "file": "plates/the-both-file.png",
+      "group": "plates",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "publicationExport": "publication-plates/the-both-file.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "publicationBytes": 1136261,
+      "bytes": 3905096,
+      "sha256": "d0b8d58a4d3aa23143edbe5d9f5bba67089385a6b4b02630e45b287628443949"
+    },
+    {
+      "file": "plates/the-twelve-nights.png",
+      "group": "plates",
+      "dimensions": [
+        1536,
+        1024
+      ],
+      "publicationExport": "publication-plates/the-twelve-nights.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1536,
+          1024
+        ]
+      },
+      "publicationBytes": 1310932,
+      "bytes": 4172281,
+      "sha256": "b94931480113a0e6748c4c04bd6ea24ad2caaf3d02e7bb22b317009b82dcdc84"
+    },
+    {
+      "file": "plates/the-oldest-apple-tree.png",
+      "group": "plates",
+      "dimensions": [
+        1024,
+        1536
+      ],
+      "publicationExport": "publication-plates/the-oldest-apple-tree.jpg",
+      "publicationSettings": {
+        "quality": 94,
+        "subsampling": 0,
+        "dimensions": [
+          1024,
+          1536
+        ]
+      },
+      "publicationBytes": 1127111,
+      "bytes": 4085020,
+      "sha256": "4e5408f89bf157ab6b8865b14b679b31f1998ddc5b11743158378a0dfc45f6a0"
+    },
+    {
+      "file": "seasonal-marginalia/candle-saucer.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/candle-saucer.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 971913,
+      "sha256": "d2e860add4273c2a2fd21324d0dcd39a6bb2e97df3da2eaf70d8622b7ce8b642"
+    },
+    {
+      "file": "seasonal-marginalia/brass-snuffer.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/brass-snuffer.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 528032,
+      "sha256": "663cf9252c7cd37d26cf3535153ed94b9cb446d30ba0e11100fb6c1ba1b5c618"
+    },
+    {
+      "file": "seasonal-marginalia/green-roll.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/green-roll.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 1021241,
+      "sha256": "2feb699402e56910cb185332b4ba08b996cba193c2cdbcffb49d95ef5c8a3bde"
+    },
+    {
+      "file": "seasonal-marginalia/roll-card.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/roll-card.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 1172177,
+      "sha256": "f4424a39990a80f13c0efc5aa4208e47f602a2cd5616b055cd98593d31431b8e"
+    },
+    {
+      "file": "seasonal-marginalia/goose-feather.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/goose-feather.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 1032680,
+      "sha256": "8981e43d1f108d3ceea0f20688d780c71adc011cb6f95f946ec9d8d8afa9c8a3"
+    },
+    {
+      "file": "seasonal-marginalia/chalk-stub.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/chalk-stub.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 997651,
+      "sha256": "d69af98378ce534d2b3fa6eea10b86e811f1663d5dffd75299db95f29541a7df"
+    },
+    {
+      "file": "seasonal-marginalia/frost-fern.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/frost-fern.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 1879925,
+      "sha256": "548745669203e78c4ea12f17ca539918e7053c09ec3569261716f789e4b674eb"
+    },
+    {
+      "file": "seasonal-marginalia/kettle.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/kettle.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 1408718,
+      "sha256": "16639da7f1e1d5ff1fe87e5df003115771f55cae66f531f8dc1abc7c0dad565f"
+    },
+    {
+      "file": "seasonal-marginalia/iron-key.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/iron-key.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 1035828,
+      "sha256": "811f19c985c8df384803985aec7f83b46b93bbe715e15cebcbd396fbf435034d"
+    },
+    {
+      "file": "seasonal-marginalia/string-knots.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/string-knots.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 872292,
+      "sha256": "a82df9193bbced512fc7fc0a13b457b4097cde93151d2ca1b4b6223285474b45"
+    },
+    {
+      "file": "seasonal-marginalia/tin-mug.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/tin-mug.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 1176127,
+      "sha256": "248034d79f2304e1602b9209bf20b08ae52dbad94b4fc904e6e3c45f858c6264"
+    },
+    {
+      "file": "seasonal-marginalia/star-map.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/star-map.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 1716198,
+      "sha256": "b998617ef8432cc6c01f0eed2de0b7a9c00f74ef21a2d026827d8aab1c7ece17"
+    },
+    {
+      "file": "seasonal-marginalia/holly-sprig.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/holly-sprig.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 971911,
+      "sha256": "f75d5bfd8f5388fb70294d756da061c36e13672fdc467bd9af78275b985781fa"
+    },
+    {
+      "file": "seasonal-marginalia/wassail-bowl.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/wassail-bowl.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 1606437,
+      "sha256": "1e6ef78c98b01be698e7cfe46bf76e831fe1d61c3d6c921c78fb49da71ce316a"
+    },
+    {
+      "file": "seasonal-marginalia/toast-in-branches.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/toast-in-branches.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 1348139,
+      "sha256": "9726289793c02ab5363eab61a337d24204e19ff60b4be3bc9f017ece775db1e7"
+    },
+    {
+      "file": "seasonal-marginalia/odd-sock.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/odd-sock.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 1055072,
+      "sha256": "26d8bb10d5a22fdae4b59187a5559bcf1a9e2d7943afbf0dcd5f4cdfcc98edd2"
+    },
+    {
+      "file": "seasonal-marginalia/lantern.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/lantern.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 954701,
+      "sha256": "3dabaa111e910423534e5983832ecc11b9297bad53bb31f4c3d477008538d7d7"
+    },
+    {
+      "file": "seasonal-marginalia/hoofprint.png",
+      "group": "seasonal",
+      "master": "art-masters/seasonal-marginalia/hoofprint.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 1659677,
+      "sha256": "9b7a8bf6887e3053ac53625c0e9b514249a3146326799fb9b2b756e1478ba157"
+    },
+    {
+      "file": "marginalia/owl-lectern.png",
+      "group": "marks",
+      "master": "art-masters/marginalia/owl-lectern.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 1232076,
+      "sha256": "0abb047551641b2a4833ad6e7c4722deef6b5a3e9b794a5abda1acfa093e760f"
+    },
+    {
+      "file": "marginalia/both-labels.png",
+      "group": "marks",
+      "master": "art-masters/marginalia/both-labels.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 1214827,
+      "sha256": "c0b264eb7e7fd19fa4f1a6d56133c5d020dc43a04dce776c4937ac52ac7fbaa7"
+    },
+    {
+      "file": "marginalia/one-short.png",
+      "group": "marks",
+      "master": "art-masters/marginalia/one-short.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 487855,
+      "sha256": "56f1732a0a711a041d108f8d3bb35faccc30833eb8447f75ce93e280e6b9db8c"
+    },
+    {
+      "file": "marginalia/saucer-row.png",
+      "group": "marks",
+      "master": "art-masters/marginalia/saucer-row.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 759451,
+      "sha256": "266405b73d4884ac996ec6324b00aadc29fb87a967c565548f373ae61acba652"
+    },
+    {
+      "file": "marginalia/chalk-question.png",
+      "group": "marks",
+      "master": "art-masters/marginalia/chalk-question.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 524006,
+      "sha256": "28a48e6ff2da345fb04af1b4f7af0b746666317c80216a40dcdbf7637da43466"
+    },
+    {
+      "file": "marginalia/three-mugs.png",
+      "group": "marks",
+      "master": "art-masters/marginalia/three-mugs.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 1217879,
+      "sha256": "544bacaa28312abaded677263cf0ca1eb3b3cca6ca962d627507b49fb28fe693"
+    },
+    {
+      "file": "marginalia/candle-held.png",
+      "group": "marks",
+      "master": "art-masters/marginalia/candle-held.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 751627,
+      "sha256": "32ac8b9d8ed6c33cb24e85c02d3f9f79c649de8d4a75091d461099085bd6ee27"
+    },
+    {
+      "file": "marginalia/apple-toast.png",
+      "group": "marks",
+      "master": "art-masters/marginalia/apple-toast.png",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "paddingAtNativeSize": 50,
+      "bytes": 758754,
+      "sha256": "cf2216c1027c3e480cd334acf1d5de8f2aff0f49df426ca6a40f0e3e5c2fedf2"
+    }
+  ],
+  "missing": [],
+  "reviewSheets": [
+    "art-review/plates-contact-sheet.jpg",
+    "art-review/seasonal-contact-sheet.jpg",
+    "art-review/marks-contact-sheet.jpg"
+  ]
+}
