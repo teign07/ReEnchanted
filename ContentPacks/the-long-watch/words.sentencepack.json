@@ -1,0 +1,138 @@
+{
+ "id": "pack.the-long-watch",
+ "displayName": "",
+ "ritualTitle": "",
+ "replayPrompt": "",
+ "replayHelper": "",
+ "vagueWords": [],
+ "avoidWords": [],
+ "concreteWords": [
+  "candle",
+  "saucer",
+  "chalk",
+  "frost",
+  "lantern",
+  "snuffer",
+  "hound",
+  "goose",
+  "feather",
+  "hoof",
+  "sill",
+  "slate",
+  "flask",
+  "mitten",
+  "holly",
+  "ivy",
+  "orchard",
+  "bough",
+  "wick"
+ ],
+ "sensoryWords": [
+  "frost-white",
+  "candlelit",
+  "waxy",
+  "starlit",
+  "breath-misted",
+  "bone-cold",
+  "ember-warm",
+  "smoke-blue",
+  "hushed"
+ ],
+ "animateVerbs": [
+  "kept watch",
+  "guttered",
+  "leaned",
+  "waited",
+  "called",
+  "answered",
+  "knocked",
+  "flickered",
+  "held",
+  "glowed"
+ ],
+ "crossingWords": [
+  "candle-quiet",
+  "frost bright",
+  "wax gold",
+  "long-dark blue",
+  "window warm"
+ ],
+ "themes": [
+  {
+   "id": "long-night",
+   "name": "Long Night",
+   "anchors": [
+    "candle",
+    "window",
+    "frost",
+    "dark",
+    "night",
+    "lantern",
+    "lamp",
+    "star",
+    "sill",
+    "chalk"
+   ],
+   "senses": [
+    "frost-white",
+    "candlelit",
+    "starlit",
+    "bone-cold",
+    "ember-warm",
+    "hushed",
+    "smoke-blue"
+   ],
+   "verbs": [
+    "kept watch",
+    "guttered",
+    "waited",
+    "knocked",
+    "answered",
+    "flickered",
+    "held"
+   ],
+   "crossings": [
+    "candle-quiet",
+    "frost bright",
+    "long-dark blue",
+    "window warm"
+   ]
+  },
+  {
+   "id": "wassail",
+   "name": "Wassail",
+   "anchors": [
+    "orchard",
+    "apple",
+    "tree",
+    "bough",
+    "cider",
+    "toast",
+    "branch",
+    "root"
+   ],
+   "senses": [
+    "ember-warm",
+    "frost-white",
+    "sticky",
+    "spiced",
+    "loud"
+   ],
+   "verbs": [
+    "toasted",
+    "promised",
+    "rattled",
+    "answered",
+    "slept"
+   ],
+   "crossings": [
+    "apple-wood dark",
+    "cider gold"
+   ]
+  }
+ ],
+ "starterTemplates": [],
+ "version": 1,
+ "author": "The Book",
+ "availability": "userImported"
+}

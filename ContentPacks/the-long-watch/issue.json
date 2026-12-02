@@ -1,0 +1,57 @@
+{
+  "issueID": "the-long-watch-2026-12",
+  "title": "The Long Watch",
+  "runID": "the-long-watch:2026",
+  "plates": {
+    "prefix": "the-long-watch.v1.plate.",
+    "directory": "publication-plates"
+  },
+  "files": [
+    {
+      "id": "the-long-watch.runtime.v1",
+      "kind": "worldEventPack",
+      "source": "the-long-watch.reenchantedevents.json",
+      "fileName": "the-long-watch.reenchantedevents.json"
+    },
+    {
+      "id": "the-long-watch.margins.v1",
+      "kind": "pageArchetypePack",
+      "source": "margins.reenchantedpack.json",
+      "fileName": "the-long-watch.reenchantedpack.json"
+    },
+    {
+      "id": "the-long-watch.play.v1",
+      "kind": "editionPlayPack",
+      "source": "paper.editionplay.json",
+      "fileName": "the-long-watch.editionplay.json",
+      "scope": "publication"
+    },
+    {
+      "id": "the-long-watch.words.v1",
+      "kind": "sentenceBuilderPack",
+      "source": "words.sentencepack.json",
+      "fileName": "the-long-watch.sentencepack.json"
+    }
+  ],
+  "media": [
+    {
+      "prefix": "the-long-watch.mark.v1.",
+      "directory": "marginalia",
+      "suffix": ".png"
+    },
+    {
+      "prefix": "the-long-watch.seasonal.v1.",
+      "directory": "seasonal-marginalia",
+      "suffix": ".png"
+    },
+    {
+      "prefix": "the-long-watch.story-art.v1.",
+      "directory": "story-art",
+      "suffix": ".jpg"
+    }
+  ],
+  "audio": {
+    "directory": "audio",
+    "files": {}
+  }
+}

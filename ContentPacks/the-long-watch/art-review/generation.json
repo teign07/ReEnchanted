@@ -1,0 +1,727 @@
+{
+  "tool": "Built-in image_gen.imagegen",
+  "basePrompts": "../art-prompts.json",
+  "assets": [
+    {
+      "file": "plates/frontispiece.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "LandingPage/assets/art/cast-lydia-boggle.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterPennyBlackletter.imageset/LabyrinthCharacterPennyBlackletter.jpg"
+        },
+        {
+          "file": "docs/field-book-mock/a/AmbroseTrencher.jpg"
+        }
+      ],
+      "promptAppendix": "Target native dimensions 1500x2250. References 1–2 establish medium, references 3–5 establish Lydia, Penny, and Ambrose respectively."
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.the-roll.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "LandingPage/assets/art/cast-lydia-boggle.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterPennyBlackletter.imageset/LabyrinthCharacterPennyBlackletter.jpg"
+        },
+        {
+          "file": "docs/field-book-mock/a/AmbroseTrencher.jpg"
+        }
+      ],
+      "promptAppendix": "Target dimensions 2400x1600. Reference 1: medium and visual style. Reference 2: medium and visual style. Reference 3: character identity LydiaBoggle. Reference 4: character identity PennyBlackletter. Reference 5: character identity AmbroseTrencher"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.gabriel-hounds.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "LandingPage/assets/art/cast-gwendolyn-mythwright.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterPennyBlackletter.imageset/LabyrinthCharacterPennyBlackletter.jpg"
+        }
+      ],
+      "promptAppendix": "Target dimensions 2400x1600. Reference 1: medium and visual style. Reference 2: medium and visual style. Reference 3: character identity GwendolynMythwright. Reference 4: character identity PennyBlackletter"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.lucy-light.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterPennyBlackletter.imageset/LabyrinthCharacterPennyBlackletter.jpg"
+        }
+      ],
+      "promptAppendix": "Target dimensions 2400x1600. Reference 1: medium and visual style. Reference 2: medium and visual style. Reference 3: character identity PennyBlackletter"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.riddles.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterPilcrow.imageset/LabyrinthCharacterPilcrow.jpg"
+        },
+        {
+          "file": "docs/field-book-mock/a/AmbroseTrencher.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterWickerEddies.imageset/LabyrinthCharacterWickerEddies.jpg"
+        }
+      ],
+      "promptAppendix": "Target dimensions 2400x1600. Reference 1: medium and visual style. Reference 2: medium and visual style. Reference 3: character identity Pilcrow. Reference 4: character identity AmbroseTrencher. Reference 5: character identity WickerEddies"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.the-night-before.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterSerenityBrown.imageset/LabyrinthCharacterSerenityBrown.jpg"
+        },
+        {
+          "file": "LandingPage/assets/art/cast-soren-ng.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterWickerEddies.imageset/LabyrinthCharacterWickerEddies.jpg"
+        }
+      ],
+      "promptAppendix": "Target dimensions 2400x1600. Reference 1: medium and visual style. Reference 2: medium and visual style. Reference 3: character identity SerenityBrown. Reference 4: character identity SorenNg. Reference 5: character identity WickerEddies"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.the-long-watch.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 2400x1600. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.frost.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterPennyBlackletter.imageset/LabyrinthCharacterPennyBlackletter.jpg"
+        },
+        {
+          "file": "LandingPage/assets/art/cast-gwendolyn-mythwright.jpg"
+        }
+      ],
+      "promptAppendix": "Target dimensions 2400x1600. Reference 1: medium and visual style. Reference 2: medium and visual style. Reference 3: character identity PennyBlackletter. Reference 4: character identity GwendolynMythwright"
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.midnight-stable.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterGwendolynMythwright.imageset/LabyrinthCharacterGwendolynMythwright.heic",
+          "providedAs": "PNG conversion"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterDamienNights.imageset/LabyrinthCharacterDamienNights.heic",
+          "providedAs": "PNG conversion"
+        }
+      ],
+      "promptAppendix": "Target dimensions 2400x1600. References 1–2 for visual style. References 3–4 for Gwendolyn and Damien, respectively; use only the character appearance from these portraits, with no panels or captions."
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.forfeits.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterWickerEddies.imageset/LabyrinthCharacterWickerEddies.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterAmbroseTrencher.imageset/LabyrinthCharacterAmbroseTrencher.heic",
+          "providedAs": "PNG conversion"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterPilcrow.imageset/LabyrinthCharacterPilcrow.jpg"
+        }
+      ],
+      "promptAppendix": "Target dimensions 2400x1600. This image will be inserted inside a ruled mat separately. Paint a loose broken vignette directly onto lightly colored paper. Leave all four outer edges softly irregular, with soft blank corners. Absolutely no outline rectangle or gold keyline anywhere near the edges. Use only the medium from the visual references and the appearances of any supplied Cast portraits, with one continuous scene.",
+      "edit": {
+        "input": "Previous Forfeits plate",
+        "prompt": "Precisely edit this existing ReEnchanted ink-and-watercolour storybook illustration. Image 1 is the edit target. Replace only the small blue-hatted goblin holding the plate of pie in the foreground, just right of center, with a clearly ordinary human first-year Academy student, an anonymous young teen in a plain worn russet wool Academy vest over a cream shirt, with short brown hair, rounded human ears, a normal human nose and ordinary human proportions. Bare head, no satchel, no fantasy features. Show their human face clearly in three-quarter profile as they offer Ambrose the same small ceramic plate with a slice of leftover pie, at the same position. The adjoining named characters, including Pippa at right, remain as they are. Keep all other composition and characters, the hall, candles, colour, fine crosshatch pen and muted textured washes, loose parchment vignette, and landscape 3:2 aspect ratio. Blend the single replacement into the existing brushwork and light. No margin goblin anywhere in the resulting scene. No new lettering or borders."
+      }
+    },
+    {
+      "file": "plates/scene.the-long-watch.scene.wassail.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterWickerEddies.imageset/LabyrinthCharacterWickerEddies.jpg"
+        },
+        {
+          "file": "LandingPage/assets/art/cast-lydia-boggle.jpg"
+        },
+        {
+          "file": "ContentPacks/the-guest/publication-plates/cast.min-seo-kim.jpg"
+        }
+      ],
+      "promptAppendix": "Target dimensions 2400x1600. Reference 1: medium and visual style. Reference 2: medium and visual style. Reference 3: character identity WickerEddies. Reference 4: character identity LydiaBoggle. Reference 5: character identity MinSeoKim"
+    },
+    {
+      "file": "plates/cast.lydia-boggle.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "LandingPage/assets/art/cast-lydia-boggle.jpg"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1500x2250. Reference 1: medium and visual style. Reference 2: medium and visual style. Reference 3: character identity LydiaBoggle"
+    },
+    {
+      "file": "plates/cast.ambrose-trencher.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "docs/field-book-mock/a/AmbroseTrencher.jpg"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1500x2250. Reference 1: medium and visual style. Reference 2: medium and visual style. Reference 3: character identity AmbroseTrencher"
+    },
+    {
+      "file": "plates/cast.gwendolyn-mythwright.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "LandingPage/assets/art/cast-gwendolyn-mythwright.jpg"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1500x2250. Reference 1: medium and visual style. Reference 2: medium and visual style. Reference 3: character identity GwendolynMythwright"
+    },
+    {
+      "file": "plates/cast.pippa-pilcrow.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterPilcrow.imageset/LabyrinthCharacterPilcrow.jpg"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1500x2250. Reference 1: medium and visual style. Reference 2: medium and visual style. Reference 3: character identity Pilcrow"
+    },
+    {
+      "file": "plates/cast.penny-blackletter.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/LabyrinthCharacterPennyBlackletter.imageset/LabyrinthCharacterPennyBlackletter.jpg"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1500x2250. Reference 1: medium and visual style. Reference 2: medium and visual style. Reference 3: character identity PennyBlackletter"
+    },
+    {
+      "file": "plates/the-green-roll.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 2400x1600. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "plates/candles-in-the-west-windows.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1500x2250. This image will be inserted inside a ruled mat separately. Paint a loose broken vignette directly onto lightly colored paper. Leave all four outer edges softly irregular, with soft blank corners. Absolutely no outline rectangle or gold keyline anywhere near the edges. Use only the medium from the visual references and the appearances of any supplied Cast portraits, with one continuous scene."
+    },
+    {
+      "file": "plates/the-chalk-board.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1500x2250. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "plates/the-both-file.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 2400x1600. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "plates/the-twelve-nights.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 2400x1600. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "plates/the-oldest-apple-tree.png",
+      "transparentBackground": false,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/InterleafWindowAfterEveryoneLeaves.imageset/InterleafWindowAfterEveryoneLeaves.jpg"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1500x2250. The references establish medium and colour only. The orchard is entirely empty of people, animals, and faerie figures, including at the roots. No lanterns remain. Let the strong line and silhouette of the bent apple tree carry the portrait composition. Loose vignette edge only, with no ruled line or decorative framing."
+    },
+    {
+      "file": "seasonal-marginalia/candle-saucer.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/brass-snuffer.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/green-roll.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/roll-card.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/goose-feather.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/chalk-stub.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/frost-fern.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/kettle.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/iron-key.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/string-knots.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/tin-mug.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/star-map.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/holly-sprig.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/wassail-bowl.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/toast-in-branches.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/odd-sock.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/lantern.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "seasonal-marginalia/hoofprint.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "Target dimensions 1024x1024. Reference 1: medium and visual style. Reference 2: medium and visual style"
+    },
+    {
+      "file": "marginalia/owl-lectern.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "This set is a directed pen margin note. Make it a loose, small, quickly drawn brown pen or graphite sketch, simple linework with occasional hatching and at most a trace of faded wash. Take only the handmade stroke quality from the references. Draw just the subject in the final Subject sentence, as if drawn directly onto the margin of a Book page. No backing paper, decorative holly, strings, ribbons, ornaments, extra objects, frame, or sticker glow. If the subject specifies a file card, draw the shape of a single plain file card as part of the subject, with no extra parchment. Maintain all gestures described in the Subject. Real transparent alpha immediately around the linework. Square canvas, crisp silhouette at tiny size."
+    },
+    {
+      "file": "marginalia/both-labels.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "This set is a directed pen margin note. Make it a loose, small, quickly drawn brown pen or graphite sketch, simple linework with occasional hatching and at most a trace of faded wash. Take only the handmade stroke quality from the references. Draw just the subject in the final Subject sentence, as if drawn directly onto the margin of a Book page. No backing paper, decorative holly, strings, ribbons, ornaments, extra objects, frame, or sticker glow. If the subject specifies a file card, draw the shape of a single plain file card as part of the subject, with no extra parchment. Maintain all gestures described in the Subject. Real transparent alpha immediately around the linework. Square canvas, crisp silhouette at tiny size."
+    },
+    {
+      "file": "marginalia/one-short.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "This set is a directed pen margin note. Make it a loose, small, quickly drawn brown pen or graphite sketch, simple linework with occasional hatching and at most a trace of faded wash. Take only the handmade stroke quality from the references. Draw just the subject in the final Subject sentence, as if drawn directly onto the margin of a Book page. No backing paper, decorative holly, strings, ribbons, ornaments, extra objects, frame, or sticker glow. If the subject specifies a file card, draw the shape of a single plain file card as part of the subject, with no extra parchment. Maintain all gestures described in the Subject. Real transparent alpha immediately around the linework. Square canvas, crisp silhouette at tiny size."
+    },
+    {
+      "file": "marginalia/saucer-row.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "This set is a directed pen margin note. Make it a loose, small, quickly drawn brown pen or graphite sketch, simple linework with occasional hatching and at most a trace of faded wash. Take only the handmade stroke quality from the references. Draw just the subject in the final Subject sentence, as if drawn directly onto the margin of a Book page. No backing paper, decorative holly, strings, ribbons, ornaments, extra objects, frame, or sticker glow. If the subject specifies a file card, draw the shape of a single plain file card as part of the subject, with no extra parchment. Maintain all gestures described in the Subject. Real transparent alpha immediately around the linework. Square canvas, crisp silhouette at tiny size."
+    },
+    {
+      "file": "marginalia/chalk-question.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "This set is a directed pen margin note. Make it a loose, small, quickly drawn brown pen or graphite sketch, simple linework with occasional hatching and at most a trace of faded wash. Take only the handmade stroke quality from the references. Draw just the subject in the final Subject sentence, as if drawn directly onto the margin of a Book page. No backing paper, decorative holly, strings, ribbons, ornaments, extra objects, frame, or sticker glow. If the subject specifies a file card, draw the shape of a single plain file card as part of the subject, with no extra parchment. Maintain all gestures described in the Subject. Real transparent alpha immediately around the linework. Square canvas, crisp silhouette at tiny size."
+    },
+    {
+      "file": "marginalia/three-mugs.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "This set is a directed pen margin note. Make it a loose, small, quickly drawn brown pen or graphite sketch, simple linework with occasional hatching and at most a trace of faded wash. Take only the handmade stroke quality from the references. Draw just the subject in the final Subject sentence, as if drawn directly onto the margin of a Book page. No backing paper, decorative holly, strings, ribbons, ornaments, extra objects, frame, or sticker glow. If the subject specifies a file card, draw the shape of a single plain file card as part of the subject, with no extra parchment. Maintain all gestures described in the Subject. Real transparent alpha immediately around the linework. Square canvas, crisp silhouette at tiny size."
+    },
+    {
+      "file": "marginalia/candle-held.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "This set is a directed pen margin note. Make it a loose, small, quickly drawn brown pen or graphite sketch, simple linework with occasional hatching and at most a trace of faded wash. Take only the handmade stroke quality from the references. Draw just the subject in the final Subject sentence, as if drawn directly onto the margin of a Book page. No backing paper, decorative holly, strings, ribbons, ornaments, extra objects, frame, or sticker glow. If the subject specifies a file card, draw the shape of a single plain file card as part of the subject, with no extra parchment. Maintain all gestures described in the Subject. Real transparent alpha immediately around the linework. Square canvas, crisp silhouette at tiny size."
+    },
+    {
+      "file": "marginalia/apple-toast.png",
+      "transparentBackground": true,
+      "references": [
+        {
+          "file": "InsideCoverApp/Assets.xcassets/MarginaliaGoblinWritingCrouched.imageset/MarginaliaGoblinWritingCrouched.png"
+        },
+        {
+          "file": "InsideCoverApp/Assets.xcassets/PunctuationPixieFront.imageset/PunctuationPixieFront.png"
+        }
+      ],
+      "promptAppendix": "This set is a directed pen margin note. Make it a loose, small, quickly drawn brown pen or graphite sketch, simple linework with occasional hatching and at most a trace of faded wash. Take only the handmade stroke quality from the references. Draw just the subject in the final Subject sentence, as if drawn directly onto the margin of a Book page. No backing paper, decorative holly, strings, ribbons, ornaments, extra objects, frame, or sticker glow. If the subject specifies a file card, draw the shape of a single plain file card as part of the subject, with no extra parchment. Maintain all gestures described in the Subject. Real transparent alpha immediately around the linework. Square canvas, crisp silhouette at tiny size."
+    }
+  ]
+}

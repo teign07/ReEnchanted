@@ -1,0 +1,227 @@
+{
+ "id": "the-long-watch-december-2026-play",
+ "version": 1,
+ "entitlementPackID": "the-long-watch-december-2026",
+ "eventID": "the-long-watch",
+ "eventStartMonth": 12,
+ "eventStartDay": 1,
+ "eventDurationDays": 31,
+ "eventStartYear": 2026,
+ "leaves": [
+  {
+   "id": "the-long-watch.play.roll-of-your-house",
+   "title": "The Roll of Your House",
+   "contentsListing": "The Roll of Your House · everybody under your roof, by name",
+   "instruction": "Before midwinter the Academy reads out every soul under its roof, and every soul answers. Write your house's Roll. People first. Then everybody else.",
+   "form": "journal",
+   "cadence": "weekly",
+   "templateSlot": "weeklyInterruption",
+   "footprint": "rectoWithBlankReverse",
+   "eventPhaseIDs": [
+    "the-roll",
+    "the-lights"
+   ],
+   "eventOutcomeIDs": [],
+   "body": "Read it out one night, slowly, and wait a moment after each name for the Here.",
+   "prompts": [
+    {
+     "id": "people",
+     "label": "THE PEOPLE · everybody who sleeps under your roof",
+     "writingLines": 5
+    },
+    {
+     "id": "animals",
+     "label": "THE ANIMALS · fur, feathers, scales, the spider in the bath",
+     "writingLines": 2
+    },
+    {
+     "id": "somebody",
+     "label": "THINGS THAT HAVE BECOME SOMEBODY · the kettle, the stair that creaks, the clock that's fast",
+     "writingLines": 4
+    },
+    {
+     "id": "answers",
+     "label": "WHO ANSWERS FOR THEM",
+     "writingLines": 2
+    },
+    {
+     "id": "away",
+     "label": "AND WHOEVER'S AWAY TONIGHT, WHO'S STILL ON IT",
+     "writingLines": 2
+    }
+   ],
+   "options": [],
+   "answerKey": null,
+   "assetName": null,
+   "accessibilityDescription": "A page for writing a household roll: people, animals, things that have become somebody, who answers for them, and whoever is away."
+  },
+  {
+   "id": "the-long-watch.play.riddles-at-the-range",
+   "title": "Riddles at the Range",
+   "contentsListing": "Riddles at the Range · five old ones and one with no answer",
+   "instruction": "Long nights are got through with company and noise. Ask these at the table, or in the dark. Write your guess under each. Then write one of your own.",
+   "form": "journal",
+   "cadence": "monthly",
+   "templateSlot": "readerWorktable",
+   "footprint": "singlePage",
+   "eventPhaseIDs": [
+    "the-lights",
+    "the-watch"
+   ],
+   "eventOutcomeIDs": [],
+   "body": "The answers are at the back of the book. Don't look till everybody's given up.",
+   "prompts": [
+    {
+     "id": "one",
+     "label": "1. The more of these you take, the more you leave behind.",
+     "writingLines": 1
+    },
+    {
+     "id": "two",
+     "label": "2. What can you catch but never throw?",
+     "writingLines": 1
+    },
+    {
+     "id": "three",
+     "label": "3. What gets bigger the more you take away from it?",
+     "writingLines": 1
+    },
+    {
+     "id": "four",
+     "label": "4. What goes up and down the stairs without moving?",
+     "writingLines": 1
+    },
+    {
+     "id": "five",
+     "label": "5. What breaks if you so much as say its name?",
+     "writingLines": 1
+    },
+    {
+     "id": "six",
+     "label": "6. Pippa's. What colour is the inside of a closed box?",
+     "writingLines": 1
+    },
+    {
+     "id": "yours",
+     "label": "YOUR OWN RIDDLE",
+     "writingLines": 2,
+     "note": "WHO GOT IT"
+    }
+   ],
+   "options": [],
+   "answerKey": "1. Footsteps. 2. A cold. 3. A hole. 4. A carpet. 5. Silence. 6. There isn't an answer. That's the point. If you found one, keep it to yourself.",
+   "assetName": null,
+   "accessibilityDescription": "Six riddles with a line under each for a guess, and space to write a riddle of your own and who got it."
+  },
+  {
+   "id": "the-long-watch.play.rules-for-a-long-night",
+   "title": "Rules for a Long Night",
+   "contentsListing": "Rules for a Long Night · a notice in need of a black pencil",
+   "instruction": "Black out most of it. Leave what the longest night was trying to say.",
+   "form": "blackout",
+   "cadence": "monthly",
+   "templateSlot": "afterWorldEvent",
+   "footprint": "singlePage",
+   "eventPhaseIDs": [
+    "the-watch",
+    "the-twelve-nights"
+   ],
+   "eventOutcomeIDs": [],
+   "body": "On the longest night every lamp in the house is to be put out except the lights in the windows, which are to be kept lit until the sun comes back. Every soul under the roof is to sit up, in a coat if cold, with everybody they live with. Nobody is to go out on the road, whatever calls, however far off it sounds. If a name is called, answer only to your own. If something stops at the window, be polite. If it asks a riddle, you may answer, and you may ask one back. Keep the light lit. Somebody out there used to be in here once, and is still looking for the way home, and does not remember it. Do not hang the washing out for twelve nights after. Count everybody in the morning, the people and the kettle too. Whoever kept watch with you is to be given the first cup of tea. Write down what the dark said. Nobody else will.",
+   "prompts": [
+    {
+     "id": "left",
+     "label": "WHAT WAS LEFT",
+     "writingLines": 1
+    }
+   ],
+   "options": [],
+   "answerKey": null,
+   "assetName": null,
+   "accessibilityDescription": "A full page of an old notice about keeping watch on the longest night, to be blacked out until a short message remains, with one line to copy it out."
+  },
+  {
+   "id": "the-long-watch.play.the-twelve-nights",
+   "title": "The Twelve Nights",
+   "contentsListing": "The Twelve Nights · one line a night, from the longest to the first",
+   "instruction": "The twelve nights after midwinter run from the longest night to New Year's Day. The old stories say things talk then, if you let them. One line a night: what said something, and what it said.",
+   "form": "journal",
+   "cadence": "seasonal",
+   "templateSlot": "seasonFinale",
+   "footprint": "rectoWithBlankReverse",
+   "eventPhaseIDs": [
+    "the-watch",
+    "the-twelve-nights"
+   ],
+   "eventOutcomeIDs": [],
+   "body": "It's all right to miss a night. The Twelve Nights don't keep score.",
+   "prompts": [
+    {
+     "id": "night-01",
+     "label": "NIGHT ONE · 21 DECEMBER",
+     "writingLines": 1
+    },
+    {
+     "id": "night-02",
+     "label": "NIGHT TWO",
+     "writingLines": 1
+    },
+    {
+     "id": "night-03",
+     "label": "NIGHT THREE",
+     "writingLines": 1
+    },
+    {
+     "id": "night-04",
+     "label": "NIGHT FOUR · CHRISTMAS EVE",
+     "writingLines": 1
+    },
+    {
+     "id": "night-05",
+     "label": "NIGHT FIVE",
+     "writingLines": 1
+    },
+    {
+     "id": "night-06",
+     "label": "NIGHT SIX",
+     "writingLines": 1
+    },
+    {
+     "id": "night-07",
+     "label": "NIGHT SEVEN",
+     "writingLines": 1
+    },
+    {
+     "id": "night-08",
+     "label": "NIGHT EIGHT",
+     "writingLines": 1
+    },
+    {
+     "id": "night-09",
+     "label": "NIGHT NINE",
+     "writingLines": 1
+    },
+    {
+     "id": "night-10",
+     "label": "NIGHT TEN",
+     "writingLines": 1
+    },
+    {
+     "id": "night-11",
+     "label": "NIGHT ELEVEN · NEW YEAR'S EVE",
+     "writingLines": 1
+    },
+    {
+     "id": "night-12",
+     "label": "NIGHT TWELVE · 1 JANUARY",
+     "writingLines": 1
+    }
+   ],
+   "options": [],
+   "answerKey": null,
+   "assetName": null,
+   "accessibilityDescription": "Twelve short lines, one for each of the twelve nights from 21 December to 1 January, for what said something in the house and what it said."
+  }
+ ],
+ "isCore": false
+}
