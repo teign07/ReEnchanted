@@ -48,22 +48,21 @@
   invite('first-yours','The next one is yours','MarginaliaFeather',`<p class="eyebrow">That was somebody else’s month</p><h2>The next one<br>could be yours.</h2><p>That was a pretend Reader from our October test. I’d rather make yours: your Tuesdays, your street, your name on the spine. You can have me when testing starts.</p>`,'I want my own Book');
   leaf('first-parting','Take something with you',`<p class="eyebrow">That’ll do for a beginning</p><h2>I want a Tuesday<br>of yours.</h2><p>A sentence was enough to start. Imagine what we could keep in a week.</p><a class="ink-button" href="#invitation">Send me the app invite ↗</a><p class="reading-whisper">In development for iPhone &amp; iPad. Join the list for a free TestFlight invite when it opens.</p><button type="button" class="reading-option" data-souvenir>Take a Page with you</button><p class="capture-receipt" data-souvenir-status role="status"></p><p class="reading-whisper">Your sentence, or an invitation. Yours to keep.</p>${link('contents','Keep wandering through the binding')}`,'parting');
   // Full chapters, with one or two Book Pages between each topic.
-  // The science, physical editions, gifts and subscription all come first.
+  // The science, physical editions and prices come first; gifts wait until the braid has been shown.
   // Story choices still precede their replies and the braid that remembers them.
   const readingOrder=[
     'frontispiece','about','loop','meet-wicker','about-more','first-yes','curse','first-write','first-magic',
-    'editions','sample-issues','first-yours','gifting','plans','first-back','first-cats',
+    'editions','sample-issues','first-yours','plans','first-back','first-cats',
     'how','first-anyway','first-return',
-    'nightly-braid','between-nightly-braid',
-    'pagewright','between-pagewright','between-editions',
-    'film','between-curse','between-how',
+    'nightly-braid','between-nightly-braid','gifting','between-editions',
+    'pagewright','between-pagewright','between-curse',
     'belief','first-bargain','between-belief',
     'mechanics','first-dare','between-mechanics',
     'craft','first-wicker-echo','between-craft',
     'pages','between-pages',
     'systems','first-remembered','between-systems',
     'academy','between-academy',
-    'radio','between-radio',
+    'radio','between-radio','between-how',
     'ebook','between-ebook',
     'packs','first-hush','between-packs',
     'search','between-search',
