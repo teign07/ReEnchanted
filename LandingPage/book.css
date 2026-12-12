@@ -393,3 +393,7 @@ body{background:#0a0816;isolation:isolate}.book-atmosphere{position:fixed;inset:
 .folio-leaf[data-theme="invite"] .reading-composition .eyebrow{margin:4px 0 12px}
 @media(max-width:600px),(max-height:860px){.folio-leaf[data-theme="invite"] .reading-mark{display:none}}
 .folio-leaf[data-theme="invite"] .reading-composition p{margin-bottom:12px}
+
+/* App screenshots: phone-sized when the manuscript is read as one page; leaves use the figure height. */
+#manuscript .app-shot img { display:block; width:auto; max-width:min(100%,340px); height:auto; margin:0 auto; }
+.leaf-content .app-shot figcaption, #manuscript .app-shot figcaption { font-style:italic; text-align:center; }
