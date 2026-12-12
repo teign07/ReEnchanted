@@ -353,7 +353,7 @@
       }
       // Like the app's compositor, put a mark only into measured empty paper.
       pages.forEach((page,index)=>{
-        if(page.matches('.is-title,.is-quiet,.is-composed,.is-cover,.is-opening') || index%3!==1) return;
+        if(page.matches('.is-title,.is-quiet,.is-composed,.is-cover,.is-opening') || index%3!==1 || page.querySelector('.app-shot-hero')) return;
         measure.replaceChildren(page);
         const field=page.querySelector('.leaf-content');
         const last=field.lastElementChild;

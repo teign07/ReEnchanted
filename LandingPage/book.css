@@ -397,3 +397,4 @@ body{background:#0a0816;isolation:isolate}.book-atmosphere{position:fixed;inset:
 /* App screenshots: phone-sized when the manuscript is read as one page; leaves use the figure height. */
 #manuscript .app-shot img { display:block; width:auto; max-width:min(100%,340px); height:auto; margin:0 auto; }
 .leaf-content .app-shot figcaption, #manuscript .app-shot figcaption { font-style:italic; text-align:center; }
+.leaf-content .app-shot-hero{margin:0}.leaf-content .app-shot-hero img{width:auto!important;max-height:calc(var(--figure-height,290px)*1.38)!important}
