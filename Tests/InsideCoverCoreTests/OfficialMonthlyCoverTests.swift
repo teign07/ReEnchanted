@@ -36,6 +36,13 @@ final class OfficialMonthlyCoverTests: XCTestCase {
         )
         XCTAssertEqual(
             PublicationCoverCatalogue.officialMonthlyCovers(
+                for: date(year: 2026, month: 12),
+                calendar: calendar
+            ).map(\.id),
+            ["the-long-watch-december-2026"]
+        )
+        XCTAssertEqual(
+            PublicationCoverCatalogue.officialMonthlyCovers(
                 for: date(year: 2027, month: 9),
                 calendar: calendar
             ).map(\.id),
@@ -48,6 +55,10 @@ final class OfficialMonthlyCoverTests: XCTestCase {
         XCTAssertFalse(
             PublicationCoverCatalogue.countUnbound.artworkIncludesCoverMatter == true,
             "October's landing artwork still needs the Book to typeset its title and date."
+        )
+        XCTAssertTrue(
+            PublicationCoverCatalogue.theLongWatch.artworkIncludesCoverMatter == true,
+            "December's imported cover already owns its lettering."
         )
         XCTAssertEqual(
             PublicationCoverCatalogue.rotating.count,

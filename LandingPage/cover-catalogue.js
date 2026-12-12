@@ -60,6 +60,18 @@ window.PublicCoverCatalogue={
       "parchmentTitle": false
     },
     {
+      "year": 2026,
+      "month": 12,
+      "subtitle": "What goes over every house and stops at one?",
+      "monthLine": "Issue No. 3",
+      "id": "the-long-watch-december-2026",
+      "title": "The Long Watch",
+      "assetName": "OfficialCoverTheLongWatchDecember2026",
+      "includesMatter": true,
+      "src": "./assets/book/covers/the-long-watch-december-2026.webp",
+      "parchmentTitle": false
+    },
+    {
       "year": 2027,
       "month": 9,
       "subtitle": "The words got out.",

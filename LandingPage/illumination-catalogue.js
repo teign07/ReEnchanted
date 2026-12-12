@@ -2214,6 +2214,7 @@ window.PublicIllumination={
     "bookConnections",
     "bookRemembered",
     "bookNotices",
+    "neighbours",
     "theBleed",
     "bookPocket"
    ],

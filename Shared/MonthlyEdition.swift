@@ -466,6 +466,14 @@ enum PublicationCoverCatalogue {
         artworkIncludesCoverMatter: true
     )
 
+    static let theLongWatch = PublicationCoverPlate(
+        id: "the-long-watch-december-2026",
+        title: "The Long Watch",
+        assetName: "OfficialCoverTheLongWatchDecember2026",
+        titleLayout: .centeredNight,
+        artworkIncludesCoverMatter: true
+    )
+
     /// Add another entry with the same year and month to give that month more
     /// than one official face. The first entry is the default until the reader
     /// chooses another; a one-entry month needs no chooser at all.
@@ -504,6 +512,13 @@ enum PublicationCoverCatalogue {
             plate: guestAllSouls,
             subtitle: "The Guest Who Came on All Souls",
             monthLine: "Issue No. 2"
+        ),
+        .init(
+            year: 2026,
+            month: 12,
+            plate: theLongWatch,
+            subtitle: "What goes over every house and stops at one?",
+            monthLine: "Issue No. 3"
         ),
         .init(
             year: 2027,

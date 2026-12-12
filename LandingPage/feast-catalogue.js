@@ -898,7 +898,7 @@ window.PublicFeastAlmanac={
    "academyTitle": "The Consultation of the Rodent",
    "blurb": "Today a committee of grown men in top hats formally consult a groundhog about the weather, on television, and the answer goes out nationally. Its accuracy is indistinguishable from guessing. They have done it every year since 1887. And underneath all that nonsense is something I recognise, because it's exactly the middle of winter and somebody always has to be asked how much longer.",
    "invitationTitle": "The Consultation of the Rodent",
-   "invitation": "Make a forecast. Anything, about anything, for the next six weeks. I'll hold you to it, gently.",
+   "invitation": "Make a forecast. Anything, about anything, for the next six weeks. I'll hold you to it.",
    "accent": "slate",
    "carriesGrief": false
   },
