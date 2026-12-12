@@ -570,7 +570,7 @@
     const raw=hash.replace(/^#/,'') || 'cover';
     let decoded; try { decoded=decodeURIComponent(raw); } catch { return null; }
     const [id,offsetText]=decoded.split('~');
-    const aliases={top:'cover',book:'about','first-arrival':'about','first-curse':'curse','first-how':'how','first-night':'nightly-braid','first-world':'academy','first-compass':'ebook','first-paper':'editions','first-privacy':'privacy','encounter-write':'first-write','encounter-mission':'first-mission','encounter-dare':'first-dare','encounter-map':'first-map','encounter-kept':'first-kept','encounter-remembered':'first-remembered'};
+    const aliases={top:'cover',book:'about','first-arrival':'about','first-curse':'curse','first-how':'how','first-night':'nightly-braid','first-world':'academy','first-compass':'ebook','first-paper':'editions','first-privacy':'privacy','promises':'privacy','first-proof':'nightly-braid','encounter-write':'first-write','encounter-mission':'first-mission','encounter-dare':'first-dare','encounter-map':'first-map','encounter-kept':'first-kept','encounter-remembered':'first-remembered'};
     const key=aliases[id] && anchors.has(aliases[id]) ? aliases[id] : id;
     if(!anchors.has(key)) return null;
     const base=anchors.get(key), offset=Number(offsetText)||0;

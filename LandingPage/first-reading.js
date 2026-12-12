@@ -35,15 +35,6 @@
   leaf('first-anyway','What your sky is doing',`${mark('MarginaliaStar')}<p class="eyebrow">There’s a real day outside this tab</p><h2>Let me look<br>at your sky.</h2><p>Point me at your sky once. I’ll put its weather beside whatever you write.</p><p class="kept-sentence" data-sky-line hidden></p><button type="button" class="reading-option" data-read-sky>Let this Page read my weather</button><p class="reading-whisper">Only if you choose: your browser’s location is sent to Open-Meteo for the weather. It isn’t kept by this website.</p><p class="capture-receipt" data-sky-status role="status"></p>`,'day');
   encounter('write');
   leaf('first-return','Tonight, braided',`<p class="eyebrow">That night</p><h2>Tonight, I braid it.</h2><div class="story-tale"><blockquote class="story-quote" data-story-quote-slot></blockquote><p data-story-tale="magic"></p><p data-story-tale="back" hidden></p><p data-story-tale="hook" hidden></p><p data-story-sky hidden></p></div><div data-sky-once class="story-sky-offer"><button type="button" class="reading-option" data-read-sky data-sky-label="Add my real sky">Add my real sky</button><span class="reading-whisper">Only if you choose. Your location goes to Open-Meteo once, for the weather.</span><span class="capture-receipt" data-sky-status role="status"></span></div><p class="reading-whisper" data-opening-source>An authored scene. Only in this tab.</p><div class="story-actions"><a class="reading-option" href="#invitation">Send me the app invite ↗</a><span data-opening-ink hidden><button type="button" class="reading-option" data-erase-ink>Erase my ink</button></span></div>`,'return');
-  // Use the saved October simulation from the public demonstration. Its receipts
-  // and excerpt come from the full braid chapter, not a second copy of it.
-  const proofSource=manuscript.querySelector('#nightly-braid');
-  const proofDay=[...proofSource.querySelectorAll('.braid-receipt-list > li')];
-  const memory=proofSource.querySelector('.braid-memory-slip');
-  const today=proofDay.find(receipt=>receipt.hasAttribute('data-proof-receipt'));
-  const receipts=`<li><span class="proof-time">${memory.querySelector('span').textContent}</span>${memory.querySelector('p').innerHTML}</li><li><span class="proof-time">${today.querySelector('span').textContent}</span>${today.querySelector('p').innerHTML}</li>`;
-  const tale=`<p>${proofSource.querySelector('.braid-night-copy [data-proof-excerpt]').innerHTML}</p>`;
-  leaf('first-proof','A Friday, braided',`<p class="eyebrow">What the app makes of a day</p><h2>A Friday, braided.</h2><p class="reading-whisper proof-provenance">From our October app simulation. Your trial sentence isn’t used in it.</p><div data-proof-panel="before"><p class="proof-label">What the Reader kept</p><ul class="opening-receipts">${receipts}</ul><button type="button" class="ink-button" data-proof-view="after">Read what came back ↗</button></div><div data-proof-panel="after" hidden><p class="proof-label">A passage from that night’s tale</p>${tale}<div class="reading-links"><button type="button" class="reading-option" data-proof-view="before">Look at the kept Pages again</button>${link('nightly-braid','Read the whole day and its return')}</div></div>`,'proof');
   hush('first-hush',0);
   encounter('cats');
   encounter('remembered');
@@ -60,10 +51,10 @@
   // The science, physical editions, gifts and subscription all come first.
   // Story choices still precede their replies and the braid that remembers them.
   const readingOrder=[
-    'frontispiece','about','first-yes','curse','first-write','first-magic',
+    'frontispiece','about','loop','about-more','first-yes','curse','first-write','first-magic',
     'editions','sample-issues','first-yours','gifting','plans','first-back','first-cats',
     'how','first-anyway','first-return',
-    'nightly-braid','first-proof','between-nightly-braid',
+    'nightly-braid','between-nightly-braid',
     'pagewright','between-pagewright','between-editions',
     'film','between-curse','between-how',
     'belief','first-bargain','between-belief',
@@ -78,7 +69,6 @@
     'search','between-search',
     'between-plans',
     'privacy','between-privacy',
-    'promises','between-promises',
     'download','first-wait','between-download',
     'colophon','between-colophon','first-parting'
   ];
@@ -93,15 +83,7 @@
   const nav=contents.querySelector('nav');
   nav.setAttribute('aria-label','Book contents');
   const encounterThemes=new Set(['encounter','story','return','proof','wicker','day','parting']);
-  nav.innerHTML=readingOrder.map(id=>chapters.get(id)).filter(section=>section.dataset.kind!=='title'&&section.dataset.kind!=='quiet'&&(section.dataset.kind!=='composed'||encounterThemes.has(section.dataset.theme))).map(section=>`<a href="#${section.id}"><strong>${section.dataset.chapter}</strong><span aria-hidden="true">↗</span></a>`).join('');
-  document.addEventListener('click',event=>{
-    const button=event.target.closest('[data-proof-view]');if(!button)return;
-    const composition=button.closest('.reading-composition');
-    composition.querySelectorAll('[data-proof-panel]').forEach(panel=>{panel.hidden=panel.dataset.proofPanel!==button.dataset.proofView;});
-    window.BookSounds?.select();
-    const shown=composition.querySelector('[data-proof-panel]:not([hidden])');
-    shown.querySelector('button')?.focus({preventScroll:true});
-  });
+  nav.innerHTML=readingOrder.map(id=>chapters.get(id)).filter(section=>!section.dataset.continues&&section.dataset.kind!=='title'&&section.dataset.kind!=='quiet'&&(section.dataset.kind!=='composed'||encounterThemes.has(section.dataset.theme))).map(section=>`<a href="#${section.id}"><strong>${section.dataset.chapter}</strong><span aria-hidden="true">↗</span></a>`).join('');
   document.addEventListener('submit',event=>{
     const form=event.target.closest('[data-invite-form]');if(!form)return;
     const status=form.parentElement.querySelector('[data-invite-status]');

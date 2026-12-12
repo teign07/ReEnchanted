@@ -29,13 +29,11 @@
     return:{title:'A sentence can return',html:`${mark('MarginaliaGoblinReading')}<div data-returned-ink><p class="eyebrow">Some things come back</p><h2>A little room kept open.</h2><p>Give me a sentence in Capture. I’ll put it somewhere you weren’t expecting.</p><a class="ink-button" href="#capture">Leave a sentence</a></div>${note('Here, your words return unchanged. The website doesn’t interpret them.')}`}
   };
   function composition(type) { return `<div class="quiet-composition encounter-composition" data-encounter="${type}">${slips[type].html}</div>`; }
-  const loose=['mission','dare','map'];
-  let random=seed;
-  for(let i=loose.length-1;i>0;i--){random=(Math.imul(random,1664525)+1013904223)>>>0;const j=random%(i+1);[loose[i],loose[j]]=[loose[j],loose[i]];}
-  const quiet=[...document.querySelectorAll('#manuscript > [data-kind="quiet"]')];
-  const placements=[[1,'write'],[3,'kept'],[5,loose[0]],[8,loose[1]],[10,loose[2]],[12,'cats'],[15,'remembered'],[18,'return']];
-  for(const [index,type] of placements){
-    const source=quiet[index];if(!source)continue;
+  // By leaf, not by position. Write, dare, cats and remembered already have their own
+  // leaves in the first reading, so they aren't placed twice. Mission comes before its map.
+  const placements=[['between-editions','kept'],['between-pagewright','mission'],['between-craft','map'],['between-download','return']];
+  for(const [id,type] of placements){
+    const source=document.getElementById(id);if(!source||source.dataset.kind!=='quiet')continue;
     // Keep the old quiet-leaf anchors valid for existing bookmarks.
     source.innerHTML=`<span id="encounter-${type}" class="encounter-anchor"></span>`+composition(type);
     source.dataset.chapter=slips[type].title;
