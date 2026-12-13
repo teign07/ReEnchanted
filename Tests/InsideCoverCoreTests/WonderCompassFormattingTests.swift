@@ -73,7 +73,52 @@ final class WonderCompassFormattingTests: XCTestCase {
         XCTAssertTrue(blocks.contains(.caption("The 3-D Adventure Recipe")))
         XCTAssertTrue(blocks.contains { if case .summary(let title, _) = $0 { return title == "Chapter 7 Summary" }; return false })
         XCTAssertTrue(blocks.contains { if case .quickWin = $0 { return true }; return false })
-        XCTAssertEqual(blocks.last, .souvenir(title: "Your One Sentence Souvenir", lines: 2))
+        XCTAssertEqual(blocks.last, .souvenir(title: "Your One-Sentence Souvenir", lines: 2))
+    }
+
+    /// A short line right before an infographic is its caption, not a stray
+    /// title: the plate is anchored to it, so it sets in small caps above.
+    func testInfographicTitlesAreCaptions() throws {
+        let captions: [String: [String]] = [
+            "wonder-compass-chapter2": ["Vacation vs. Adventure"],
+            "wonder-compass-chapter4a": ["Why Your Brain Thinks an Email Is a Tiger", "The Surprising Science of Awe", "The Wonder Antidote"],
+            "wonder-compass-chapter4b": ["The Anatomy of Wonder"],
+            "wonder-compass-chapter5": ["The Power of “Lowercase-a” Adventure", "The Wonder Compass"],
+            "wonder-compass-chapter6a": ["Why You Missed the Gorilla", "The Art of Shadow Wonder"],
+            "wonder-compass-chapter6b": ["Turn Your Smartphone from a Slot Machine into a Field Kit", "Escape the Rut: A Digital Guide"],
+            "wonder-compass-chapter7": ["The Science of Getting Started", "The 3-D Adventure Recipe", "The Adventure Bag"],
+            "wonder-compass-chapter8a": ["Beyond the Gaze", "The Flow State Cheat Code", "How to Create a Playful Mission Anywhere", "Choose Wonder Over Cool"],
+            "wonder-compass-chapter8b": ["Your House Is Full of Friends"],
+            "wonder-compass-chapter9": ["Hack Your Brain", "Protect Your Memories", "The Souvenir Method"],
+            "wonder-compass-chapter10": ["Resting vs. Numbing", "The 60-Second Reset"],
+            "wonder-compass-chapter12a": ["Connect Deeper"],
+            "wonder-compass-chapter12b": ["Beyond the Roommate Effect"],
+            "wonder-compass-chapter13": ["4 Practical Recipes to Beat Creative Block"],
+            "wonder-compass-chapter15": ["A Guide to Failing Better"],
+            "wonder-compass-chapter16": ["Survival Wonder"],
+            "wonder-compass-chapter17": ["How to Find Wonder After Work"],
+            "wonder-compass-chapter18": ["Your Guide to Everyday Expeditions"],
+            "wonder-compass-chapter19": ["Cure Your Green Blindness"],
+            "wonder-compass-chapter20": ["Curing Concrete Blindness"],
+            "wonder-compass-chapter21": ["The Job Compass"],
+            "wonder-compass-chapter22": ["The Four-Hour Vacation"],
+            "wonder-compass-chapter23": ["Escape the Vacation Burnout Paradox"],
+            "wonder-compass-chapter24": ["How to Survive Any Waiting Room"],
+            "wonder-compass-chapter25": ["The Bridge Protocol"],
+            "wonder-compass-chapter26": ["The Wonder Compass"],
+        ]
+        let all = try sections()
+        for (id, lines) in captions {
+            let section = try XCTUnwrap(all.first { $0.id == id }, id)
+            let blocks = section.wonderCompassBlocks(for: section.body)
+            for line in lines {
+                let at = blocks.firstIndex(of: .caption(line))
+                XCTAssertNotNil(at, line)
+                if let at, at + 1 < blocks.count, case .illustration = blocks[at + 1] {} else {
+                    XCTFail("\(line) is not directly above its plate")
+                }
+            }
+        }
     }
 
     func testCompassStepsKeepTheirDirection() {
@@ -123,7 +168,7 @@ final class WonderCompassFormattingTests: XCTestCase {
         let ink = WonderCompassWriting.compose(blocks: blocks, answers: answers, date: "26 October 2026")
         XCTAssertTrue(ink.hasPrefix("THE PERMISSION SLIP\nI, Rabbit, hereby grant myself permission to be inefficient."))
         XCTAssertTrue(ink.contains("Signed, Rabbit\nDate: 26 October 2026"))
-        XCTAssertTrue(ink.hasSuffix("Your One Sentence Souvenir: The kettle sang flat."))
+        XCTAssertTrue(ink.hasSuffix("Your One-Sentence Souvenir: The kettle sang flat."))
         // Unanswered blanks stay visibly blank rather than vanishing.
         XCTAssertTrue(ink.contains("The thing my Caveman says most often is: _________"))
     }

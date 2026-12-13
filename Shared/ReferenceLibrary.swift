@@ -1977,7 +1977,7 @@ enum RoutineRecallProbe {
         case 0:
             return "Gone. All three. \(scenario.emptyRetort) You were inside that hour the whole time, and it's gone."
         case 1, 2:
-            return "\(remembered) out of three. \(scenario.emptyRetort) That's all that stuck, out of a whole hour you were awake for."
+            return "\(remembered == 1 ? "One" : "Two") out of three. \(scenario.emptyRetort) That's all that stuck, out of a whole hour you were awake for."
         default:
             return "All three? Then you were there for it. That's rare. I'll ask again when you're tired."
         }
@@ -3408,7 +3408,12 @@ enum BookReferenceCatalog {
         now: Date = Date(),
         limit: Int = 8
     ) -> [ReferenceSnippet] {
-        let snippets = wonderCompass.filter { !$0.tags.map { $0.lowercased() }.contains("shadow-wonder") }
+        // Back matter (the source notes) stays in the Compass book; it was
+        // never a desk leaf, and a new reader met it on day two.
+        let snippets = wonderCompass.filter {
+            let tags = $0.tags.map { $0.lowercased() }
+            return !tags.contains("shadow-wonder") && !tags.contains("back-matter")
+        }
         guard !snippets.isEmpty else { return [] }
 
         let contextTerms = wonderCompassContextTerms(for: day, inputs: inputs, now: now)

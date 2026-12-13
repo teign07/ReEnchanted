@@ -33,8 +33,11 @@ final class WonderCompassContentsTests: XCTestCase {
                 XCTAssertEqual(link.sectionID, "wonder-compass-chapter\(number.lowercased())")
             }
             if link.label.hasPrefix("Appendix ") {
-                let letter = link.label.components(separatedBy: ":")[0].dropFirst("Appendix ".count)
-                XCTAssertEqual(link.sectionID, "wonder-compass-appendix-\(letter.lowercased())")
+                // Section ids keep their old letters (appendix-b is now Appendix A,
+                // since the Patreon appendix left): the lettering lives in the titles.
+                let lettered = link.label.components(separatedBy: ":")[0] + ":"
+                XCTAssertTrue(destination.title.hasPrefix(lettered), link.label)
+                XCTAssertTrue(link.sectionID.hasPrefix("wonder-compass-appendix-"), link.label)
             }
         }
     }
@@ -80,7 +83,7 @@ final class WonderCompassContentsTests: XCTestCase {
 
     func testEveryReadingPageHasContentAndUsesBoundedLosslessTextRuns() throws {
         let sections = try library().wonderCompass
-        XCTAssertEqual(sections.count, 47)
+        XCTAssertEqual(sections.count, 49)
         for section in sections {
             let page = WonderCompassPageSourceAdapter().readingSurface(for: section)
             let blocks = section.readingBlocks(for: page.payload.body)
