@@ -79,6 +79,37 @@ final class OnboardingLoopTests: XCTestCase {
         XCTAssertTrue(BookOfYouPageSourceAdapter.mayShowBraid(for: today, previousDays: [priorBraided], now: date(2, hour: 19)))
     }
 
+    func testEveningBraidOfferNeedsReaderOrProtectedMaterial() {
+        let today = day("2026-07-01", dayNum: 1, pageCount: 0)
+        XCTAssertFalse(BookOfYouPageSourceAdapter.mayShowBraid(for: today, previousDays: [], now: date(1, hour: 19)))
+
+        var shadow = page("A sentence kept on the shadow shelf.", on: 1, hour: 10)
+        shadow.tags = [ReaderShelf.shadowTag]
+        let shadowDay = BookDay(id: "2026-06-30", date: date(1, hour: 11), pages: [shadow])
+        var privateStory = ReaderStory.empty
+        privateStory.shadowPermission = .knowButNeverWrite
+        XCTAssertFalse(BookOfYouPageSourceAdapter.mayShowBraid(
+            for: today, previousDays: [shadowDay], now: date(1, hour: 19), readerStory: privateStory
+        ), "a shadow Page the Reader forbade cannot make an empty braid eligible")
+
+        var withPassage = BookSourceInputs.empty
+        withPassage.authoredContentReceipts = .empty.recording(AuthoredContentReceipt(
+            contentID: "issue-scene", occurrenceID: "completed-scene", channel: .storyScene,
+            scope: AuthoredContentScope(scopeID: "issue", runID: "2026"), state: .completed,
+            recordedAt: date(1, hour: 16), storyText: "The little door opened onto a second moon."
+        ))
+        XCTAssertTrue(BookOfYouPageSourceAdapter.mayShowBraid(
+            for: today, previousDays: [], now: date(1, hour: 19),
+            authoredContentReceipts: withPassage.authoredContentReceipts
+        ))
+
+        let offered = BookOfYouPageSourceAdapter().candidates(
+            for: today, context: CuratorContext.make(for: today), inputs: withPassage, now: date(1, hour: 19)
+        )
+        XCTAssertTrue(offered.first?.reason.contains("monthly story") == true)
+        XCTAssertTrue(offered.first?.payload.body.contains("passage") == true)
+    }
+
     // MARK: - Daytime "thread caught" cue
 
     func testThreadCaughtMarginFiresOnlyAfterTheFirstDaytimeKeep() {

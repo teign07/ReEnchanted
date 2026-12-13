@@ -2520,6 +2520,14 @@ actor StacksSearchService {
 /// earns a line naming the shared word and when it first appeared. Fixed,
 /// legible rule: a rare-enough word, old enough to feel like memory.
 enum KeepEcho {
+    /// Apply at both ends of a match, before counting words or scoring prose.
+    static func mayRecall(_ page: BookPage) -> Bool {
+        !EditionCurator.defaultPrivateTypes.contains(page.type)
+            && page.privacy != .localSensitive
+            && ReaderShelf.isWeavable(page)
+            && !page.tags.contains("weaving-forbidden")
+    }
+
     struct Echo: Equatable {
         var sourcePageID: String
         var sharedWord: String
@@ -2550,8 +2558,7 @@ enum KeepEcho {
 
         let cutoff = now.addingTimeInterval(TimeInterval(-minimumAgeDays) * 86_400)
         let candidates: [(page: BookPage, text: String)] = days.flatMap(\.capturedPages).compactMap { page in
-            guard page.createdAt <= cutoff,
-                  !EditionCurator.defaultPrivateTypes.contains(page.type),
+            guard page.createdAt <= cutoff, page.id != pageID, mayRecall(page),
                   let text = page.readerAuthoredTextForAnalysis else { return nil }
             return (page, text)
         }
@@ -2675,7 +2682,7 @@ enum SemanticKeepEcho {
             .compactMap { page in
                 guard page.createdAt <= cutoff,
                       page.id != pageID,
-                      !EditionCurator.defaultPrivateTypes.contains(page.type),
+                      KeepEcho.mayRecall(page),
                       let text = page.readerAuthoredTextForAnalysis,
                       wordCount(of: text) >= minimumWordCount,
                       contentWords(in: text).isDisjoint(with: inputWords) else { return nil }
@@ -2808,10 +2815,9 @@ struct SemanticNoticePairing: Equatable {
         let anchorCutoff = now.addingTimeInterval(TimeInterval(-anchorWindowDays) * 86_400)
         let anchorCandidate = days.flatMap(\.capturedPages)
             .compactMap { page -> (page: BookPage, text: String)? in
-                guard let text = page.readerAuthoredTextForAnalysis,
+                guard KeepEcho.mayRecall(page), let text = page.readerAuthoredTextForAnalysis,
                       page.createdAt >= anchorCutoff,
                       page.createdAt <= now,
-                      !EditionCurator.defaultPrivateTypes.contains(page.type),
                       text.split(whereSeparator: { !$0.isLetter && !$0.isNumber }).count >= SemanticKeepEcho.minimumWordCount
                 else { return nil }
                 return (page, text)

@@ -138,12 +138,54 @@ final class EarnedReaderTracePolicyTests: XCTestCase {
     }
 
     func testCuratorSpendsTheDebtAsAVisibleEchoWithoutAnotherTask() throws {
+        let ordinary = try visibleEcho("The cold pane warmed the lamplight.")
+        XCTAssertTrue(ordinary.payload.body.contains("No errand."))
+        XCTAssertTrue(ordinary.payload.body.contains("I kept it"))
+
+        let visit = try visibleEcho("The cold window warmed the lamplight.")
+        XCTAssertEqual(visit.payload.metadata["insideWord"], "window")
+        XCTAssertTrue(visit.payload.body.contains("when it saw the pond"))
+        XCTAssertNil(visit.payload.metadata["tinyAction"])
+        XCTAssertFalse(visit.isReaderFacingAsk)
+    }
+
+    /// November 29 is both the Banquet for Monkeys and the day for The Bowl.
+    /// Run the larger desk that the app actually publishes, including the last
+    /// rearrangement. The three-Page cohort alone cannot exercise this path.
+    func testAFeastAndARecipeLeaveRoomForTheReadersOwnPage() throws {
+        let when = try XCTUnwrap(Calendar.current.date(from: DateComponents(
+            year: 2026, month: 11, day: 29, hour: 10)))
+        let today = BookDay.day(containing: when)
+        let earlier = when.addingTimeInterval(-4 * 86_400)
+        var written = BookDay.day(containing: earlier)
+        let souvenir = BookPage(type: .souvenir, createdAt: earlier, promptText: "One thing",
+                                userInput: "The window rattled when the ferry came in.")
+        written.pages = [souvenir]
+        var reader = BookSourceInputs.empty
+        reader.days = [capturedDay(1, line: "One porch light came on before the others."), written]
+        reader.resurfacingCandidates = [souvenir]
+        reader.firstRunEngagedKeys = Set(FirstRunPageSequence.stepEngagementKeys)
+        reader.firstRunEngagedKeys.insert(FirstCatchReturn.seenKey)
+        reader.bookInterior = BookInteriorState(awakenedAt: date(1))
+        let feed = BookCurator.surfacedPages(for: today, inputs: reader, now: when,
+                                            limit: BookDeskRound.candidateBenchCapacity)
+        let spine = DeskLoop.spine(feed, inputs: reader, today: today, now: when)
+        let ready = AcademyEnvelopment.envelop(spine, inputs: reader, today: today, now: when)
+        let desk = DeskLoop.arranged(BookCurator.readingArc(Array(ready.prefix(BookDeskRound.reserveCapacity))))
+        XCTAssertTrue(desk.contains { $0.type == .festival })
+        XCTAssertTrue(desk.contains { $0.type == .recipe && $0.isDeskMilestone })
+        XCTAssertTrue(desk.contains(where: DeskLoop.goesOut))
+        XCTAssertEqual(desk.filter { $0.payload.metadata["rememberedPageID"] == souvenir.id }.count, 1)
+        XCTAssertEqual(Set(desk.map(\.id)).count, desk.count)
+    }
+
+    private func visibleEcho(_ line: String) throws -> SurfacePage {
         var inputs = BookSourceInputs.empty
         inputs.days = [
             capturedDay(1, line: "The radiator corrected its own knock."),
             capturedDay(5, line: "An orange peel became a paper moon."),
             capturedDay(10, line: "One square of cold sky waited upstairs."),
-            capturedDay(29, line: "The cold window warmed the lamplight.")
+            capturedDay(29, line: line)
         ]
         inputs.resurfacingCandidates = inputs.days.flatMap(\.pages)
         inputs.bookInterior = BookInteriorState(
@@ -160,13 +202,12 @@ final class EarnedReaderTracePolicyTests: XCTestCase {
         )
         let trace = try XCTUnwrap(desk.first(where: \.carriesEarnedReaderTrace))
 
-        XCTAssertEqual(trace.payload.metadata["rememberedText"], "The cold window warmed the lamplight.")
+        XCTAssertEqual(trace.payload.metadata["rememberedText"], line)
         XCTAssertEqual(
             trace.payload.metadata[BookSessionIntention.metadataRole],
             BookSessionRole.echo.rawValue
         )
-        XCTAssertTrue(trace.payload.body.contains("No errand."))
-        XCTAssertTrue(trace.payload.body.contains("I kept it"))
         XCTAssertLessThanOrEqual(desk.filter(\.isReaderFacingAsk).count, 1)
+        return trace
     }
 }

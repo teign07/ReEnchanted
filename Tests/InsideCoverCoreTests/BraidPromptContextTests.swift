@@ -67,7 +67,7 @@ final class BraidPromptContextTests: XCTestCase {
         let prompt = BraidPromptBuilder.prompt(for: day, context: .empty)
 
         XCTAssertTrue(prompt.contains("magical Book with a good heart"))
-        XCTAssertTrue(prompt.contains("Short sentences, contractions"))
+        XCTAssertTrue(prompt.contains(BookVoice.cadence))
         XCTAssertTrue(prompt.contains("Personification is optional"))
         XCTAssertTrue(prompt.contains("The kettle's sulking."))
         XCTAssertTrue(prompt.contains("Accept a no without guilt"))

@@ -3020,6 +3020,8 @@ enum MeaningfulPassageSelector {
               !page.tags.contains("first-door-origin"),
               !EditionCurator.defaultPrivateTypes.contains(page.type),
               page.privacy != .publicReference,
+              WritingDeskPlanner.canWriteFrom(page),
+              page.metadata?[CastCorrespondence.sourceKey] == nil,
               !usedSourceIDs.contains(page.id.lowercased()),
               let material = groundingMaterial(for: page, includeKeptGeneratedPages: includeKeptGeneratedPages) else {
             return nil
@@ -6490,13 +6492,19 @@ enum StudentNotePageGenerator {
         let carriedGrievance = allEntityMemories
             .first { $0.tags.contains("cast-act") }?
             .summary
-        let priorNotes = (inputs.days + [day]).flatMap(\.pages)
-            .filter { $0.type == .note && $0.tags.contains("sender:\(entity.id)") }
-            .sorted { $0.createdAt < $1.createdAt }
-        let replyMemory = priorNotes.last?.playerReply.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty
+        let mail = (inputs.days + [day]).flatMap(\.pages)
+        let last = mail.filter { $0.type == .note && CastCorrespondence.senderID(of: $0) == entity.id }
+            .max { $0.createdAt < $1.createdAt }
+        let replyMemory = last.flatMap { page -> String? in
+            guard CastCorrespondence.valid(page, pages: mail),
+                  !mail.contains(where: { $0.metadata?[CastCorrespondence.sourceKey] == page.id }) else { return nil }
+            return page.playerReply.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty
+        }
         let timeLine = timeOfDayLine(now: now)
         let classLine = classLine(inputs: inputs, day: day)
-        let keptPages = (inputs.days + [day]).flatMap(\.capturedPages)
+        let keptPages = (inputs.days + [day]).flatMap(\.capturedPages).filter {
+            CastCorrespondence.senderID(of: $0).map { $0 == entity.id } ?? true
+        }
         let noteKind = noteKind(
             for: entity,
             inputs: inputs,
@@ -6843,7 +6851,9 @@ enum CharacterLetterPageGenerator {
         let scorer = semanticScorer
             ?? (inputs.semanticPassageSelectionEnabled ? SemanticKeepEcho.keepTimeScorer : nil)
         let selectedPassage = isFirstLetterFromSender ? nil : MeaningfulPassageSelector.select(
-            pages: (inputs.days + [day]).flatMap(\.capturedPages),
+            pages: (inputs.days + [day]).flatMap(\.capturedPages).filter {
+                CastCorrespondence.senderID(of: $0).map { $0 == entity.id } ?? true
+            },
             query: passageQuery,
             inputs: inputs,
             scorer: scorer,
@@ -7016,7 +7026,7 @@ enum CharacterLetterPageGenerator {
     /// (or their rival's), and how their Belief standing has moved. Lets a letter
     /// remember itself and the relationship instead of starting cold each time.
     static func crossLetterMemory(for entity: NarrativeWorldEntity, day: BookDay, inputs: BookSourceInputs, now: Date = Date(), calendar: Calendar = .current) -> String? {
-        let keptPages = (inputs.days + [day]).flatMap(\.pages)
+        let keptPages = (inputs.days + [day]).flatMap(\.pages).filter(WritingDeskPlanner.canWriteFrom)
         var lines: [String] = []
 
         let priorLetters = keptPages
@@ -7032,7 +7042,7 @@ enum CharacterLetterPageGenerator {
             lines.append("You last wrote to them \(whenLine). Part of that letter: \"\(excerpt)…\" You may refer back to it, naturally.")
 
             let reply = last.playerReply.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !reply.isEmpty {
+            if !reply.isEmpty, !keptPages.contains(where: { $0.metadata?[CastCorrespondence.sourceKey] == last.id }) {
                 let replyExcerpt = reply
                     .replacingOccurrences(of: "\n", with: " ")
                     .prefix(160)

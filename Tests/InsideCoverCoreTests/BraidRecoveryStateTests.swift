@@ -256,6 +256,80 @@ final class BraidRecoveryStateTests: XCTestCase {
         XCTAssertEqual(BraidPageDetails.sourcePageIDs(in: stampedBraid), [latePage.id, morningPage.id])
     }
 
+    func testMissedFirstNightBindsOnlyItsOwnLivePagesOnTheirDate() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "America/New_York")!
+        // The clocks changed on this Sunday. Midnight is five hours behind UTC.
+        let kept = date("2026-11-01T17:00:00Z")
+        let reopened = date("2026-11-04T17:00:00Z")
+        var old = BookDay.day(containing: kept, calendar: cal)
+        let original = page(id: "apple", type: .souvenir, createdAt: kept, usedInBookOfYou: false)
+        var sealed = page(id: "secret", type: .diary, createdAt: kept, usedInBookOfYou: false)
+        sealed.tags = [ReaderShelf.sealedTag]
+        old.pages = [original, sealed]
+        var today = BookDay.day(containing: reopened, calendar: cal)
+        today.pages = [page(id: "today", type: .diary, createdAt: reopened, usedInBookOfYou: false)]
+        let receipt = AuthoredContentReceipt(contentID: "apple", occurrenceID: "tree",
+            channel: .storyScene, state: .nodeCompleted, recordedAt: kept, storyText: "The apple growled.")
+        let future = AuthoredContentReceipt(contentID: "today", occurrenceID: "new",
+            channel: .storyScene, state: .reported, recordedAt: reopened, storyText: "The tree left.")
+        let ledger = AuthoredContentReceiptLedger.empty.recording(receipt).recording(future)
+        func candidate(_ archive: [BookDay]) -> MissedBraid? {
+            MissedBraid.next(days: archive, ledger: ledger, readerStory: .empty, now: reopened, calendar: cal)
+        }
+        let missed = try XCTUnwrap(candidate([old, today]))
+        XCTAssertEqual(missed.passages, [receipt])
+        XCTAssertEqual(missed.reading.capturedPages, [original])
+        XCTAssertEqual(candidate([old, today]), missed, "No commit is safe to retry")
+        var edited = old
+        edited.pages[0].userInput = "Something different."
+        XCTAssertNotEqual(candidate([edited, today]), missed)
+        edited.pages.removeFirst()
+        XCTAssertNil(candidate([edited, today]))
+        let braid = missed.finishing(bookOfYouPage(id: "saved"), at: reopened)
+        XCTAssertEqual(cal.startOfDay(for: braid.createdAt), old.date)
+        XCTAssertEqual(MissedBraid.completedAt(braid), reopened)
+        XCTAssertEqual(BraidPageDetails.sourcePageIDs(in: braid), ["apple"])
+        XCTAssertEqual(MonthlyIssueBraidMatter.receiptIDs(in: braid), [receipt.id])
+        let saved = BraidRecoveryState.dayByMarkingCapturedPagesUsed(old, braid: braid, usedPageIDs: ["apple"])
+        XCTAssertNil(candidate([saved, today]))
+        XCTAssertFalse(saved.pages[1].usedInBookOfYou)
+        XCTAssertEqual(NightlyBraidWindow.pendingPages(for: today, previousDays: [saved], now: reopened,
+                                                       calendar: cal).map(\.id), ["today"])
+    }
+
+    func testSixWeeksAwaySeparatesLivedDaysAndDatesProtectedHistory() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+        let then = date("2026-10-22T12:00:00Z")
+        let now = date("2026-12-09T22:00:00Z")
+        var old = BookDay.day(containing: then, calendar: cal)
+        old.pages = [page(id: "braid", type: .bookOfYou, createdAt: then, usedInBookOfYou: true),
+                     page(id: "castle", type: .souvenir, createdAt: then.addingTimeInterval(60), usedInBookOfYou: false)]
+        var today = BookDay.day(containing: now, calendar: cal)
+        today.pages = [page(id: "snow", type: .souvenir, createdAt: now, usedInBookOfYou: false)]
+        XCTAssertEqual(NightlyBraidWindow.pendingPages(for: today, previousDays: [old], now: now,
+                                                       calendar: cal).map(\.id), ["snow"])
+        old.pages.removeFirst()
+        XCTAssertNil(MissedBraid.next(days: [old], ledger: .empty, readerStory: .empty, now: now, calendar: cal))
+        func receipt(_ line: String, _ at: Date) -> AuthoredContentReceipt {
+            AuthoredContentReceipt(contentID: line, occurrenceID: line, channel: .storyScene,
+                state: .reported, recordedAt: at, storyText: line)
+        }
+        let first = receipt("Penny found the stairs.", then)
+        let second = receipt("Wicker went up.", then.addingTimeInterval(1))
+        let current = receipt("It snowed inside.", now)
+        let ledger = AuthoredContentReceiptLedger.empty.recording(first).recording(second).recording(current)
+        let pending = MonthlyIssueBraidMatter.pending(ledger: ledger, days: [], replacing: nil, now: now)
+        XCTAssertEqual(pending, [first, current])
+        XCTAssertEqual(MonthlyIssueBraidMatter.forTelling(pending, on: now), [current])
+        let saved = MonthlyIssueBraidMatter.binding(pending, into: bookOfYouPage(id: "december"), on: now)
+        XCTAssertTrue(saved.userInput.contains("2026"))
+        XCTAssertEqual(saved.userInput.components(separatedBy: "Penny found the stairs.").count, 2)
+        today.pages.append(saved)
+        XCTAssertEqual(MonthlyIssueBraidMatter.pending(ledger: ledger, days: [today], replacing: nil, now: now), [second])
+    }
+
     private func dayWithCapturedFragments() -> BookDay {
         let dayDate = date("2026-06-06T12:00:00Z")
         return BookDay(

@@ -1012,7 +1012,8 @@ enum WorkingProjector: LoomProjector {
             )
         }
 
-        for working in slice.workings {
+        // A visit ends on its own. It was never a test of the Reader.
+        for working in slice.workings where working.visit == nil {
             let recipe = errand(working)
 
             if GrimoireDay.index(for: working.createdAt, calendar: slice.calendar) == index {

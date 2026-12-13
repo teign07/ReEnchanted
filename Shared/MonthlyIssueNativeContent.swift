@@ -1752,16 +1752,31 @@ enum MonthlyIssueBraidMatter {
             }
         }
         let eligible = ledger.receipts.filter {
-            $0.recordedAt <= now && $0.storyText?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+            $0.recordedAt <= now
+                && $0.storyText?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
                 && [.nodeCompleted, .completed, .reported].contains($0.state)
                 && !carriedElsewhere.contains($0.id)
                 && (includingLateScenes || replacing == nil || originalIDs.contains($0.id))
         }
         let late = ordered(eligible.filter { !originalIDs.contains($0.id) })
         let earlier = ordered(eligible.filter { originalIDs.contains($0.id) })
+        if replacing == nil {
+            // After a long absence give the current issue first claim. Older
+            // words still travel, dated, in any remaining space.
+            let cutoff = NightlyBraidWindow.oldestLooseDate(now: now)
+            let recent = late.filter { $0.recordedAt >= cutoff }
+            let waiting = late.filter { $0.recordedAt < cutoff }
+            return ordered(Array((recent + waiting).prefix(passagesPerNight)))
+        }
         // Bound prompt and publication work, late scenes first; the page reads
         // in the order things happened.
         return ordered(Array((late + earlier).prefix(passagesPerNight)))
+    }
+
+    /// Only contemporary passages may influence the model's picture of tonight.
+    static func forTelling(_ receipts: [AuthoredContentReceipt], on date: Date) -> [AuthoredContentReceipt] {
+        let cutoff = NightlyBraidWindow.oldestLooseDate(now: date)
+        return receipts.filter { $0.recordedAt >= cutoff && $0.recordedAt <= date }
     }
 
     /// Whether a scene the reader kept is waiting to be woven into a braid that
@@ -1778,7 +1793,8 @@ enum MonthlyIssueBraidMatter {
         receipts.compactMap(\.storyText).joined(separator: "\n\n")
     }
 
-    static func binding(_ receipts: [AuthoredContentReceipt], into page: BookPage) -> BookPage {
+    static func binding(_ receipts: [AuthoredContentReceipt], into page: BookPage,
+                        on night: Date? = nil) -> BookPage {
         let covered = receiptIDs(in: page)
         let selected = ordered(receipts).filter { !covered.contains($0.id) }
         guard !selected.isEmpty else { return page }
@@ -1810,8 +1826,16 @@ enum MonthlyIssueBraidMatter {
             insertion = openingBreak.lowerBound
         }
         let before = String(text[..<insertion]).trimmingCharacters(in: .whitespacesAndNewlines)
-        let after = String(text[insertion...]).trimmingCharacters(in: .whitespacesAndNewlines)
-        result.userInput = [before, passage(selected), after].filter { !$0.isEmpty }.joined(separator: "\n\n")
+        let after = String(text[insertion..<(closing ?? text.endIndex)]).trimmingCharacters(in: .whitespacesAndNewlines)
+        let colophon = closing.map { String(text[$0...]).trimmingCharacters(in: .whitespacesAndNewlines) } ?? ""
+        let cutoff = NightlyBraidWindow.oldestLooseDate(now: night ?? page.createdAt)
+        let older = selected.filter { $0.recordedAt < cutoff }
+        let current = selected.filter { $0.recordedAt >= cutoff }
+        let dated = older.map { receipt in
+            let date = receipt.recordedAt.formatted(.dateTime.day().month(.wide).year())
+            return "From \(date)\n\n" + (receipt.storyText ?? "")
+        }.joined(separator: "\n\n")
+        result.userInput = [before, passage(current), after, dated, colophon].filter { !$0.isEmpty }.joined(separator: "\n\n")
         result.tags += selected.map { receiptTagPrefix + Data($0.id.utf8).base64EncodedString() }
         result.tags += MonthlyIssuePublicationMatter.tags(for: selected)
         return result

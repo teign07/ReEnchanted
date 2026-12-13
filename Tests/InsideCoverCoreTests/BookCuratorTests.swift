@@ -48,44 +48,17 @@ final class BookCuratorTests: StandingOrderGatedTestCase {
 
         XCTAssertEqual(pages.count, 3)
         XCTAssertEqual(Set(pages.map(\.id)).count, 3)
-        // The braid belongs here even on a day that kept nothing. It used to be
-        // gated on having pending pages, which meant the closed-day page the
-        // writer already knows how to make - quiet-day beats, a line for the day
-        // the Book stayed shut, its own colophon - could never be reached.
-        XCTAssertTrue(pages.contains { $0.type == .bookOfYou })
+        XCTAssertFalse(pages.contains { $0.type == .bookOfYou }, "no braid offer without eligible Reader or protected story material")
     }
 
-    /// A day the reader never opened the Book is still a day the Book had.
-    ///
-    /// The braid was gated on pending pages - anything kept since the last
-    /// braid - so a night that kept nothing offered no braid at all, and the
-    /// closed-day page the writer already knows how to make could never be
-    /// reached: quiet-day beats, a line for the day the Book stayed shut, and a
-    /// colophon to close it, all sitting underneath a gate that never opened.
-    func testTheBraidSurfacesOnANightThatKeptNothing() {
+    func testTheBraidDoesNotSurfaceOnANightWithNoEligibleMaterial() {
         let pages = BookCurator.surfacedPages(
             for: emptyDay(),
             inputs: richInputs(),
             now: localDate(hour: 21, minute: 45),
             limit: 3
         )
-        XCTAssertTrue(pages.contains { $0.type == .bookOfYou }, pages.map(\.id).description)
-    }
-
-    /// And it does not promise loose bits that are not there. The Book claiming
-    /// something untrue is its own bug class, and this is the page where the
-    /// reader can check.
-    func testAClosedNightsBraidDoesNotClaimLooseBitsAreWaiting() throws {
-        let pages = BookCurator.surfacedPages(
-            for: emptyDay(),
-            inputs: richInputs(),
-            now: localDate(hour: 21, minute: 45),
-            limit: 3
-        )
-        let braid = try XCTUnwrap(pages.first { $0.type == .bookOfYou })
-        let copy = "\(braid.reason) \(braid.prompt) \(braid.detail) \(braid.payload.body)".lowercased()
-        XCTAssertFalse(copy.contains("have been waiting"), copy)
-        XCTAssertFalse(copy.contains("gather the loose bits"), copy)
+        XCTAssertFalse(pages.contains { $0.type == .bookOfYou }, pages.map(\.id).description)
     }
 
     func testGeneratedCharacterCensusAcrossEveryStance() {
@@ -2818,16 +2791,18 @@ final class BookCuratorTests: StandingOrderGatedTestCase {
 
         var inputs = richInputs()
         inputs.days = [day]
+        // The same day the souvenir was kept: a braid only reads Pages that
+        // already exist at the hour it's asked.
         let afternoon = BookCurator.surfacedPages(
             for: day,
             inputs: inputs,
-            now: localDate(hour: 15),
+            now: localDate(year: 2026, month: 6, day: 1, hour: 15),
             limit: 8
         )
         let night = BookCurator.surfacedPages(
             for: day,
             inputs: inputs,
-            now: localDate(hour: 21),
+            now: localDate(year: 2026, month: 6, day: 1, hour: 21),
             limit: 12
         )
 
@@ -2839,7 +2814,7 @@ final class BookCuratorTests: StandingOrderGatedTestCase {
         let pages = BookCurator.surfacedPages(
             for: dayWithMusicSouvenir(),
             inputs: richInputs(),
-            now: localDate(hour: 21, minute: 31),
+            now: localDate(year: 2026, month: 6, day: 1, hour: 21, minute: 31),
             limit: 3
         )
 

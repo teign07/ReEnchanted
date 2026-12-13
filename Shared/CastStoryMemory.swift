@@ -614,6 +614,7 @@ enum LetsChatCastMemory {
         var entityID: String
         var name: String
         var memories: [CastStoryMemory]
+        var keptAnswer: String? = nil
 
         var shortName: String { CastStoryNames.short(name) }
     }
@@ -631,6 +632,7 @@ enum LetsChatCastMemory {
         for message: String,
         ledger: CastStoryMemoryLedger,
         cast: [(id: String, name: String)],
+        keptPages: [BookPage] = [],
         now: Date = Date()
     ) -> [Recall] {
         cast
@@ -640,10 +642,17 @@ enum LetsChatCastMemory {
             }
             .prefix(2)
             .map { member in
-                Recall(
+                let answer = keptPages.lazy.filter {
+                    $0.metadata?[CastCorrespondence.sourceKey] != nil && $0.createdAt <= now
+                        && CastCorrespondence.senderID(of: $0) == member.id
+                }.sorted { $0.createdAt > $1.createdAt }.lazy.compactMap {
+                    CastCorrespondence.keptAnswer($0, pages: keptPages)
+                }.first
+                return Recall(
                     entityID: member.id,
                     name: member.name,
-                    memories: Array(ledger.memories(of: member.id).filter { $0.happenedAt <= now }.prefix(memoriesPerPerson))
+                    memories: Array(ledger.memories(of: member.id).filter { $0.happenedAt <= now }.prefix(memoriesPerPerson)),
+                    keptAnswer: answer
                 )
             }
     }
@@ -655,11 +664,14 @@ enum LetsChatCastMemory {
 
     /// The prompt section. Empty when nobody named carries anything.
     static func promptSection(_ recalls: [Recall]) -> String {
-        recalls.filter { !$0.memories.isEmpty }.map { recall in
-            let lines = recall.memories.map { memory -> String in
+        recalls.filter { !$0.memories.isEmpty || $0.keptAnswer != nil }.map { recall in
+            var lines = recall.memories.map { memory -> String in
                 var line = "- (\(witnessNote(memory, reader: "the reader"))) \(memory.memory)"
                 if let aside = memory.aside { line += " In \(recall.shortName)'s words: \u{201C}\(aside)\u{201D}" }
                 return line
+            }
+            if let answer = recall.keptAnswer {
+                lines.append("- In a note the reader kept, \(recall.shortName) wrote back about events inside the Academy: “\(answer)”")
             }
             return """
             WHAT \(recall.name.uppercased()) REMEMBERS FROM THE STORY (theirs, in their own frame, newest first):
@@ -674,7 +686,9 @@ enum LetsChatCastMemory {
     static func answer(to message: String, recalls: [Recall]) -> String? {
         guard asksWhatTheyRemember(message), let recall = recalls.first else { return nil }
         let name = recall.shortName
+        let note = recall.keptAnswer.map { "I’ve still got \(name)’s answer.\n\n“\($0)”" }
         guard !recall.memories.isEmpty else {
+            if let note { return note }
             return "\(name) hasn't told me anything from the story yet. Give it a few days. People in the Labyrinth talk eventually, mostly at lunch."
         }
         let shown = recall.memories.prefix(3)
@@ -692,6 +706,7 @@ enum LetsChatCastMemory {
             }
             paragraphs.append(paragraph)
         }
+        if let note { paragraphs.append(note) }
         if recall.memories.count > shown.count {
             paragraphs.append("There's more. That's the bit that shows.")
         }

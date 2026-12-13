@@ -5998,12 +5998,13 @@ struct StudentNoteWriter {
 
     private func compose(surface: SurfacePage, strict: Bool) async -> String? {
         let prompt = prompt(for: surface)
+        let isAnswer = surface.payload.metadata[CastCorrespondence.sourceKey] != nil
         let instructions = """
         You are writing a quick in-world student note for ReEnchanted.
         Write as the named sender, not as an assistant. This is a folded scrap passed in class or a corridor, not a formal letter.
         Treat the supplied CHARACTER CANON packet as binding. Perform the sender's whole character (their beliefs, wants, blind spots, habits, interests, relationships, memories, rhythm, and diction) not just a recognizable voice.
         When the draft packet supplies a REQUIRED KEPT-PAGE SUBJECT, the note must clearly be about that exact subject. It is the reason for writing, not decorative context. Let who the sender is determine what the kept page means to them.
-        Keep it intimate, brief, and specific: 2-6 short lines, one concrete kept-page detail when supplied, and a small reason to reply.
+        Keep it intimate, brief, and specific. Use 2-6 lines and one concrete kept-page detail when supplied. \(isAnswer ? "This is the payoff. Tell what you tried and what came of it. Ask nothing." : "Give them a small reason to reply.")
         The sender may tease, ask, warn, confess around the edge, pass gossip, invite, or check in.
         Reader-authored words may be echoed or quoted briefly. Events from a kept Story Page, Fae bargain, parley, or other fiction are in-world events; do not recast them as real-world actions by the player.
         Do not invent completed real-world actions by the player. Do not diagnose, prescribe, or moralize.
@@ -6086,13 +6087,16 @@ struct StudentNoteWriter {
     }
 
     private func prompt(for surface: SurfacePage) -> String {
-        """
+        let closing = surface.payload.metadata[CastCorrespondence.sourceKey] == nil
+            ? "If the player previously replied, refer to that reply once, obliquely, as remembered paper."
+            : "Let the effect of their reply show in what you did. End with the consequence."
+        return """
         Draft packet:
         \(surface.generationPromptPacket)
 
         \(surface.payload.metadata[CharacterCanonPacket.metadataKey] ?? "")
 
-        Write the finished note now. It should feel like it was folded small enough to pass under a desk. It may begin without a greeting. It should sound like \(surface.payload.metadata["senderName"] ?? "the sender"), with a trace of the delivery context: \(surface.payload.metadata["deliveryContext"] ?? "between classes"). If the player previously replied, refer to that reply once, obliquely, as remembered paper.
+        Write the finished note now. It should feel like it was folded small enough to pass under a desk. It may begin without a greeting. It should sound like \(surface.payload.metadata["senderName"] ?? "the sender"), with a trace of the delivery context: \(surface.payload.metadata["deliveryContext"] ?? "between classes"). \(closing)
         """
     }
 
@@ -6106,6 +6110,9 @@ struct StudentNoteWriter {
         guard surface.payload.metadata["noteSubjectRequired"] == "true",
               let subject = surface.payload.metadata["meaningfulSourcePassage"]?.nonEmpty else {
             return true
+        }
+        if surface.payload.metadata[CastCorrespondence.sourceKey] != nil {
+            return CastCorrespondence.accepts(prose, reply: subject)
         }
         let subjectWords = SemanticKeepEcho.contentWords(in: subject)
         guard !subjectWords.isEmpty else { return true }

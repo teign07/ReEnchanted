@@ -17,6 +17,32 @@ final class SemanticEchoTests: XCTestCase {
     private let oldFeeling = "The kettle sang twice and nobody came."
     private let newFeeling = "Something small waited all evening for my attention."
 
+    func testPrivatePagesCannotSupplyEitherEndOfAnEcho() {
+        let now = Self.date(year: 2026, month: 6, day: 12, hour: 12)
+        let old = prosePage(id: "old", createdAt: now.addingTimeInterval(-40 * 86_400), input: oldFeeling)
+        let new = prosePage(id: "new", createdAt: now, input: newFeeling)
+        let scorer = FixedSimilarityScorer(scores: [oldFeeling: 0.9])
+        func matchingWord(_ source: BookPage) -> KeepEcho.Echo? {
+            KeepEcho.find(for: "The kettle clicked off.", pageID: new.id, in: [dayHolding([source])], now: now)
+        }
+        XCTAssertNotNil(matchingWord(old))
+        XCTAssertNotNil(SemanticNoticePairing.find(days: [dayHolding([old]), dayHolding([new])],
+                                                    scorer: scorer, now: now))
+        for restriction in [ReaderShelf.sealedTag, "weaving-forbidden", "sensitive"] {
+            func restricted(_ page: BookPage) -> BookPage {
+                var result = page
+                if restriction == "sensitive" { result.privacy = .localSensitive }
+                else { result.tags.append(restriction) }
+                return result
+            }
+            XCTAssertNil(matchingWord(restricted(old)))
+            XCTAssertNil(SemanticKeepEcho.find(for: newFeeling, pageType: .souvenir, pageID: new.id,
+                                               in: [dayHolding([restricted(old)])], scorer: scorer, now: now))
+            XCTAssertNil(SemanticNoticePairing.find(days: [dayHolding([old]), dayHolding([restricted(new)])],
+                                                     scorer: scorer, now: now))
+        }
+    }
+
     func testSemanticEchoFiresOnWordDisjointFeeling() throws {
         let now = Self.date(year: 2026, month: 6, day: 12, hour: 12)
         let old = prosePage(id: "old", createdAt: now.addingTimeInterval(-40 * 86_400), input: oldFeeling)

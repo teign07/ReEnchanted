@@ -863,6 +863,12 @@ enum BraidScenePlanBuilder {
             selected = keeping.filter { allowed.contains($0.pageID) }
         }
 
+        // A kept scene can be selected without any of tonight's own words. If
+        // the Reader also left a usable lived detail, keep one beside that
+        // fiction. The page remains the Reader's and the scene remains the
+        // Book's; neither strand gets to impersonate the other.
+        selected = preservingReaderPlace(in: selected, from: evidence, score: score)
+
         // Monthly story passages the reader completed own the world strand
         // first; the world beat takes what they leave. The day's kept fiction
         // has its own room: as many Pages as the score seated for this scale.
@@ -1013,6 +1019,50 @@ enum BraidScenePlanBuilder {
             hardNight: plan.isHardNight
         ) ?? BookBusiness.pick(on: day.date, hardNight: plan.isHardNight)
         return plan
+    }
+
+    /// A fiction receipt must not crowd out the Reader's actual day. Add one
+    /// concrete, eligible lived atom when the score selected none. Prefer the
+    /// score's own lived ordering and excerpt; otherwise prefer a fuller atom
+    /// deterministically. Hard, uncleared material and kept quotations are not
+    /// promoted into lived claims.
+    static func preservingReaderPlace(
+        in selected: [SceneEvidence],
+        from evidence: [SceneEvidence],
+        score: BraidPromptBuilder.NightlyStoryScore?
+    ) -> [SceneEvidence] {
+        // A choice inside a story is real participation, but can't stand
+        // in for a sentence the Reader brought home from outside it.
+        func personal(_ atom: SceneEvidence) -> Bool {
+            atom.isAboutTheReadersLife && atom.kind != .fictionChoice
+        }
+        guard !selected.contains(where: personal) else { return selected }
+        let candidates = evidence.filter { personal($0) && !$0.isUnclearedShadow }
+        guard !candidates.isEmpty else { return selected }
+
+        let rankedPages = score?.livedBeats.map(\.pageID) ?? []
+        func pageRank(_ pageID: String) -> Int {
+            rankedPages.firstIndex(of: pageID) ?? Int.max
+        }
+        func excerptMatch(_ atom: SceneEvidence) -> Bool {
+            guard let excerpt = score?.livedBeats.first(where: { $0.pageID == atom.pageID })?.excerpt,
+                  !excerpt.isEmpty else { return false }
+            let detail = WonderBraid.normalized(atom.text)
+            let scored = WonderBraid.normalized(excerpt)
+            return detail.contains(scored) || scored.contains(detail)
+        }
+        let chosen = candidates.sorted { left, right in
+            let leftRank = pageRank(left.pageID), rightRank = pageRank(right.pageID)
+            if leftRank != rightRank { return leftRank < rightRank }
+            let leftMatch = excerptMatch(left), rightMatch = excerptMatch(right)
+            if leftMatch != rightMatch { return leftMatch }
+            let leftWords = WonderBraid.contentWords(left.text).count
+            let rightWords = WonderBraid.contentWords(right.text).count
+            if leftWords != rightWords { return leftWords > rightWords }
+            if left.occurredAt != right.occurredAt { return left.occurredAt < right.occurredAt }
+            return left.id < right.id
+        }.first!
+        return selected + [chosen]
     }
 
 

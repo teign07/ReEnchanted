@@ -88,6 +88,47 @@ final class BraidScenePlanTests: XCTestCase {
         XCTAssertFalse(plan.livedEvidence.contains(atom))
     }
 
+    func testSelectedFictionKeepsOneConcreteDetailFromTheReadersDayBesideIt() {
+        let fiction = SceneEvidence(
+            id: "fox#0", pageID: "fox", kind: .keptFiction,
+            text: "The fox at the toll gate asked for a name instead of a coin.",
+            occurredAt: Date(timeIntervalSince1970: 1), isUnclearedShadow: false)
+        let briefDetail = SceneEvidence(
+            id: "diary#0", pageID: "diary", kind: .writtenLine,
+            text: "I walked past the bakery.",
+            occurredAt: Date(timeIntervalSince1970: 2), isUnclearedShadow: false)
+        let concreteDetail = SceneEvidence(
+            id: "diary#1", pageID: "diary", kind: .writtenLine,
+            text: "I walked past the bakery that shut last winter and saw the blue paper still taped inside the window.",
+            occurredAt: Date(timeIntervalSince1970: 2), isUnclearedShadow: false)
+
+        let selected = BraidScenePlanBuilder.preservingReaderPlace(
+            in: [fiction], from: [fiction, briefDetail, concreteDetail], score: nil)
+
+        XCTAssertEqual(selected.map(\.id), [fiction.id, concreteDetail.id])
+        XCTAssertTrue(selected.first?.kind == .keptFiction, "the fiction stays beside the lived detail")
+    }
+
+    func testReaderPlacePromotionDoesNotTurnKeptWordsOrUnclearedMaterialIntoLivedClaims() {
+        let fiction = SceneEvidence(
+            id: "fox#0", pageID: "fox", kind: .keptFiction,
+            text: "The fox asked for a name.",
+            occurredAt: Date(timeIntervalSince1970: 1), isUnclearedShadow: false)
+        let quotation = SceneEvidence(
+            id: "quote#0", pageID: "quote", kind: .keptThing,
+            text: "The world is too much with us.",
+            occurredAt: Date(timeIntervalSince1970: 2), isUnclearedShadow: false)
+        let shadow = SceneEvidence(
+            id: "hard#0", pageID: "hard", kind: .writtenLine,
+            text: "I could not say goodbye.",
+            occurredAt: Date(timeIntervalSince1970: 3), isUnclearedShadow: true)
+
+        let selected = BraidScenePlanBuilder.preservingReaderPlace(
+            in: [fiction], from: [fiction, quotation, shadow], score: nil)
+
+        XCTAssertEqual(selected, [fiction])
+    }
+
     /// A kept monthly-event door is shared-world continuity even though its
     /// Page type is a notice. Future interactive-fiction Pages can use the same
     /// explicit tags without being mistaken for reader biography.

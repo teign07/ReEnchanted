@@ -11,6 +11,16 @@ final class StoryVoiceAndRailTests: XCTestCase {
 
     // MARK: - The voice
 
+    func testBookCadenceLeavesRoomForLongThoughtsAndDistinctCastVoices() {
+        XCTAssertTrue(BookVoice.cadence.contains("childlike honesty"))
+        XCTAssertTrue(BookVoice.cadence.contains("Vary sentence length"))
+        for brief in [BookVoice.animism, BookVoice.animismLine, BookVoice.storyNarration] {
+            XCTAssertTrue(brief.contains(BookVoice.cadence))
+            XCTAssertTrue(brief.contains("Named characters keep their own voices"))
+            XCTAssertFalse(brief.localizedCaseInsensitiveContains("short sentences, contractions"))
+        }
+    }
+
     /// `animismLine` is written for the Book talking *to* the reader - "you are
     /// I/me/my", "address the reader as you" - and Story Pages handed it
     /// verbatim to a writer producing third-person fiction, while the rail
