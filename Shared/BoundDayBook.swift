@@ -1580,3 +1580,324 @@ extension MonthlyEdition {
         return copy
     }
 }
+
+// MARK: - The world around a week
+
+/// What the world printed and did around a reader's week, read from the vault
+/// when the issue is bound and frozen with it, so a copy printed a month later
+/// carries the same pages as the one read on the phone.
+struct WeeklyWorldMatter: Codable, Equatable {
+    /// The Bleed's front page for each day of the week and the Cast letters
+    /// that ran about it, oldest first.
+    var papers: [BoundDayPaper] = []
+    /// Where the month's story got to, for a week the reader read none of it.
+    var storySoFar: WeeklyStorySoFar? = nil
+    /// The Bleed's number columns as the week closed them, each moved against
+    /// the last paper before the week began.
+    var standings: WeeklyStandings? = nil
+
+    var isEmpty: Bool { papers.isEmpty && storySoFar == nil && standings == nil }
+
+    func paper(for dayID: String) -> BoundDayPaper? { papers.first { $0.id == dayID } }
+}
+
+/// One day as the Academy's paper reported it: the headline Penny ran and the
+/// letters the Cast wrote in about it. Nothing here is written at binding time.
+struct BoundDayPaper: Codable, Equatable, Identifiable {
+    struct Letter: Codable, Equatable {
+        var text: String
+        var signature: String
+    }
+
+    /// The reported day, "2026-10-08".
+    var id: String
+    var kind: BleedEditionKind
+    var kicker: String
+    var headline: String?
+    var letters: [Letter] = []
+}
+
+/// One rung of the running story's catch-up ladder, as the week stood at its end.
+struct WeeklyStorySoFar: Codable, Equatable {
+    var eventTitle: String
+    var title: String
+    var body: String
+    var openQuestion: String?
+}
+
+enum WeeklyWorldDesk {
+    /// The papers that reported the days from `start` up to (not including) `end`.
+    /// A front page comes from the ledger; letters from the papers' print history,
+    /// which a morning paper files under the day before it.
+    static func papers(
+        frontPages: [BleedFrontPageRecord],
+        history: [BleedPrintRecord],
+        start: Date,
+        end: Date,
+        calendar: Calendar = .current
+    ) -> [BoundDayPaper] {
+        let first = calendar.startOfDay(for: start)
+        func inWeek(_ dayID: String) -> Bool {
+            let date = BookDay.startDate(for: dayID, fallback: .distantPast, calendar: calendar)
+            return date >= first && date < end
+        }
+        // One front page a day: the morning's, which ran once the day was done.
+        var fronts: [String: BleedFrontPageRecord] = [:]
+        for record in frontPages where inWeek(record.reportedDayID) && record.headline != BleedDayDesk.unfiledHeadline {
+            if let held = fronts[record.reportedDayID], held.kind == .morning, record.kind != .morning { continue }
+            fronts[record.reportedDayID] = record
+        }
+        var letters: [String: [BoundDayPaper.Letter]] = [:]
+        var kinds: [String: BleedEditionKind] = [:]
+        for record in history.sorted(by: { $0.printedAt < $1.printedAt }) {
+            guard let (dayID, kind) = reportedDay(slotID: record.slotID, calendar: calendar), inWeek(dayID) else { continue }
+            let found = record.items.filter { $0.storyID.hasPrefix("cast-letter:") }.flatMap { Self.letters(in: $0.body) }
+            guard !found.isEmpty else { continue }
+            let held = letters[dayID] ?? []
+            letters[dayID] = held + found.filter { letter in !held.contains { $0.text == letter.text } }
+            kinds[dayID] = kinds[dayID] ?? kind
+        }
+        let days = Set(fronts.keys).union(letters.keys).sorted()
+        // A headline the paper ran twice in the week is printed once: the later day keeps its letters.
+        var printedHeadlines = Set<String>()
+        return days.compactMap { dayID in
+            var front = fronts[dayID]
+            if let headline = front?.headline, !printedHeadlines.insert(headline.lowercased()).inserted { front = nil }
+            let dayLetters = Array((letters[dayID] ?? []).prefix(2))
+            guard front != nil || !dayLetters.isEmpty else { return nil }
+            return BoundDayPaper(
+                id: dayID,
+                kind: front?.kind ?? kinds[dayID] ?? fronts[dayID]?.kind ?? .morning,
+                kicker: front?.kicker ?? "",
+                headline: front?.headline,
+                letters: dayLetters
+            )
+        }
+    }
+
+    /// "bleed-2026-10-09-morning" reported Thursday the 8th; an evening paper its own day.
+    static func reportedDay(slotID: String, calendar: Calendar = .current) -> (String, BleedEditionKind)? {
+        guard slotID.hasPrefix("bleed-"), let dash = slotID.lastIndex(of: "-") else { return nil }
+        guard let kind = BleedEditionKind(rawValue: String(slotID[slotID.index(after: dash)...])) else { return nil }
+        let dayID = String(slotID[slotID.index(slotID.startIndex, offsetBy: 6)..<dash])
+        guard kind == .morning else { return (dayID, kind) }
+        let printed = BookDay.startDate(for: dayID, fallback: .distantPast, calendar: calendar)
+        guard printed != .distantPast, let before = calendar.date(byAdding: .day, value: -1, to: printed) else { return nil }
+        return (BookDay.id(for: before, calendar: calendar), kind)
+    }
+
+    /// The letters in a "The Academy Writes In" column: "Dear Editor,\n…\n— Signature".
+    static func letters(in body: String) -> [BoundDayPaper.Letter] {
+        body.components(separatedBy: "Dear Editor,").compactMap { chunk in
+            var lines = chunk.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+            guard let last = lines.last, last.hasPrefix("—") else { return nil }
+            lines.removeLast()
+            let signature = last.dropFirst().trimmingCharacters(in: .whitespaces)
+            let text = lines.joined(separator: " ")
+            guard !text.isEmpty, !signature.isEmpty else { return nil }
+            return BoundDayPaper.Letter(text: text, signature: signature)
+        }
+    }
+
+    /// The story so far, as the week stood at its close, only for a week that read
+    /// none of the story itself and only while the run is live: a finished run's
+    /// last rung belongs to its own month.
+    static func storySoFar(_ standing: StorySoFarPageSourceAdapter.Standing?, weekReadScenes: Bool) -> WeeklyStorySoFar? {
+        guard !weekReadScenes, let standing, standing.stage == .live else { return nil }
+        let body = standing.rung.body.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty else { return nil }
+        return WeeklyStorySoFar(eventTitle: standing.eventTitle, title: standing.rung.title, body: body,
+                                openQuestion: standing.rung.openQuestion?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty)
+    }
+
+    /// Everything a week's issue takes from the world, in one place for the
+    /// bindery and the proofs alike. `weekReadScenes` is whether the reader read
+    /// any of the month's story that week.
+    static func matter(
+        frontPages: [BleedFrontPageRecord],
+        history: [BleedPrintRecord],
+        standing: StorySoFarPageSourceAdapter.Standing?,
+        weekReadScenes: Bool,
+        start: Date,
+        end: Date,
+        calendar: Calendar = .current
+    ) -> WeeklyWorldMatter? {
+        let world = WeeklyWorldMatter(
+            papers: papers(frontPages: frontPages, history: history, start: start, end: end, calendar: calendar),
+            storySoFar: storySoFar(standing, weekReadScenes: weekReadScenes),
+            standings: standings(history: history, start: start, end: end)
+        )
+        return world.isEmpty ? nil : world
+    }
+}
+
+/// The week in the Bleed's numbers: one box for each data column the papers ran
+/// that week. Tables are kept in the paper's own "a · b · c" rows.
+struct WeeklyStandings: Codable, Equatable {
+    struct Box: Codable, Equatable, Identifiable {
+        var id: String
+        var title: String
+        var byline: String
+        var header: String? = nil
+        var rows: [String] = []
+        var notes: [String] = []
+    }
+
+    var boxes: [Box]
+}
+
+extension WeeklyWorldDesk {
+    /// The week's standings, from the papers printed in [start, end). Each table is
+    /// the week's last printing of it; its movement is against the last paper
+    /// before the week (or, with none on file, the week's first). A column that
+    /// didn't run all week has no box. Nothing is counted here that a paper didn't print.
+    static func standings(history: [BleedPrintRecord], start: Date, end: Date) -> WeeklyStandings? {
+        let week = history.filter { $0.printedAt >= start && $0.printedAt < end }.sorted { $0.printedAt > $1.printedAt }
+        guard !week.isEmpty else { return nil }
+        let before = history.filter { $0.printedAt < start }.sorted { $0.printedAt > $1.printedAt }
+        let boxes = [castBelief(week: week, before: before), pactWar(week: week, before: before), storyOdds(week: week),
+                     wordMarket(week: week), pageExchange(week: week, before: before), curseReport(week: week)]
+            .compactMap { $0 }
+        return boxes.isEmpty ? nil : WeeklyStandings(boxes: boxes)
+    }
+
+    /// Every printing of a column in the week, newest first.
+    static func printings(_ id: String, in week: [BleedPrintRecord]) -> [BleedPrintRecord.Item] {
+        week.flatMap { $0.items.filter { $0.storyID == id && !$0.body.isEmpty } }
+    }
+
+    /// The week's closing numbers under a prefix, and the numbers they moved from.
+    static func movement(_ prefix: String, week: [BleedPrintRecord], before: [BleedPrintRecord])
+        -> (now: [String: String], then: [String: String]?)? {
+        guard let close = BleedNewsroom.lastSnapshot(prefix, in: week) else { return nil }
+        let opening = BleedNewsroom.lastSnapshot(prefix, in: before)
+            ?? BleedNewsroom.lastSnapshot(prefix, in: week.reversed()).flatMap { $0.printedAt < close.printedAt ? $0 : nil }
+        return (close.values, opening?.values)
+    }
+
+    /// "▲6", "▼2", or nothing; kept to its number by a non-breaking space.
+    static func arrow(_ move: Int) -> String {
+        move > 0 ? "\u{00A0}▲\(move)" : move < 0 ? "\u{00A0}▼\(-move)" : ""
+    }
+
+    /// A ranked table from a standings snapshot: the week's rows, the riser and the faller.
+    static func rankedTable(_ prefix: String, limit: Int, minimum: Int, name: (String) -> String?,
+                            week: [BleedPrintRecord], before: [BleedPrintRecord])
+        -> (rows: [String], notes: [String])? {
+        guard let numbers = movement(prefix, week: week, before: before) else { return nil }
+        let ranked = numbers.now.compactMap { key, value -> (id: String, name: String, value: Int)? in
+            let id = String(key.dropFirst(prefix.count))
+            guard !id.hasPrefix("tip:"), let value = Int(value), let label = name(id) else { return nil }
+            return (id, label, value)
+        }.sorted { $0.value != $1.value ? $0.value > $1.value : $0.name < $1.name }
+        guard ranked.count >= minimum else { return nil }
+        func moved(_ id: String, _ value: Int) -> Int? {
+            numbers.then?["\(prefix)\(id)"].flatMap(Int.init).map { value - $0 }
+        }
+        let rows = ranked.prefix(limit).enumerated().map { rank, row in
+            "\(rank + 1). \(row.name) · \(row.value)\(arrow(moved(row.id, row.value) ?? 0))"
+        }
+        var notes: [String] = []
+        let moves = ranked.compactMap { row in moved(row.id, row.value).map { (row.name, $0) } }
+        if let riser = moves.filter({ $0.1 > 0 }).max(by: { $0.1 < $1.1 }) { notes.append("The week's riser: \(riser.0), up \(riser.1).") }
+        if let faller = moves.filter({ $0.1 < 0 }).min(by: { $0.1 < $1.1 }) { notes.append("The week's faller: \(faller.0), down \(-faller.1).") }
+        if numbers.then != nil, moves.allSatisfy({ $0.1 == 0 }) { notes.append("Nobody moved all week.") }
+        return (rows, notes)
+    }
+
+    /// Penny's tips settled over the week, as the papers printed them.
+    static func tipRecord(_ id: String, week: [BleedPrintRecord]) -> String? {
+        let lines = printings(id, in: week).flatMap { $0.body.components(separatedBy: "\n") }
+        let paid = lines.filter { $0.hasPrefix("The last paper tipped") && $0.hasSuffix("Paid.") }.count
+        let torn = lines.filter { $0.hasPrefix("The last paper tipped") && $0.hasSuffix("Torn up.") }.count
+        guard paid + torn > 0 else { return nil }
+        return "Penny's tips this week: \(paid) paid, \(torn) torn up."
+    }
+
+    static func castBelief(week: [BleedPrintRecord], before: [BleedPrintRecord]) -> WeeklyStandings.Box? {
+        guard let table = rankedTable("belief:", limit: 7, minimum: 5, name: { BleedDayDesk.castName($0) },
+                                      week: week, before: before) else { return nil }
+        return WeeklyStandings.Box(id: BleedAlmanacDesk.beliefID, title: "Cast Belief Standings",
+                                   byline: "the week's close, kept by Penny Blackletter", header: "RANK · BELIEF",
+                                   rows: table.rows, notes: table.notes + [tipRecord(BleedAlmanacDesk.beliefID, week: week)].compactMap { $0 })
+    }
+
+    static func pageExchange(week: [BleedPrintRecord], before: [BleedPrintRecord]) -> WeeklyStandings.Box? {
+        guard let table = rankedTable("pages:", limit: 5, minimum: 4, name: { BookPageType(rawValue: $0)?.title },
+                                      week: week, before: before) else { return nil }
+        let last = printings(BleedAlmanacDesk.pagesID, in: week).first?.body.components(separatedBy: "\n") ?? []
+        let said = last.filter { $0.hasPrefix("Warming this week:") || $0.hasPrefix("Most kept of all:") }
+        return WeeklyStandings.Box(id: BleedAlmanacDesk.pagesID, title: "The Page Exchange",
+                                   byline: "the Curator's own ledger, at the week's close", header: "RANK · CURATOR'S SCORE",
+                                   rows: table.rows, notes: table.notes + said)
+    }
+
+    static func pactWar(week: [BleedPrintRecord], before: [BleedPrintRecord]) -> WeeklyStandings.Box? {
+        guard let last = printings(BleedDataDesk.warID, in: week).first else { return nil }
+        let lines = last.body.components(separatedBy: "\n")
+        let rows = Array(lines.drop { !$0.hasPrefix("TERRITORY") }.dropFirst().prefix { !$0.isEmpty })
+        guard !rows.isEmpty else { return nil }
+        var notes: [String] = []
+        if let numbers = movement("pact:", week: week, before: before), let then = numbers.then {
+            let flips = PactTerritoryRegistry.all.compactMap { territory -> String? in
+                guard let now = numbers.now["pact:\(territory.id)"], !now.isEmpty,
+                      let was = then["pact:\(territory.id)"], was != now else { return nil }
+                return "\(BleedDataDesk.talismanName(now)) took \(WeeklyTaleBuilder.lowercasedArticle(territory.name))"
+                    + (was.isEmpty ? "." : " from \(BleedDataDesk.theTalisman(was)).")
+            }
+            notes += flips.isEmpty ? ["No ground changed hands all week."] : flips.prefix(3).map { "Changed hands this week: \($0)" }
+        }
+        notes += lines.filter { $0.hasPrefix("Closest fight:") }
+        return WeeklyStandings.Box(id: BleedDataDesk.warID, title: "The Pact War Report",
+                                   byline: "the front as the week closed", header: "TERRITORY · HELD BY · CONTROL",
+                                   rows: rows, notes: notes)
+    }
+
+    /// Every bet the week's papers settled: who, at what price, and whether it came in.
+    static func storyOdds(week: [BleedPrintRecord]) -> WeeklyStandings.Box? {
+        let pattern = try? NSRegularExpression(pattern: #"^Settled: the last paper gave (.+) (Evens|\d+–\d+) on the next step\. It (came in|didn't come in)\.$"#)
+        var seen = Set<String>()
+        var rows: [String] = []
+        var won = 0
+        // Oldest paper first, so the bets read in the order they were settled.
+        for item in printings(BleedDataDesk.oddsID, in: week).reversed() {
+            for line in item.body.components(separatedBy: "\n") {
+                let range = NSRange(line.startIndex..., in: line)
+                guard let match = pattern?.firstMatch(in: line, range: range), match.numberOfRanges == 4,
+                      let name = Range(match.range(at: 1), in: line), let price = Range(match.range(at: 2), in: line),
+                      let result = Range(match.range(at: 3), in: line), seen.insert(line).inserted else { continue }
+                let came = line[result] == "came in"
+                if came { won += 1 }
+                rows.append("\(line[name]) · \(line[price]) · \(came ? "came in" : "didn't")")
+            }
+        }
+        guard !rows.isEmpty else { return nil }
+        let record = "Penny's week: \(won) for \(rows.count)." + (won * 2 > rows.count ? " She's insufferable about it." : "")
+        return WeeklyStandings.Box(id: BleedDataDesk.oddsID, title: "Story Odds: The Week Settled",
+                                   byline: "odds by Penny Blackletter", header: "NEXT STEP FOR · PRICE · RESULT",
+                                   rows: Array(rows.suffix(6)), notes: [record])
+    }
+
+    /// The week's last ticker, and the first thing said about it.
+    static func wordMarket(week: [BleedPrintRecord]) -> WeeklyStandings.Box? {
+        guard let last = printings(BleedDataDesk.marketID, in: week).first else { return nil }
+        let lines = last.body.components(separatedBy: "\n")
+        let ticker = Array(lines.prefix { !$0.isEmpty })
+        guard ticker.count >= 2 else { return nil }
+        let voice = lines.dropFirst(ticker.count).first { !$0.isEmpty }
+        return WeeklyStandings.Box(id: BleedDataDesk.marketID, title: "The Word Market",
+                                   byline: "the closing prices", rows: ticker, notes: [voice].compactMap { $0 })
+    }
+
+    /// The Curse Report's tally as the week closed it.
+    static func curseReport(week: [BleedPrintRecord]) -> WeeklyStandings.Box? {
+        guard let last = printings(BleedDataDesk.curseID, in: week).first else { return nil }
+        let lines = last.body.components(separatedBy: "\n")
+        let block = Array(lines.prefix { !$0.isEmpty })
+        guard let header = block.first, block.count >= 2 else { return nil }
+        let verdict = lines.dropFirst(block.count).first { !$0.isEmpty }
+        return WeeklyStandings.Box(id: BleedDataDesk.curseID, title: "The Curse Report",
+                                   byline: BleedDataDesk.curseByline, header: header,
+                                   rows: Array(block.dropFirst()), notes: [verdict].compactMap { $0 })
+    }
+}

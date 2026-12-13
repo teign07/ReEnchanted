@@ -5299,6 +5299,9 @@ struct WeeklyIssue: Codable, Equatable {
     /// One card from the week's actual interleaves/readings. Frozen with the
     /// issue; it only prints in spare closing-page space, never on a new leaf.
     var tarotCard: TarotEditionKeepsake.Card? = nil
+    /// The paper's front pages and letters for the week's days, and the month's
+    /// story so far when the week read none of it. Frozen when the issue is bound.
+    var world: WeeklyWorldMatter? = nil
     var isFirstIssue: Bool { number == 1 }
 
     static func == (lhs: WeeklyIssue, rhs: WeeklyIssue) -> Bool {

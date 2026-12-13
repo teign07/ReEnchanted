@@ -171,12 +171,74 @@ enum EditionProofHarness {
         PrintFeatureFlags.ruinPagesEnabled = true
         defer { PrintFeatureFlags.ruinPagesEnabled = false }
 
+        // The papers that ran across a week, pressed the way the phone presses them, so
+        // a proof week carries the front pages and letters a real one would.
+        func pressPapers(for issue: WeeklyIssue, days pressDays: [BookDay]) -> WeeklyWorldMatter? {
+            var history: [BleedPrintRecord] = []
+            var frontPages: [BleedFrontPageRecord] = []
+            var number = 200
+            var date = calendar.startOfDay(for: issue.startDate)
+            let last = calendar.date(byAdding: .day, value: 1, to: issue.endDate) ?? issue.endDate
+            while date < last {
+                for (kind, hour) in [(BleedEditionKind.morning, 7), (BleedEditionKind.evening, 18)] {
+                    let now = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: date) ?? date
+                    var today = pressDays.first { calendar.isDate($0.date, inSameDayAs: now) }
+                        ?? BookDay(id: BookDay.id(for: now, calendar: calendar), date: date, pages: [])
+                    today.pages = kind == .morning ? [] : today.pages.filter { $0.createdAt <= now }
+                    var inputs = BookSourceInputs.empty
+                    inputs.days = pressDays.filter { $0.date < date }
+                    inputs.bleedPrintHistory = history
+                    number += 1
+                    inputs.bleedIssueNumber = number
+                    inputs.selfFacts = [SelfFact(id: "name", questionID: "onboarding-name", question: "Your name?", answer: reader,
+                                                 bookTranslation: reader, sensitivity: .identity, usePermission: .quoteAllowed,
+                                                 tags: ["name"], createdAt: now, updatedAt: now)]
+                    // The paper's numbers, moving through the week: belief drifting, the
+                    // Dusk Thorn taking the Story Shelf midweek, business stepping on.
+                    let step = calendar.dateComponents([.day], from: calendar.startOfDay(for: issue.startDate), to: date).day ?? 0
+                    var war = PactWarState()
+                    for (talisman, territory, control) in [("moss-clasp", "shelf-care", 41), ("ember-seal", "shelf-care", 33 + step),
+                                                           ("tide-glass", "shelf-story", 22), ("dusk-thorn", "shelf-story", 18 + step),
+                                                           ("ember-seal", "shelf-reflection", 55), ("wind-cipher", "integ-calendar", 18)] {
+                        war.adjust(talisman, territory, by: control)
+                    }
+                    inputs.pactWar = war
+                    inputs.entityBeliefOffsets = ["pippa-pilcrow": 2 * step, "wicker-eddies": -step, "zara-finch": step % 3,
+                                                  "thaddeus-mook": -(step / 2)]
+                    inputs.castUndertakings = CastUndertakingRegistry.coreLadders.prefix(3).enumerated().map { index, ladder in
+                        let stage = min(ladder.stages.count - 2, 1 + (step + index) / 2)
+                        return CastUndertaking(id: "proof-\(ladder.id)", actorID: ladder.actorID, title: ladder.title, pursuit: ladder.pursuit,
+                                               why: ladder.why, stages: ladder.stages, stageIndex: max(0, stage), status: .active,
+                                               startedAt: issue.startDate.addingTimeInterval(-9 * 86_400), lastAdvancedAt: now.addingTimeInterval(-86_400),
+                                               nextEligibleAt: now.addingTimeInterval(Double(index * 20) * 3600), ladderID: ladder.id)
+                    }
+                    guard let surface = TheBleedEditionBuilder.announcementSurface(
+                        for: today, inputs: inputs, now: now, calendar: calendar, settingTheType: true) else { continue }
+                    let briefs = TheBleedEditionBuilder.decodedBriefs(surface.payload.metadata["bleedBriefs"] ?? "")
+                    let columns = briefs.map { (brief: $0, body: $0.needsLocalBrain ? ($0.fallbackBody ?? "") : $0.composedBody) }
+                        .filter { !$0.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+                    let body = TheBleedEditionBuilder.compositedBody(kind: kind, issueNumber: number, columns: columns, now: now, calendar: calendar)
+                    let printed = TheBleedEditionBuilder.preparedCopy(of: surface, body: body, interestSources: "", columns: columns, printedAt: now)
+                    if let record = BleedPrintRecord.decode(printed.payload.metadata[BleedPrintRecord.metadataKey]) {
+                        history = BleedPrintRecord.remembering(record, in: history)
+                    }
+                    if let front = BleedFrontPageRecord.from(columns: columns.map(\.brief), kind: kind, issueNumber: number, printedAt: now) {
+                        frontPages = BleedFrontPageRecord.remembering(front, in: frontPages)
+                    }
+                }
+                date = calendar.date(byAdding: .day, value: 1, to: date) ?? last
+            }
+            return WeeklyWorldDesk.matter(frontPages: frontPages, history: history, standing: nil, weekReadScenes: true,
+                                          start: issue.startDate, end: issue.endDate, calendar: calendar)
+        }
+
         for (name, candidate) in [("weekly-first", weeks.last), ("weekly-october", weeks.first)] {
             step(name) {
                 guard let candidate,
-                      let issue = WeeklyIssue.issue(for: candidate.period, days: weekDays, now: weekNow, calendar: calendar) else {
+                      var issue = WeeklyIssue.issue(for: candidate.period, days: weekDays, now: weekNow, calendar: calendar) else {
                     throw ProofError("no bindable reader week")
                 }
+                issue.world = pressPapers(for: issue, days: weekDays)
                 let card = WeeklyIssueShareCard.make(issue: issue)
                 var matter = WeeklyPublicationMatter(issue: issue, card: card, readerName: reader,
                                                      editorialNote: nil, closingNote: nil)
@@ -208,6 +270,32 @@ enum EditionProofHarness {
             }
         }
 
+        // The same October week for a reader who never went into the Labyrinth: no scenes,
+        // so the month's story so far is told instead.
+        step("weekly-quiet") {
+            guard let candidate = weeks.first,
+                  var issue = WeeklyIssue.issue(for: candidate.period, days: weekDays, now: weekNow, calendar: calendar) else {
+                throw ProofError("no bindable reader week")
+            }
+            let pack = try FieldBookFixture.pack()
+            let events = pack.events.map { (packID: pack.id, event: $0) }
+            let standing = StorySoFarPageSourceAdapter.standing(now: issue.endDate.addingTimeInterval(-60), events: events, calendar: calendar)
+            var world = pressPapers(for: issue, days: weekDays) ?? WeeklyWorldMatter()
+            world.storySoFar = WeeklyWorldDesk.storySoFar(standing, weekReadScenes: false)
+            issue.world = world
+            let unplayed = AuthoredContentReceiptLedger(receipts: weekReceipts.receipts.filter { $0.channel != .storyScene })
+            var matter = WeeklyPublicationMatter(issue: issue, card: WeeklyIssueShareCard.make(issue: issue), readerName: reader,
+                                                 editorialNote: nil, closingNote: nil)
+            matter.dayBook = BoundDayBookBuilder.make(pages: issue.pages, receipts: unplayed, castActs: [],
+                                                      startDate: issue.startDate, endDate: issue.endDate, calendar: calendar)
+            matter.bindingID = "proof-binding-weekly-quiet"
+            let url = directory.appendingPathComponent("weekly-quiet-interior.pdf")
+            let pages = try WeeklyIssuePDFWriter.writePrintInterior(matter, dedication: nil, spec: .saddleStitchedWeekly6x9, to: url)
+            let sparse = PrintPageLint.sparsePages(in: url)
+            let letters = world.papers.reduce(0) { $0 + $1.letters.count }
+            return "issue \(issue.number) \(issue.dateRange) without scenes: \(pages) print pages, \(world.papers.count) papers, \(letters) letters, story so far: \(world.storySoFar?.title ?? "none"), sparse: \(sparse.isEmpty ? "none" : sparse.map(String.init).joined(separator: ","))"
+        }
+
         // Every week of the year, not two hand-picked ones: each is bound and
         // read back against the rules a printed Tale must keep.
         step("matrix-weekly") {
@@ -219,9 +307,11 @@ enum EditionProofHarness {
             var report: [String] = []
             var failures = 0
             var pageTotals: [Int] = []
+            var standingsPrinted = 0
             let url = directory.appendingPathComponent("matrix-weekly.pdf")
             for candidate in all {
-                guard let issue = WeeklyIssue.issue(for: candidate.period, days: weekDays, now: yearEnd, calendar: calendar) else { continue }
+                guard var issue = WeeklyIssue.issue(for: candidate.period, days: weekDays, now: yearEnd, calendar: calendar) else { continue }
+                issue.world = pressPapers(for: issue, days: weekDays)
                 var matter = WeeklyPublicationMatter(issue: issue, card: WeeklyIssueShareCard.make(issue: issue), readerName: reader,
                                                      editorialNote: nil, closingNote: nil)
                 guard let book = BoundDayBookBuilder.make(pages: issue.pages, receipts: weekReceipts, castActs: [],
@@ -241,7 +331,12 @@ enum EditionProofHarness {
                 if headings.filter({ $0 == WeeklyTaleBuilder.fallbackHeading }).count > 1 { problems.append("fallback title twice") }
                 let sparse = PrintPageLint.sparsePages(in: url, threshold: 0.005)
                 if sparse.count > max(2, pages / 8) { problems.append("\(sparse.count) sparse pages \(sparse)") }
-                report.append("No. \(issue.number) \(issue.dateRange): \(pages)pp, \(chapters.count) ch — " + headings.joined(separator: " | ")
+                // Whether the week's standings reached print, and how many boxes the papers gave it.
+                let printed = PDFDocument(url: url)
+                let printedText = (0..<(printed?.pageCount ?? 0)).compactMap { printed?.page(at: $0)?.string }.joined()
+                let boxes = issue.world?.standings?.boxes.count ?? 0
+                if printedText.uppercased().contains("STANDINGS") { standingsPrinted += 1 }
+                report.append("No. \(issue.number) \(issue.dateRange): \(pages)pp, \(chapters.count) ch, \(boxes) boxes — " + headings.joined(separator: " | ")
                               + (problems.isEmpty ? "" : "\n    !! " + problems.joined(separator: "\n    !! ")))
                 if !problems.isEmpty {
                     failures += 1
@@ -251,7 +346,7 @@ enum EditionProofHarness {
             }
             try report.joined(separator: "\n").write(to: directory.appendingPathComponent("matrix-weekly.txt"), atomically: true, encoding: .utf8)
             let range = pageTotals.isEmpty ? "-" : "\(pageTotals.min()!)–\(pageTotals.max()!)pp"
-            return "\(report.count) weeks bound, \(failures) with problems, \(range) (details in matrix-weekly.txt)"
+            return "\(report.count) weeks bound, \(failures) with problems, \(range), standings printed in \(standingsPrinted) (details in matrix-weekly.txt)"
         }
 
         // Can a camera find the page again? Print the week, then photograph it badly.

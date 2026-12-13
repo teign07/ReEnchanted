@@ -3053,7 +3053,10 @@ extension MonthlyEditionPDFWriter {
             // storybook has, then the week's map, a page of notes, a margin plate.
             let castLeaves = min(2, castOfWeek.count)
             let connectionLeaves = (matter.connections ?? []).isEmpty ? 0 : 1
-            let chapterPlates = min(chapters.count, max(0, extras - 1 - connectionLeaves - castLeaves))
+            // The week in the Bleed's numbers, a leaf or two of the papers' standings.
+            let standingsPages = standingsLeaves(issue.world?.standings?.boxes ?? [], cursor: cursor)
+            let moreStandings = max(0, standingsPages.count - 1)
+            let chapterPlates = min(chapters.count, max(0, extras - 1 - moreStandings - connectionLeaves - castLeaves))
 
             // The chapters themselves. The week's game slips in after the first
             // chapter that ends on a left-hand page, so it opens on a right-hand
@@ -3063,7 +3066,8 @@ extension MonthlyEditionPDFWriter {
                 if chapter.number <= chapterPlates {
                     drawChapterPlate(chapter, monthNumber: monthNumber, style: style, context: context, cursor: &cursor)
                 }
-                drawTaleChapter(chapter, monthNumber: monthNumber, calendar: calendar, style: style, context: context, cursor: &cursor)
+                drawTaleChapter(chapter, paper: issue.world?.paper(for: chapter.day.id), monthNumber: monthNumber,
+                                calendar: calendar, style: style, context: context, cursor: &cursor)
                 // Next page is right-hand when the count so far is even.
                 let nextIsRecto = cursor.pageIndex % 2 == 0
                 let fits = playLeaves.first.map { leaf -> Bool in
@@ -3080,20 +3084,35 @@ extension MonthlyEditionPDFWriter {
 
             drawEditionPlayLeaves(playLeaves, style: style, context: context, cursor: &cursor)
 
+            // A week that read none of the month's story is told where the story got to.
+            if let story = issue.world?.storySoFar {
+                drawStorySoFarLeaf(story, monthNumber: monthNumber, style: style, context: context, cursor: &cursor)
+            }
+
+            // The week in the Bleed's numbers always has its leaf; a second, if the
+            // papers gave more than one leaf holds, is warranted like the rest.
+            if let first = standingsPages.first {
+                drawStandingsLeaf(first, first: true, monthNumber: monthNumber, style: style, context: context, cursor: &cursor)
+            }
+
             // Each warranted leaf at most once, in this order.
-            enum TaleExtra { case nextChapter, connections, cast(BoundCastPresence, String), weekMap, fieldNotes, plate(Int) }
+            enum TaleExtra { case nextChapter, standings([WeeklyStandings.Box], Bool), connections, cast(BoundCastPresence, String), weekMap, fieldNotes, plate(Int) }
             var plan: [TaleExtra] = [.nextChapter]
+            plan += standingsPages.dropFirst().map { TaleExtra.standings($0, false) }
             if !(matter.connections ?? []).isEmpty { plan.append(.connections) }
             for (index, person) in castOfWeek.prefix(2).enumerated() {
                 plan.append(.cast(person, index == 0 ? "Who was about most this week" : "And who else"))
             }
             plan += [.weekMap, .fieldNotes] + (0..<weeklyExtraLeafLimit).map { TaleExtra.plate($0) }
             // The chapter plates were set facing their chapters; the rest go here.
-            let atEnd = Array(plan.prefix(1 + connectionLeaves + castLeaves)) + Array(plan.dropFirst(1 + connectionLeaves + castLeaves))
+            let leading = 1 + moreStandings + connectionLeaves + castLeaves
+            let atEnd = Array(plan.prefix(leading)) + Array(plan.dropFirst(leading))
             for extra in atEnd.prefix(max(0, extras - chapterPlates)) {
                 switch extra {
                 case .nextChapter:
                     drawNextChapterLeaf(number: chapters.count + 1, issue: issue, style: style, context: context, cursor: &cursor)
+                case .standings(let boxes, let first):
+                    drawStandingsLeaf(boxes, first: first, monthNumber: monthNumber, style: style, context: context, cursor: &cursor)
                 case .connections:
                     drawConnections(matter.connections ?? [], span: "the week", style: style, singleLeaf: true,
                                     context: context, cursor: &cursor)
@@ -3186,6 +3205,7 @@ extension MonthlyEditionPDFWriter {
     /// day, the Cast, and the field notes (photographs, keeps, the sky).
     private static func drawTaleChapter(
         _ chapter: WeeklyTaleChapter,
+        paper: BoundDayPaper? = nil,
         monthNumber: Int,
         calendar: Calendar,
         style: EditionStyle,
@@ -3316,6 +3336,29 @@ extension MonthlyEditionPDFWriter {
             leaf.y += height + 12
         }
 
+        // What the dial played that day.
+        for line in day.radio.prefix(2) {
+            let text = "\(line.station): “\(line.line)”"
+            let width = min(leaf.contentWidth, 270)
+            let height = slipHeight(text, width: width, fontSize: 10.6)
+            if leaf.y + height + 10 > leaf.bottom { leaf = continuationLeaf() }
+            drawHandSlip(text, style: style, in: CGRect(x: leaf.right - width - 2, y: leaf.y, width: width, height: height),
+                         rotation: frac("tale-radio-\(line.id)") > 0.5 ? 0.02 : -0.02, seed: "tale-radio-\(line.id)", fontSize: 10.6)
+            leaf.y += height + 12
+        }
+
+        // The day as the Academy's paper ran it, cut out and tucked in, with the
+        // letters the Cast wrote in about it.
+        if let paper {
+            // The night's kept line closes the chapter: the cutting leaves it room.
+            // (It turns the leaf itself with under 40 points left.)
+            let keptRoom = chapter.keptLine.map { kept in
+                max(44, FieldText.height(kept, font: .fbSerifItalic(ofSize: 10.4), width: leaf.contentWidth - 40,
+                                         lineSpacing: 1.5, paragraphSpacing: 0, justified: false) + 22)
+            } ?? 0
+            drawPaperClipping(paper, style: style, leaf: &leaf, reserving: keptRoom, fresh: continuationLeaf)
+        }
+
         // The colophon of the night closes the chapter.
         if let kept = chapter.keptLine {
             if leaf.bottom - leaf.y < 40 { leaf = continuationLeaf() }
@@ -3351,6 +3394,340 @@ extension MonthlyEditionPDFWriter {
         for page in day.scrapbook where page.fullPage {
             drawScrapbookLeaf(page, headLeft: headLeft, dateLine: dateLine, style: style, context: context, cursor: &cursor)
         }
+    }
+
+    /// One day's front page of the Bleed, cut out and tucked into its chapter:
+    /// the date, Penny's kicker and headline, and the letters the Cast wrote in.
+    static func drawPaperClipping(_ whole: BoundDayPaper, style: EditionStyle, leaf: inout PDFCursor,
+                                  reserving reserve: CGFloat = 0, fresh: () -> PDFCursor) {
+        let newsprint = UIColor(red: 0.957, green: 0.937, blue: 0.890, alpha: 1)
+        let newsInk = UIColor(red: 0.12, green: 0.11, blue: 0.10, alpha: 1)
+        let accent = whole.kind == .morning ? UIColor(red: 0.12, green: 0.32, blue: 0.35, alpha: 1)
+            : UIColor(red: 0.45, green: 0.13, blue: 0.18, alpha: 1)
+        let headFont = UIFont.fbSerif(ofSize: 13, weight: .bold)
+        let letterFont = UIFont.fbSerif(ofSize: 9.4, weight: .regular)
+        let signFont = UIFont.fbSerifItalic(ofSize: 8.8)
+        let width = min(leaf.contentWidth - 8, 300)
+        let inner = width - 22
+        let headH = whole.headline.map { FieldText.height($0, font: headFont, width: inner, lineSpacing: 1, paragraphSpacing: 0, justified: false) } ?? 0
+        let allLetterHeights = whole.letters.map { letter in
+            FieldText.height(letter.text, font: letterFont, width: inner, lineSpacing: 1.4, paragraphSpacing: 0, justified: false)
+                + signFont.lineHeight + 18
+        }
+        func height(letters count: Int) -> CGFloat {
+            var height: CGFloat = 26
+            if !whole.kicker.isEmpty { height += 11 }
+            if whole.headline != nil { height += headH + 8 }
+            if count > 0 { height += 22 + allLetterHeights.prefix(count).reduce(0, +) }
+            return height + 6
+        }
+        // At the foot of a chapter the cutting is trimmed to the room there (a letter
+        // fewer, then the headline alone) before it turns the leaf and leaves a gap behind.
+        let room = leaf.bottom - leaf.y - 20 - reserve  // the cutting takes its height and 20 points round it
+        let lowest = whole.headline == nil ? min(1, whole.letters.count) : 0
+        guard whole.headline != nil || !whole.letters.isEmpty else { return }
+        var count = whole.letters.count
+        while count > lowest, height(letters: count) > room { count -= 1 }
+        if height(letters: count) > room {
+            leaf = fresh()
+            count = whole.letters.count
+        }
+        var paper = whole
+        paper.letters = Array(whole.letters.prefix(count))
+        let letterHeights = Array(allLetterHeights.prefix(count))
+        let clipHeight = height(letters: count)
+        let frame = CGRect(x: leaf.left + 4, y: leaf.y + 6, width: width, height: clipHeight)
+        guard let cg = UIGraphicsGetCurrentContext() else { return }
+        cg.saveGState()
+        // Cut out by hand, and pasted a little crooked.
+        let tilt = (CGFloat(abs("\(paper.id)-tale-clip".stableHash) % 9) - 4) * 0.003
+        cg.translateBy(x: frame.midX, y: frame.midY)
+        cg.rotate(by: tilt)
+        cg.translateBy(x: -frame.midX, y: -frame.midY)
+        newsprint.setFill()
+        UIBezierPath(rect: frame).fill()
+        newsInk.withAlphaComponent(0.35).setStroke()
+        let edge = UIBezierPath(rect: frame)
+        edge.lineWidth = 0.4
+        edge.stroke()
+        let dates = DateFormatter()
+        dates.dateFormat = "EEE d MMM"
+        // A morning paper reported the day before it was printed.
+        let reported = BookDay.startDate(for: paper.id, fallback: Date())
+        let printed = paper.kind == .morning ? (Calendar.current.date(byAdding: .day, value: 1, to: reported) ?? reported) : reported
+        let edition = paper.kind == .morning ? "morning edition" : "evening edition"
+        drawTracked("The Bleed · \(dates.string(from: printed)) · \(edition)", at: CGPoint(x: frame.minX + 11, y: frame.minY + 9),
+                    font: smallCaps(5.8, weight: .semibold), color: newsInk.withAlphaComponent(0.62), tracking: 1)
+        newsInk.setFill()
+        UIRectFill(CGRect(x: frame.minX + 11, y: frame.minY + 20, width: inner, height: 0.6))
+        var y = frame.minY + 26
+        if !paper.kicker.isEmpty {
+            drawTracked(paper.kicker, at: CGPoint(x: frame.minX + 11, y: y), font: smallCaps(5.6, weight: .semibold), color: accent, tracking: 0.9)
+            y += 11
+        }
+        if let headline = paper.headline {
+            _ = FieldText.flow(headline, font: headFont, color: newsInk, in: CGRect(x: frame.minX + 11, y: y, width: inner, height: headH + 3),
+                               lineSpacing: 1, paragraphSpacing: 0, justified: false)
+            y += headH + 8
+        }
+        if !paper.letters.isEmpty {
+            newsInk.withAlphaComponent(0.4).setFill()
+            UIRectFill(CGRect(x: frame.minX + 11, y: y, width: inner, height: 0.4))
+            y += 6
+            drawTracked("The Academy writes in", at: CGPoint(x: frame.minX + 11, y: y), font: smallCaps(5.6, weight: .semibold),
+                        color: accent, tracking: 1)
+            y += 16
+            for (index, letter) in paper.letters.enumerated() {
+                ("Dear Editor," as NSString).draw(at: CGPoint(x: frame.minX + 11, y: y),
+                                                  withAttributes: [.font: signFont, .foregroundColor: newsInk.withAlphaComponent(0.75)])
+                y += 12
+                let textH = letterHeights[index] - signFont.lineHeight - 18
+                _ = FieldText.flow(letter.text, font: letterFont, color: newsInk, in: CGRect(x: frame.minX + 11, y: y, width: inner, height: textH + 3),
+                                   lineSpacing: 1.4, paragraphSpacing: 0, justified: false)
+                y += textH + 2
+                let sign = "— \(letter.signature)" as NSString
+                let signWidth = sign.size(withAttributes: [.font: signFont]).width
+                sign.draw(at: CGPoint(x: frame.maxX - 11 - min(signWidth, inner), y: y),
+                          withAttributes: [.font: signFont, .foregroundColor: newsInk.withAlphaComponent(0.8)])
+                y += signFont.lineHeight + 4
+            }
+        }
+        UIColor(red: 0.90, green: 0.85, blue: 0.70, alpha: 0.85).setFill()
+        UIBezierPath(rect: CGRect(x: frame.midX - 18, y: frame.minY - 5, width: 36, height: 10)).fill()
+        cg.restoreGState()
+        leaf.y = frame.maxY + 14
+    }
+
+    // MARK: The week in numbers
+
+    private static let standingsNewsprint = UIColor(red: 0.957, green: 0.937, blue: 0.890, alpha: 1)
+    private static let standingsInk = UIColor(red: 0.12, green: 0.11, blue: 0.10, alpha: 1)
+    private static let standingsAccent = UIColor(red: 0.12, green: 0.32, blue: 0.35, alpha: 1)
+    private static let standingsRowFont = UIFont.fbSerif(ofSize: 9.2, weight: .regular)
+    private static let standingsNoteFont = UIFont.fbSerifItalic(ofSize: 8.6)
+    /// The room the first standings leaf gives its heading and the line under it.
+    private static let standingsIntroHeight: CGFloat = 62
+
+    /// A row's cells: the paper's "a · b · c".
+    private static func standingsCells(_ row: String) -> [String] {
+        row.components(separatedBy: " · ").map { $0.trimmingCharacters(in: .whitespaces) }
+    }
+
+    /// The widths of a box's columns after the first: each column as wide as its widest cell, the last capped at half.
+    private static func standingsColumns(_ box: WeeklyStandings.Box, inner: CGFloat) -> [CGFloat] {
+        let rows = box.rows.map(standingsCells) + [box.header.map(standingsCells) ?? []]
+        let columns = rows.map(\.count).max() ?? 1
+        guard columns > 1 else { return [] }
+        return (1..<columns).map { column in
+            let widest = rows.compactMap { $0.count > column ? $0[column] : nil }
+                .map { ($0 as NSString).size(withAttributes: [.font: standingsRowFont]).width }.max() ?? 0
+            return min(ceil(widest) + 2, inner * (column == columns - 1 ? 0.5 : 0.3))
+        }
+    }
+
+    private static func standingsRowHeight(_ cells: [String], columns: [CGFloat], inner: CGFloat) -> CGFloat {
+        let gaps = CGFloat(columns.count) * 10
+        let firstWidth = cells.count > 1 ? inner - columns.reduce(0, +) - gaps : inner
+        var height = FieldText.height(cells.first ?? "", font: standingsRowFont, width: max(40, firstWidth),
+                                      lineSpacing: 1, paragraphSpacing: 0, justified: false)
+        for (index, cell) in cells.dropFirst().enumerated() where index < columns.count {
+            height = max(height, FieldText.height(cell, font: standingsRowFont, width: columns[index], lineSpacing: 1, paragraphSpacing: 0, justified: false))
+        }
+        return height
+    }
+
+    private static func standingsBoxHeight(_ box: WeeklyStandings.Box, width: CGFloat) -> CGFloat {
+        let inner = width - 22
+        let columns = standingsColumns(box, inner: inner)
+        var height: CGFloat = 10
+        height += FieldText.height(box.title, font: .fbSerif(ofSize: 11.5, weight: .bold), width: inner, justified: false) + 1
+        height += UIFont.fbSerifItalic(ofSize: 7.4).lineHeight + 8
+        if box.header != nil { height += 13 }
+        height += box.rows.map { standingsRowHeight(standingsCells($0), columns: columns, inner: inner) + 3 }.reduce(0, +)
+        if !box.notes.isEmpty {
+            height += 7 + box.notes.map {
+                FieldText.height($0, font: standingsNoteFont, width: inner, lineSpacing: 1.2, paragraphSpacing: 0, justified: false) + 3
+            }.reduce(0, +)
+        }
+        return height + 9
+    }
+
+    /// The week's boxes packed onto leaves, in the order the desk gave them; at
+    /// most two leaves, and a box too tall for a leaf is left off.
+    static func standingsLeaves(_ boxes: [WeeklyStandings.Box], cursor: PDFCursor) -> [[WeeklyStandings.Box]] {
+        guard !boxes.isEmpty else { return [] }
+        let leaf = PDFCursor(bounds: cursor.bounds, margins: cursor.margins)
+        let width = min(leaf.contentWidth - 8, 320)
+        let room = leaf.bottom - leaf.y - 14 - 24
+        var pages: [[WeeklyStandings.Box]] = [[]]
+        var used = standingsIntroHeight
+        for box in boxes {
+            let height = standingsBoxHeight(box, width: width) + 18
+            if used + height > room {
+                guard pages.count < 2, height <= room else { continue }
+                pages.append([])
+                used = 0
+            }
+            pages[pages.count - 1].append(box)
+            used += height
+        }
+        return pages.filter { !$0.isEmpty }
+    }
+
+    /// A leaf of the week's standings: each of the Bleed's number columns as it
+    /// closed the week, cut out and taped in.
+    private static func drawStandingsLeaf(_ boxes: [WeeklyStandings.Box], first: Bool, monthNumber: Int, style: EditionStyle,
+                                          context: UIGraphicsPDFRendererContext, cursor: inout PDFCursor) {
+        var leaf = fieldLeaf(&cursor, style: style, context: context, headLeft: "The Tale of Your Week",
+                             headRight: first ? "The Standings" : "The Standings · continued")
+        let start = leaf.y
+        if first {
+            leaf.y += 6
+            drawEyebrow("The week in the Bleed's numbers", style: style, leaf: &leaf)
+            hbText("Penny keeps the numbers. These are where they stood when the week shut. The arrows are the whole week's move.",
+                   font: .fbSerifItalic(ofSize: 10.4), color: style.palette.ink.withAlphaComponent(0.82), leaf: &leaf, justified: false, gap: 10)
+            leaf.y = max(leaf.y, start + standingsIntroHeight - 8)
+        }
+        let width = min(leaf.contentWidth - 8, 320)
+        for box in boxes {
+            let height = standingsBoxHeight(box, width: width)
+            guard leaf.bottom - leaf.y - 24 >= height + 18 else { continue }
+            drawStandingsBox(box, in: CGRect(x: leaf.left + 4 + (leaf.contentWidth - 8 - width) / 2, y: leaf.y + 8, width: width, height: height))
+            leaf.y += height + 18
+        }
+        fillLeafFoot(month: monthNumber, seed: "standings-\(boxes.map(\.id).joined())", leaf: leaf)
+    }
+
+    private static func drawStandingsBox(_ box: WeeklyStandings.Box, in frame: CGRect) {
+        guard let cg = UIGraphicsGetCurrentContext() else { return }
+        let ink = standingsInk
+        let inner = frame.width - 22
+        let x = frame.minX + 11
+        let columns = standingsColumns(box, inner: inner)
+        cg.saveGState()
+        let tilt = (CGFloat(abs("\(box.id)-standings".stableHash) % 7) - 3) * 0.0025
+        cg.translateBy(x: frame.midX, y: frame.midY)
+        cg.rotate(by: tilt)
+        cg.translateBy(x: -frame.midX, y: -frame.midY)
+        standingsNewsprint.setFill()
+        UIBezierPath(rect: frame).fill()
+        ink.withAlphaComponent(0.35).setStroke()
+        let edge = UIBezierPath(rect: frame)
+        edge.lineWidth = 0.4
+        edge.stroke()
+
+        var y = frame.minY + 10
+        let titleFont = UIFont.fbSerif(ofSize: 11.5, weight: .bold)
+        let titleH = FieldText.height(box.title, font: titleFont, width: inner, justified: false)
+        _ = FieldText.flow(box.title, font: titleFont, color: ink, in: CGRect(x: x, y: y, width: inner, height: titleH + 3),
+                           lineSpacing: 0, paragraphSpacing: 0, justified: false)
+        y += titleH + 1
+        let bylineFont = UIFont.fbSerifItalic(ofSize: 7.4)
+        (box.byline as NSString).draw(at: CGPoint(x: x, y: y), withAttributes: [.font: bylineFont, .foregroundColor: ink.withAlphaComponent(0.62)])
+        y += bylineFont.lineHeight + 4
+        ink.setFill()
+        UIRectFill(CGRect(x: x, y: y, width: inner, height: 0.6))
+        y += 4
+
+        // Cells after the first are set right to left from the box's right edge.
+        func cellRects(_ count: Int, height: CGFloat) -> [CGRect] {
+            var rects: [CGRect] = []
+            var right = x + inner
+            for column in (1..<max(1, min(count, columns.count + 1))).reversed() {
+                let w = columns[column - 1]
+                rects.insert(CGRect(x: right - w, y: y, width: w, height: height + 3), at: 0)
+                right -= w + 10
+            }
+            return [CGRect(x: x, y: y, width: max(40, right - x), height: height + 3)] + rects
+        }
+        if let header = box.header {
+            let cells = standingsCells(header)
+            for (index, rect) in cellRects(cells.count, height: 9).enumerated() where index < cells.count {
+                drawTracked(cells[index], at: CGPoint(x: rect.minX, y: y + 2), font: smallCaps(5.6, weight: .semibold),
+                            color: standingsAccent, tracking: 0.9, width: rect.width, alignment: index == 0 ? .left : .right)
+            }
+            y += 13
+        }
+        let right = NSMutableParagraphStyle()
+        right.alignment = .right
+        for (number, row) in box.rows.enumerated() {
+            let cells = standingsCells(row)
+            let height = standingsRowHeight(cells, columns: columns, inner: inner)
+            if number % 2 == 1 {
+                ink.withAlphaComponent(0.045).setFill()
+                UIRectFill(CGRect(x: x - 4, y: y - 1.5, width: inner + 8, height: height + 3))
+            }
+            for (index, rect) in cellRects(cells.count, height: height).enumerated() where index < cells.count {
+                if index == 0 {
+                    _ = FieldText.flow(cells[0], font: standingsRowFont, color: ink, in: rect, lineSpacing: 1, paragraphSpacing: 0, justified: false)
+                } else {
+                    (cells[index] as NSString).draw(with: rect, options: [.usesLineFragmentOrigin],
+                                                    attributes: [.font: standingsRowFont, .foregroundColor: ink, .paragraphStyle: right], context: nil)
+                }
+            }
+            y += height + 3
+        }
+        if !box.notes.isEmpty {
+            ink.withAlphaComponent(0.4).setFill()
+            UIRectFill(CGRect(x: x, y: y + 2, width: inner, height: 0.4))
+            y += 7
+            for note in box.notes {
+                let h = FieldText.height(note, font: standingsNoteFont, width: inner, lineSpacing: 1.2, paragraphSpacing: 0, justified: false)
+                _ = FieldText.flow(note, font: standingsNoteFont, color: ink.withAlphaComponent(0.85),
+                                   in: CGRect(x: x, y: y, width: inner, height: h + 3), lineSpacing: 1.2, paragraphSpacing: 0, justified: false)
+                y += h + 3
+            }
+        }
+        UIColor(red: 0.90, green: 0.85, blue: 0.70, alpha: 0.85).setFill()
+        UIBezierPath(rect: CGRect(x: frame.midX - 18, y: frame.minY - 5, width: 36, height: 10)).fill()
+        cg.restoreGState()
+    }
+
+    /// The month's story so far, for a week that read none of it: the ladder's
+    /// rung as the week stood at its close, in full, and what's still open.
+    private static func drawStorySoFarLeaf(_ story: WeeklyStorySoFar, monthNumber: Int, style: EditionStyle,
+                                           context: UIGraphicsPDFRendererContext, cursor: inout PDFCursor) {
+        let headLeft = "The Tale of Your Week"
+        var leaf = fieldLeaf(&cursor, style: style, context: context, headLeft: headLeft, headRight: "Meanwhile")
+        let ink = style.palette.ink
+        leaf.y += 6
+        drawEyebrow("Meanwhile, in the Labyrinth", style: style, leaf: &leaf)
+        hbText("You didn't go into the Labyrinth this week. It kept going anyway. This is where it got to.",
+               font: .fbSerifItalic(ofSize: 10.8), color: ink.withAlphaComponent(0.82), leaf: &leaf, justified: false, gap: 12)
+        drawTracked(story.eventTitle, at: CGPoint(x: leaf.left, y: leaf.y), font: smallCaps(7), color: style.palette.accent, tracking: 1.8)
+        leaf.y += 14
+        let titleFont = UIFont.fbSerifItalic(ofSize: 18)
+        let th = FieldText.height(story.title, font: titleFont, width: leaf.contentWidth, justified: false)
+        _ = FieldText.flow(story.title, font: titleFont, color: ink, in: CGRect(x: leaf.left, y: leaf.y, width: leaf.contentWidth, height: th + 4),
+                           lineSpacing: 0, paragraphSpacing: 0, justified: false)
+        leaf.y += th + 10
+        func more() -> PDFCursor { fieldLeaf(&cursor, style: style, context: context, headLeft: headLeft, headRight: "Meanwhile · continued") }
+        var rest = FieldMarked(parsing: story.body)
+        var capped = true
+        var passes = 0
+        while !rest.isEmpty, passes < 12 {
+            passes += 1
+            if leaf.bottom - leaf.y < 50 { leaf = more() }
+            let flow = FieldText.flow(rest, font: .fbSerif(ofSize: 10.8, weight: .regular), color: ink.withAlphaComponent(0.92),
+                                      in: CGRect(x: leaf.left, y: leaf.y, width: leaf.contentWidth, height: leaf.bottom - leaf.y),
+                                      dropCap: capped ? style.palette.accent : nil, lineSpacing: 2.4, paragraphSpacing: 6)
+            capped = false
+            guard flow.usedHeight > 0 else { leaf = more(); continue }
+            leaf.y += flow.usedHeight + 8
+            rest = flow.rest
+            if !rest.isEmpty { leaf = more() }
+        }
+        if let question = story.openQuestion {
+            let font = UIFont.fbSerifItalic(ofSize: 11)
+            let h = FieldText.height(question, font: font, width: leaf.contentWidth - 30, lineSpacing: 1.6, paragraphSpacing: 0, justified: false)
+            if leaf.bottom - leaf.y < h + 20 { leaf = more() }
+            leaf.y += 4
+            _ = FieldText.flow("✦  " + question, font: font, color: style.palette.accent,
+                               in: CGRect(x: leaf.left + 15, y: leaf.y, width: leaf.contentWidth - 30, height: h + 4),
+                               lineSpacing: 1.6, paragraphSpacing: 0, justified: false)
+            leaf.y += h + 14
+        }
+        fillLeafFoot(month: monthNumber, seed: "story-so-far-\(story.title)", leaf: leaf)
     }
 
     /// Scenes set whole on the running leaf: the place, the title, the text as
