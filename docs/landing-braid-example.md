@@ -15,7 +15,11 @@ The public section labels this distinction. Its braid wording is unchanged.
 - `Tests/InsideCoverCoreTests/BraidMonthLabTests.swift`: the simulation runner
   uses the app's planner, wonder braid, repairs and audit, with model turns
   handed to the local Gemma lab server.
-- `docs/fixtures/real-braids-october-2026.json`: original complete saved braids.
+- `docs/fixtures/real-braids-october-2026.json` at `b1c3d55c` contains the
+  original full run. Revision `0f8a378b` replaced it with a later run. Both
+  October stories on the site match the earlier records in full. See the
+  [reader loop audit](reader-loop-audit.md#reading-the-saved-gemma-stories)
+  for what carried across the two runs.
 - `docs/fixtures/landing-braid-example-october-2026.json`: the selected inputs
   copied from the October days export, the earlier souvenir, the resolved
   Academy world beat, both saved braids, and the later Reader Pages. Keeping
