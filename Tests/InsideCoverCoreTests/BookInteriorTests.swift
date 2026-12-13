@@ -112,6 +112,38 @@ final class BookInteriorTests: XCTestCase {
         XCTAssertTrue(BookObsession.vow.contains("notice it, discover it, play with it"))
     }
 
+    func testDogEarWaitsForFreshInkAndAnUnopenedFavoriteGetsToRest() throws {
+        var inputs = BookSourceInputs.empty
+        let day = BookDay(id: "2026-07-19", date: now, pages: [keptPage(1), keptPage(2)])
+        inputs.days = [day]
+        inputs.bookInterior = BookInteriorEngine.reconciled(
+            BookInteriorState(awakenedAt: now), inputs: inputs, now: now, calendar: calendar)
+        let favorite = try XCTUnwrap(inputs.bookInterior.favorite)
+        let leaf = try XCTUnwrap(BookInteriorSurfaces.candidates(for: day, inputs: inputs, now: now)
+            .first { $0.payload.metadata["bookFavoriteID"] == favorite.id })
+        inputs.surfaceHistory = CuratorVarietyGovernor.recordingServed(
+            keys: leaf.curatorServedHistoryKeys, into: [:], now: now)
+        let later = now.addingTimeInterval(15 * 86_400)
+        XCTAssertFalse(BookInteriorSurfaces.candidates(for: day, inputs: inputs, now: later)
+            .contains { $0.id == leaf.id })
+        XCTAssertNil(inputs.bookInterior.favorite?.firstPresentedAt)
+        XCTAssertTrue(BookInteriorSurfaces.candidates(for: day, inputs: inputs, now: now.addingTimeInterval(46 * 86_400))
+            .contains { $0.id == leaf.id })
+
+        let met = BookInteriorEngine.recordingSurfaceOpened(inputs.bookInterior, favoriteID: favorite.id, now: now)
+        let unchanged = BookInteriorEngine.reconciled(met, inputs: inputs, now: later, calendar: calendar)
+        XCTAssertEqual(unchanged.favorite, met.favorite)
+        var newPage = keptPage(3)
+        newPage.createdAt = now.addingTimeInterval(86_400)
+        newPage.userInput = "The blue cup sprouted a little green handle."
+        inputs.days.append(BookDay(id: "2026-07-20", date: newPage.createdAt, pages: [newPage]))
+        let changed = BookInteriorEngine.reconciled(unchanged, inputs: inputs, now: later, calendar: calendar)
+        XCTAssertEqual(changed.favorite?.pageID, newPage.id)
+        XCTAssertNil(changed.favorite?.firstPresentedAt)
+        inputs.days[1].pages[0].tags.append(ReaderShelf.sealedTag)
+        XCTAssertEqual(BookInteriorEngine.reconciled(met, inputs: inputs, now: later, calendar: calendar).favorite, met.favorite)
+    }
+
     func testFavoriteDropsTheInheritedOnboardingDogEarAndChoosesFromLaterPages() throws {
         let onboarding = BookPage(
             id: "onboarding-first-souvenir",
@@ -2073,7 +2105,8 @@ final class BookInteriorTests: XCTestCase {
         )
         let admitted = try XCTUnwrap(interjected([surface], interior: tasteOnly, now: now).first)
         XCTAssertEqual(admitted.payload.metadata["bookAcquiredTasteID"], taste.id)
-        XCTAssertNotNil(admitted.payload.metadata["bookActedMargin"]?.nonEmpty)
+        XCTAssertEqual(admitted.payload.metadata["bookActedMargin"], taste.statement)
+        XCTAssertEqual(BookInteriorAnswerGrounder.answer(to: "What do you like?", interior: tasteOnly), taste.statement)
         XCTAssertFalse(admitted.payload.metadata["bookActedMargin"]?.contains("not required") == true)
         let presented = BookInteriorEngine.recordingSurfaceOpened(
             tasteOnly,
@@ -2081,6 +2114,77 @@ final class BookInteriorTests: XCTestCase {
             now: now.addingTimeInterval(60)
         )
         XCTAssertNotNil(presented.acquiredTastes.first?.firstPresentedAt)
+    }
+
+    func testTasteChangesWithNewPagesAndSettlesAcrossReopenings() throws {
+        let pages = (0..<18).map { index in
+            BookPage(
+                id: "word-\(index)", type: .diary,
+                createdAt: now.addingTimeInterval(Double(index - 18) * 86_400),
+                promptText: "", userInput: "I heard the word again on day \(index).",
+                tags: ["word"], origin: .userAuthored
+            )
+        }
+        var inputs = BookSourceInputs.empty
+        var state = BookInteriorState(awakenedAt: now.addingTimeInterval(-40 * 86_400))
+        let stages: [(Int, BookTasteStrength)] = [(3, .curious), (6, .fond), (9, .devoted), (17, .devoted)]
+        var statements = Set<String>()
+        for (count, strength) in stages {
+            let date = pages[count - 1].createdAt
+            inputs.days = [BookDay(id: "words", date: date, pages: Array(pages.prefix(count)))]
+            state = BookInteriorEngine.reconciled(state, inputs: inputs, now: date, calendar: calendar)
+            let taste = try XCTUnwrap(state.acquiredTastes.first)
+            XCTAssertEqual(taste.kind, .exactLanguage)
+            XCTAssertEqual(taste.strength, strength)
+            XCTAssertEqual(taste.statement, BookTasteKind.exactLanguage.statement(at: strength))
+            XCTAssertEqual(taste.lastDeepenedAt, date)
+            statements.insert(taste.statement)
+            state = BookInteriorEngine.recordingSurfaceOpened(state, tasteID: taste.id, now: date)
+        }
+        XCTAssertEqual(statements.count, 3)
+        XCTAssertEqual(state.acquiredTastes.first?.evidencePageIDs, pages[1...16].map(\.id))
+        let reopened = BookInteriorEngine.reconciled(state, inputs: inputs, now: now, calendar: calendar)
+        XCTAssertEqual(reopened.acquiredTastes, state.acquiredTastes)
+        inputs.days[0].pages.append(pages[17])
+        let updated = BookInteriorEngine.reconciled(reopened, inputs: inputs, now: now, calendar: calendar)
+        XCTAssertEqual(updated.acquiredTastes.first?.lastDeepenedAt, now)
+        XCTAssertEqual(updated.acquiredTastes.first?.evidencePageIDs, pages[2...17].map(\.id))
+    }
+
+    func testSealedOrExcludedPagesCannotEarnATaste() {
+        var inputs = BookSourceInputs.empty
+        let pages = [
+            spontaneousPage(0, daysAgo: 4), spontaneousPage(1, daysAgo: 3),
+            spontaneousPage(2, daysAgo: 2, tags: [ReaderShelf.sealedTag]),
+            spontaneousPage(3, daysAgo: 1, tags: ["weaving-forbidden"])
+        ]
+        inputs.days = [BookDay(id: "private", date: now, pages: pages)]
+        let state = BookInteriorEngine.reconciled(
+            BookInteriorState(awakenedAt: now.addingTimeInterval(-10 * 86_400)),
+            inputs: inputs, now: now, calendar: calendar
+        )
+        XCTAssertTrue(state.acquiredTastes.isEmpty)
+    }
+
+    func testOldTasteCopyOnlyChangesBeforeItHasBeenSpoken() throws {
+        var taste = BookAcquiredTaste(
+            id: "book-taste-weather", kind: .weather, subject: "weather with editorial opinions",
+            statement: "I'm developing a taste for weather with editorial opinions.",
+            strength: .curious, evidencePageIDs: ["a", "b", "c"],
+            acquiredAt: now, lastDeepenedAt: now, firstPresentedAt: nil
+        )
+        func reconciledTaste(_ saved: BookAcquiredTaste) throws -> BookAcquiredTaste {
+            let state = BookInteriorState(awakenedAt: now, acquiredTastes: [saved])
+            return try XCTUnwrap(BookInteriorEngine.reconciled(
+                state, inputs: .empty, now: now, calendar: calendar
+            ).acquiredTastes.first)
+        }
+        XCTAssertEqual(try reconciledTaste(taste).statement, BookTasteKind.weather.statement(at: .curious))
+        taste.firstPresentedAt = now
+        XCTAssertEqual(try reconciledTaste(taste), taste)
+        taste.firstPresentedAt = nil
+        taste.statement = "I like rain on an empty bucket."
+        XCTAssertEqual(try reconciledTaste(taste), taste)
     }
 
     func testPrivateTraditionWaitsForHistoryThenReturnsAsAnAct() throws {
@@ -2156,6 +2260,71 @@ final class BookInteriorTests: XCTestCase {
         XCTAssertEqual(observed.reminiscenceHistory.last?.status, .recalled)
         XCTAssertEqual(observed.privateTraditions.first?.observanceCount, 1)
         XCTAssertGreaterThan(observed.privateTraditions.first?.nextDueAt ?? dueAt, dueAt)
+    }
+
+    func testSealedFavoriteRevokesItsCopiedMemoryAndDependentRituals() throws {
+        let favoritePage = BookPage(
+            id: "favorite-to-seal", type: .souvenir, createdAt: now.addingTimeInterval(-40 * 86_400),
+            promptText: "Keep this", userInput: "A quotation that must stop returning from memory.",
+            tags: [ReaderShelf.sealedTag]
+        )
+        let memory = BookAutobiographicalMemory(
+            id: "book-memory-favorite-legacy", kind: .firstFavorite,
+            title: "The First Dog-Ear", line: "A copied quotation.", whatItChanged: "A dog-ear.",
+            evidencePageIDs: [favoritePage.id], happenedAt: now.addingTimeInterval(-200 * 86_400),
+            firstRecalledAt: nil, lastRecalledAt: nil, recallCount: 0
+        )
+        let tradition = BookPrivateTradition(
+            id: "book-tradition-legacy-favorite", kind: .dogEarDay,
+            title: "The Feast of the First Dog-Ear", observance: "Return it.",
+            originMemoryID: memory.id, evidencePageIDs: [favoritePage.id],
+            foundedAt: now.addingTimeInterval(-100 * 86_400), cadenceDays: 120,
+            nextDueAt: now.addingTimeInterval(-1), lastObservedAt: nil, observanceCount: 0
+        )
+        let pending = BookReminiscence(
+            id: "book-reminiscence-legacy-favorite", memoryID: memory.id,
+            traditionID: tradition.id, title: tradition.title, line: "A stale quotation.",
+            evidencePageIDs: [favoritePage.id], preferredType: .bookRemembered,
+            createdAt: now, recalledAt: nil, status: .pending
+        )
+        let base = BookInteriorState(
+            awakenedAt: now.addingTimeInterval(-300 * 86_400), autobiography: [memory],
+            privateTraditions: [tradition], pendingReminiscence: pending
+        )
+        var inputs = BookSourceInputs.empty
+        inputs.days = [BookDay(id: "sealed-favorite", date: now, pages: [favoritePage])]
+
+        let cleaned = BookInteriorEngine.reconciled(base, inputs: inputs, now: now, calendar: calendar)
+        XCTAssertFalse(cleaned.autobiography.contains { $0.id == memory.id })
+        XCTAssertFalse(cleaned.privateTraditions.contains { $0.id == tradition.id })
+        // The sealed Page's reminiscence is gone. The Book may still go on to
+        // remember something else (here, the day it woke), as long as none of
+        // it rests on the sealed Page.
+        XCTAssertNotEqual(cleaned.pendingReminiscence?.id, pending.id)
+        XCTAssertNotEqual(cleaned.pendingReminiscence?.memoryID, memory.id)
+        XCTAssertFalse(cleaned.pendingReminiscence?.evidencePageIDs.contains(favoritePage.id) ?? false)
+        XCTAssertFalse(cleaned.reminiscenceHistory.contains { $0.evidencePageIDs.contains(favoritePage.id) })
+
+        // An absent Page in a partial input is not proof that it was sealed.
+        let partial = BookInteriorEngine.reconciled(base, inputs: .empty, now: now, calendar: calendar)
+        XCTAssertTrue(partial.autobiography.contains { $0.id == memory.id })
+    }
+
+    func testLegacyMultipleFavoriteMemoriesCollapseToOneDogEarTradition() throws {
+        let memories = ["first", "second"].map { id in
+            BookAutobiographicalMemory(
+                id: "book-memory-\(id)", kind: .firstFavorite, title: "The First Dog-Ear",
+                line: id, whatItChanged: "I became partial.", evidencePageIDs: ["\(id)-page"],
+                happenedAt: now.addingTimeInterval(-200 * 86_400), firstRecalledAt: nil,
+                lastRecalledAt: nil, recallCount: 0
+            )
+        }
+        let legacy = BookInteriorState(
+            awakenedAt: now.addingTimeInterval(-250 * 86_400), autobiography: memories
+        )
+        let reconciled = BookInteriorEngine.reconciled(legacy, inputs: .empty, now: now, calendar: calendar)
+        XCTAssertEqual(reconciled.autobiography.filter { $0.kind == .firstFavorite }.count, 1)
+        XCTAssertEqual(reconciled.privateTraditions.filter { $0.kind == .dogEarDay }.count, 1)
     }
 
     func testBookInitiatedConversationIsOnlyADeterministicButtonGatedTeaser() throws {

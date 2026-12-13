@@ -99,6 +99,34 @@ final class BookGreetingTests: XCTestCase {
         XCTAssertTrue(pact.contains("keeping an eye on the map"))
     }
 
+    func testCaptureReceivesWhatCameInWithoutSendingTheReaderBackOut() {
+        let text = "The moon followed us past the bakery."
+        var page = BookPage(type: .plainPage, promptText: "Plain Page", userInput: text,
+                            metadata: ["readerOpened": "true"])
+        XCTAssertNil(BookAfterglow.reply(to: page, input: text).invitation)
+        page.userInput = ""
+        page.mediaAssets = [BookPageMediaAsset(kind: .photoLibraryAsset, reference: "picture")]
+        let photo = BookAfterglow.reply(to: page, input: "")
+        XCTAssertTrue(photo.acknowledgment.contains("window"))
+        XCTAssertNil(photo.invitation)
+        page.mediaAssets = [BookPageMediaAsset(kind: .audioFile, reference: "voice.m4a")]
+        let voice = BookAfterglow.reply(to: page, input: "")
+        XCTAssertTrue(voice.acknowledgment.contains("sound"))
+        XCTAssertNil(voice.invitation)
+        page.mediaAssets.append(BookPageMediaAsset(kind: .photoLibraryAsset, reference: "picture"))
+        XCTAssertTrue(BookAfterglow.reply(to: page, input: "").acknowledgment.contains("behind the picture"))
+    }
+
+    func testTheBookCanLeaveAGiftOrAHeavyDayAlone() {
+        var page = BookPage(type: .souvenir, promptText: "", userInput: "A lamp flickered at the bakery.")
+        XCTAssertNotNil(BookAfterglow.reply(to: page, input: page.userInput).invitation)
+        page.tags = ["grief"]
+        XCTAssertNil(BookAfterglow.reply(to: page, input: page.userInput).invitation)
+        page.tags = []
+        page.type = .bookRemembered
+        XCTAssertNil(BookAfterglow.reply(to: page, input: "").invitation)
+    }
+
     func testAfterglowCarriesTheKeepOutward() {
         let line = BookAfterglow.line(
             for: "The hallway light made the umbrella look like a tiny lighthouse.",

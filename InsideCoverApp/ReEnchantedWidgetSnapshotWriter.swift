@@ -15,6 +15,7 @@ enum ReEnchantedWidgetSnapshotWriter {
         activeWorldEvents: [ResolvedWorldEvent] = [],
         bookInterior: BookInteriorState = .unawakened,
         bookWorking: BookWorking? = nil,
+        visit: ReEnchantedWidgetVisit? = nil,
         curseFight: ReEnchantedWidgetCurseFight? = nil
     ) {
         let snapshot = makeSnapshot(
@@ -28,6 +29,7 @@ enum ReEnchantedWidgetSnapshotWriter {
             activeWorldEvents: activeWorldEvents,
             bookInterior: bookInterior,
             bookWorking: bookWorking,
+            visit: visit,
             curseFight: curseFight
         )
         try? ReEnchantedWidgetSnapshotStore.save(snapshot)
@@ -47,6 +49,7 @@ enum ReEnchantedWidgetSnapshotWriter {
         activeWorldEvents: [ResolvedWorldEvent] = [],
         bookInterior: BookInteriorState = .unawakened,
         bookWorking: BookWorking? = nil,
+        visit: ReEnchantedWidgetVisit? = nil,
         curseFight: ReEnchantedWidgetCurseFight? = nil
     ) -> ReEnchantedWidgetSnapshot {
         let readerName = selfFacts
@@ -84,7 +87,8 @@ enum ReEnchantedWidgetSnapshotWriter {
             belief: belief,
             question: question,
             bookInterior: interior,
-            curseFight: curseFight
+            curseFight: curseFight,
+            visit: visit
         )
     }
 
@@ -110,7 +114,7 @@ enum ReEnchantedWidgetSnapshotWriter {
         from interior: BookInteriorState,
         working: BookWorking?
     ) -> ReEnchantedWidgetBookInterior? {
-        if let working, working.status == .arranged || working.status == .prepared {
+        if let working, working.visit == nil, working.status == .arranged || working.status == .prepared {
             return ReEnchantedWidgetBookInterior(
                 title: "Something Has Been Arranged",
                 line: "\(working.initiatorName) has left a private mark beyond the open Book.",

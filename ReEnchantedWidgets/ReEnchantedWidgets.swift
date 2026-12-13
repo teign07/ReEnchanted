@@ -8,6 +8,8 @@ struct ReEnchantedWidgetEntry: TimelineEntry {
 }
 
 struct ReEnchantedWidgetProvider: TimelineProvider {
+    var showsVisits = false
+
     func placeholder(in context: Context) -> ReEnchantedWidgetEntry {
         ReEnchantedWidgetEntry(date: Date(), snapshot: .fallback)
     }
@@ -19,7 +21,11 @@ struct ReEnchantedWidgetProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<ReEnchantedWidgetEntry>) -> Void) {
         let entry = ReEnchantedWidgetEntry(date: Date(), snapshot: ReEnchantedWidgetSnapshotStore.load())
         let next = Calendar.current.date(byAdding: .minute, value: 30, to: entry.date) ?? entry.date.addingTimeInterval(1800)
-        completion(Timeline(entries: [entry], policy: .after(next)))
+        // A ten-minute scene can fit entirely between normal refreshes.
+        // Give WidgetKit the changes now, including the return to the desk.
+        let dates = showsVisits ? (entry.snapshot.visit?.changes(after: entry.date) ?? []) : []
+        let entries = dates.map { ReEnchantedWidgetEntry(date: $0, snapshot: entry.snapshot) }
+        completion(Timeline(entries: [entry] + entries, policy: .after(next)))
     }
 }
 
@@ -134,13 +140,28 @@ private struct TodayWidgetView: View {
     let entry: ReEnchantedWidgetEntry
 
     var body: some View {
+        let visit = entry.snapshot.visit
+        let message = visit?.message(at: entry.date)
         switch family {
         case .systemSmall:
-            SmallTodayPage(snapshot: entry.snapshot)
+            if let visit, let message, entry.date < visit.endsAt {
+                ReWidgetBackground {
+                    VStack(alignment: .leading, spacing: 6) {
+                        WidgetHeader(title: visit.title, symbolName: "sparkles", accent: .gold)
+                        Text(message)
+                            .font(.system(.caption, design: .serif, weight: .semibold))
+                            .foregroundStyle(ReTheme.paperText)
+                            .minimumScaleFactor(0.8)
+                    }
+                }
+                .widgetURL(deepLinkURL("today"))
+            } else {
+                SmallTodayPage(snapshot: entry.snapshot)
+            }
         case .systemLarge, .systemExtraLarge:
-            OpenDesk(snapshot: entry.snapshot)
+            OpenDesk(snapshot: entry.snapshot, visitLine: message)
         default:
-            MediumTodayPage(snapshot: entry.snapshot)
+            MediumTodayPage(snapshot: entry.snapshot, visitLine: message)
         }
     }
 }
@@ -676,6 +697,7 @@ private struct SmallTodayPage: View {
 
 private struct MediumTodayPage: View {
     let snapshot: ReEnchantedWidgetSnapshot
+    let visitLine: String?
 
     var body: some View {
         ReWidgetBackground {
@@ -695,14 +717,16 @@ private struct MediumTodayPage: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
 
-                Link(destination: deepLinkURL("capture/souvenir")) {
+                Link(destination: deepLinkURL(visitLine == nil ? "capture/souvenir" : "today")) {
                     ParchmentPanel(accent: .teal) {
                         VStack(alignment: .leading, spacing: 7) {
-                            WidgetHeader(title: "Keep One", symbolName: "quote.opening", accent: .teal)
-                            Text(snapshot.bookInterior?.line ?? snapshot.compass?.prompt ?? "Bring back one true sentence from today.")
-                                .font(.system(.callout, design: .serif, weight: .bold))
+                            WidgetHeader(title: visitLine == nil ? "Keep One" : (snapshot.visit?.title ?? "A visit"),
+                                         symbolName: visitLine == nil ? "quote.opening" : "sparkles", accent: .teal)
+                            Text(visitLine ?? snapshot.bookInterior?.line ?? snapshot.compass?.prompt ?? "Bring back one true sentence from today.")
+                                .font(.system(visitLine == nil ? .callout : .caption, design: .serif, weight: .bold))
                                 .foregroundStyle(ReTheme.ink)
-                                .lineLimit(5)
+                                .lineLimit(visitLine == nil ? 5 : 6)
+                                .minimumScaleFactor(0.82)
                         }
                     }
                 }
@@ -713,6 +737,7 @@ private struct MediumTodayPage: View {
 
 private struct OpenDesk: View {
     let snapshot: ReEnchantedWidgetSnapshot
+    let visitLine: String?
 
     var body: some View {
         ReWidgetBackground {
@@ -722,7 +747,12 @@ private struct OpenDesk: View {
                     Spacer()
                     GlowPill(text: snapshot.belief?.detail ?? "Belief")
                 }
-                if let interior = snapshot.bookInterior {
+                if let visitLine, let title = snapshot.visit?.title {
+                    Text(title + " · " + visitLine)
+                        .font(.system(.caption, design: .serif))
+                        .foregroundStyle(ReTheme.paperText)
+                        .lineLimit(3)
+                } else if let interior = snapshot.bookInterior {
                     Label(interior.line, systemImage: interior.symbolName)
                         .font(.caption)
                         .foregroundStyle(ReTheme.paperText)
@@ -1360,7 +1390,7 @@ private struct ReEnchantedTodayWidget: Widget {
     let kind = "ReEnchantedTodayWidget"
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: kind, provider: ReEnchantedWidgetProvider()) { entry in
+        StaticConfiguration(kind: kind, provider: ReEnchantedWidgetProvider(showsVisits: true)) { entry in
             TodayWidgetView(entry: entry)
         }
         .configurationDisplayName("ReEnchanted")

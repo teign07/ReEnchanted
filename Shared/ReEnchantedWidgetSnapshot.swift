@@ -182,6 +182,25 @@ struct ReEnchantedWidgetQuestion: Codable, Equatable {
     var urlPath: String
 }
 
+/// Public fiction only. No vault IDs, excerpts, notes or Reader names.
+struct ReEnchantedWidgetVisit: Codable, Equatable {
+    var title: String
+    var line: String
+    var after: String
+    var startsAt: Date
+    var endsAt: Date
+    var fadesAt: Date
+
+    func message(at date: Date) -> String? {
+        guard date >= startsAt, date < fadesAt else { return nil }
+        return date < endsAt ? line : after
+    }
+
+    func changes(after date: Date) -> [Date] {
+        Set([startsAt, endsAt, fadesAt]).filter { $0 > date }.sorted()
+    }
+}
+
 struct ReEnchantedWidgetSnapshot: Codable, Equatable {
     var generatedAt: Date
     var privacyMode: ReEnchantedWidgetPrivacyMode
@@ -201,6 +220,7 @@ struct ReEnchantedWidgetSnapshot: Codable, Equatable {
     /// widget never carries the underlying personal excerpt or hidden secret.
     var bookInterior: ReEnchantedWidgetBookInterior? = nil
     var curseFight: ReEnchantedWidgetCurseFight? = nil
+    var visit: ReEnchantedWidgetVisit? = nil
 
     static let fallback = ReEnchantedWidgetSnapshot(
         generatedAt: Date(timeIntervalSinceReferenceDate: 0),

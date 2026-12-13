@@ -86,6 +86,123 @@ final class StudentNotesTests: XCTestCase {
         XCTAssertTrue(summary.contains("blue book"))
     }
 
+    func testAnswerBelongsToTheRecipientAndOnlyAKeepMakesItShared() throws {
+        let now = Date(timeIntervalSince1970: 1_792_900_000)
+        let reply = "Try filing the moths under lamps."
+        let letter = BookPage(
+            id: "letter", type: .letter, createdAt: now.addingTimeInterval(-86_400),
+            promptText: "Letter from Penny", userInput: "The moths won't stay in alphabetical order.",
+            playerReply: reply, tags: ["sender:penny-blackletter"], origin: .generated
+        )
+        let archive = [BookDay(id: "earlier", date: letter.createdAt, pages: [letter])]
+        let desk = WritingDeskPlanner.refreshed(WritingDesk(), days: archive, now: now)
+        let exchange = try XCTUnwrap(CastCorrespondence.next(desk: desk, days: archive, now: now))
+        XCTAssertEqual(exchange.sender.id, sender.id)
+        XCTAssertTrue(desk.wants.contains(exchange.want))
+        XCTAssertTrue(exchange.draft().generationPromptPacket.contains(reply))
+        XCTAssertTrue(exchange.draft().payload.metadata[CharacterCanonPacket.metadataKey]?.contains(sender.name) == true)
+        XCTAssertNil(exchange.finishedNote("I tried folding the map twice. It came out blue."))
+        XCTAssertNil(exchange.finishedNote("I put the moths in a drawer. Will you come and help?"))
+        XCTAssertNil(exchange.finishedNote("I remember this. Try filing the moths under lamps. I did."))
+        let prose = "I filed the moths under lamps. The drawer glows now. I can find it with my eyes shut."
+        let note = try XCTUnwrap(exchange.finishedNote(prose))
+        XCTAssertFalse(note.payload.metadata.values.contains { $0.contains(reply) })
+        XCTAssertFalse(SurfaceReadinessState(surface: note).needsLocalBrainToOpen)
+        var written = desk
+        written.drawer.append(WritingDeskPlanner.held(
+            want: exchange.want, speakerName: sender.name, surface: note, days: archive, now: now
+        ))
+        XCTAssertTrue(WritingDeskPlanner.release(written, days: archive, now: now).ready.isEmpty)
+        XCTAssertTrue(CastCorrespondence.memories([], days: archive).isEmpty)
+        let later = now.addingTimeInterval(86_400)
+        let held = try XCTUnwrap(WritingDeskPlanner.release(written, days: archive, now: later).ready.first)
+        let shown = WritingDeskPlanner.revealSurface(held, now: later)
+        XCTAssertEqual(shown.payload.body, prose)
+        let tags = try XCTUnwrap(shown.payload.metadata["tags"]).split(separator: ",").map(String.init)
+        let kept = BookPage(id: "answer", type: .note, createdAt: later, promptText: shown.prompt,
+                            userInput: prose, tags: tags, origin: .generated, metadata: shown.payload.metadata)
+        let shared = archive + [BookDay(id: "later", date: later, pages: [kept])]
+        let memories = CastCorrespondence.memories([], days: shared)
+        XCTAssertEqual(memories.map(\.entityID), [sender.id])
+        XCTAssertTrue(memories.first?.summary.contains("drawer glows") == true)
+        XCTAssertNil(CastCorrespondence.next(desk: WritingDesk(), days: shared, now: later))
+        let query = "What does Penny remember?"
+        let recalls = LetsChatCastMemory.recalls(
+            for: query, ledger: .empty, cast: [(sender.id, sender.name)], keptPages: [letter, kept], now: later
+        )
+        XCTAssertTrue(LetsChatCastMemory.answer(to: query, recalls: recalls)?.contains(prose) == true)
+
+        var changed = archive
+        changed[0].pages[0].playerReply = "Try filing the moths under books."
+        XCTAssertEqual(WritingDeskPlanner.release(written, days: changed, now: later).withdrawn, [held.id])
+        var sealed = shared
+        sealed[0].pages[0].tags.append(ReaderShelf.sealedTag)
+        XCTAssertTrue(CastCorrespondence.memories(memories, days: sealed).isEmpty)
+        XCTAssertNil(CastCorrespondence.keptAnswer(kept, pages: sealed.flatMap(\.pages)))
+        XCTAssertNil(CastCorrespondence.next(desk: WritingDesk(), days: sealed, now: later))
+    }
+
+    func testOnlyTheHostCanBringAnActualWrittenReturnIntoTheAcademy() throws {
+        let now = Date()
+        let invitation = "Find the smallest door on the way home."
+        let returnLine = "The blue door had a brass fox on it."
+        for (kind, host, key, pageType) in [
+            (LivedQuestKind.playfulMission, "zara-finch", "playfulMissionID", BookPageType.wonderCompass),
+            (.wickerDare, "wicker-eddies", "wickerDareID", .wickerDare)
+        ] {
+            let receipt = LivedQuestReceipt(kind: kind, questID: "door", title: "One door", invitation: invitation,
+                proofPrompt: "What was on it?", facets: [], sourceTags: ["entity:\(host)"],
+                hasWrittenProof: true, hasVisualProof: false, completedAt: now, wasPromptedByBook: true)
+            var page = BookPage(id: "door", type: pageType, createdAt: now, promptText: invitation,
+                userInput: returnLine, origin: .userAuthored, livedQuestReceipt: receipt,
+                metadata: [key: "door", "missionHostSlug": host])
+            func answer(_ source: BookPage) -> CastCorrespondence? {
+                CastCorrespondence.next(desk: WritingDesk(), days: [BookDay(id: "today", date: now, pages: [source])], now: now)
+            }
+            let exchange = try XCTUnwrap(answer(page))
+            XCTAssertEqual(exchange.sender.id, host)
+            XCTAssertEqual(exchange.original, invitation)
+            XCTAssertEqual(exchange.reply, returnLine)
+            XCTAssertNotNil(exchange.finishedNote("I hung a brass fox on the classroom door. It ran off with the knocker."))
+            page.metadata?["missionHostSlug"] = "penny-blackletter"
+            XCTAssertNil(answer(page))
+            page.metadata?["missionHostSlug"] = host
+            page.livedQuestReceipt?.hasWrittenProof = false
+            page.livedQuestReceipt?.hasVisualProof = true
+            XCTAssertNil(answer(page))
+            page.livedQuestReceipt = nil
+            XCTAssertNil(answer(page))
+        }
+    }
+
+    func testANoteReplyIsNotAlsoALetterAndASealStopsBothCopies() throws {
+        let now = Date()
+        let reply = "The map has a tiny yellow lighthouse."
+        var page = BookPage(id: "mail", type: .note, createdAt: now, promptText: "A note",
+                            userInput: "What's on the map?", playerReply: reply,
+                            tags: ["sender:penny-blackletter"], origin: .generated)
+        let cached = ["pen-pal-reply-", "student-note-reply-"].map { prefix in
+            NarrativeEntityMemory(id: prefix + page.id, entityID: sender.id, sourceEventID: page.id,
+                                  sourcePageID: page.id, summary: StudentNotePageGenerator.noteReplyMemorySummary(
+                                      senderName: sender.name, reply: reply
+                                  ), tags: ["reply"], narrativeWeight: 4, createdAt: now)
+        }
+        let day = BookDay(id: "today", date: now, pages: [page])
+        XCTAssertEqual(CastCorrespondence.memories(cached, days: [day]).map(\.id), ["student-note-reply-mail"])
+        let first = try XCTUnwrap(CastCorrespondence.next(desk: WritingDesk(), days: [day], now: now))
+        XCTAssertEqual(first.want.sourcePageIDs, [page.id])
+        page.tags.append(ReaderShelf.sealedTag)
+        var inputs = BookSourceInputs.empty
+        inputs.days = [BookDay(id: "today", date: now, pages: [page])]
+        XCTAssertTrue(CastCorrespondence.memories(cached, days: inputs.days).isEmpty)
+        XCTAssertNil(CastCorrespondence.next(desk: WritingDesk(), days: inputs.days, now: now))
+        let note = StudentNotePageGenerator.draftCandidate(
+            for: sender, source: BookPageSourceRegistry.source(for: .note),
+            day: inputs.days[0], inputs: inputs, now: now
+        )
+        XCTAssertFalse(note.generationPromptPacket.contains("lighthouse"))
+    }
+
     func testDraftBindsWholeCharacterPacketToKeptPageInterpretation() {
         let now = Date(timeIntervalSince1970: 1_780_000_000)
         let particularSender = NarrativeWorldEntity(

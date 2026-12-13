@@ -247,6 +247,78 @@ enum BookPageType: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    /// A short line for the reader-facing Belief and Contents lists.
+    /// Keep this separate from the curation cadence and internal notes.
+    var readerDescription: String {
+        switch self {
+        case .mood: return "What's the weather doing inside you?"
+        case .diary: return "One question about your day. I get to ask."
+        case .souvenir: return "Catch one bright thing before it runs off."
+        case .rest: return "A soft place to stop and be a person."
+        case .body: return "What your body's been up to while you were busy being you."
+        case .fuel: return "Tell Dr. Vellum what was on your plate."
+        case .weather: return "The sky has been making a scene."
+        case .location: return "Where the world found you today."
+        case .quip: return "I've got a loose thought in my teeth."
+        case .quotes: return "A few words worth keeping warm."
+        case .affirmations: return "A thing you might let yourself believe."
+        case .aboutYou: return "I want to know something about you."
+        case .wonderCompass: return "A scrap from the Wonder Compass, still pointing."
+        case .tarot: return "Draw a card or three. Tell me what fits."
+        case .lore: return "A rumour from the deeper stacks."
+        case .creatorNote: return "A note from the hands that made me."
+        case .illustration: return "A picture wandered in from a story."
+        case .illuminatedPhoto: return "A photograph, with a little lantern lit inside."
+        case .narrativeOS: return "A small story has opened its eye."
+        case .gossip: return "Someone has been whispering in the margins."
+        case .bookAside: return "I've leaned over to tell you something."
+        case .note: return "A student slipped you a note. Slip one back."
+        case .facultyResearch: return "The Faculty have been poking at a mystery."
+        case .letter: return "Someone at the Academy's written to you."
+        case .supportGuild: return "Dr. Vellum and Dr. Inkrest are comparing notes."
+        case .bookOfYou: return "I braid the day you lived into a chapter you can keep."
+        case .askTheBook: return "Ask away. I'm listening with both covers."
+        case .inkrestOfficeHours: return "Dr Inkrest has left the office door ajar."
+        case .faeBargain: return "The fae are offering something. Read the small print."
+        case .bookFae: return "One of the Fae wants a word with you."
+        case .pactDispatch: return "News from the Pact, delivered at a trot."
+        case .pactVerdict: return "I've weighed the Pact's latest trouble."
+        case .pactErrand: return "A talisman wants you to go somewhere."
+        case .spell: return "A little bit of old magic to try where you live."
+        case .recipe: return "Someone's kitchen wisdom, flour on the page."
+        case .festival: return "The turning year has put on its bright clothes."
+        case .twoReadings: return "Two of the Cast read your Pages. They disagree."
+        case .castBond: return "Who's made friends and who's fallen out."
+        case .todaysSky: return "Where the Moon's got to and what the stars are up to."
+        case .radio: return "Tune in to the Academy. Music, gossip and the odd interruption."
+        case .bookJump: return "Step inside another book. Bring me something back."
+        case .enchantment: return "Give me a photograph. Pick a spell."
+        case .anchor: return "A place you know is close enough to tug at my sleeve."
+        case .academyClass: return "The Academy has opened a classroom."
+        case .elective: return "Someone's got a little job for you out in the world."
+        case .wickerDare: return "Wicker's got an idea. He's grinning, which is usually a bad sign."
+        case .packPage: return "Extra Pages from the packs you've tucked inside me."
+        case .wordNegotiation: return "A word wants a new meaning. You get to decide."
+        case .gamePage: return "This page may play back. Keep your fingers ready."
+        case .calendar: return "The dates on your calendar have got into my margins."
+        case .helpTips: return "I explain my peculiar habits."
+        case .welcome: return "I open my covers and make room."
+        case .marginsAtlas: return "See which of your Pages have grown close."
+        case .bookConnections: return "Two Pages you kept. Look where they touch."
+        case .bookRemembered: return "An old Page has come looking for you."
+        case .bookNotices: return "Something keeps turning up in your Pages."
+        case .neighbours: return "The trees, stones and other somebodies you've named."
+        case .glowInvitation: return "Give Belief to someone or something you'd like to see more often."
+        case .theBleed: return "The Academy newspaper is rustling with the latest trouble."
+        case .inventory: return "Your gifts, finds and things you got off the Goblins."
+        case .bindery: return "Gather your Pages into a book to read, share or print."
+        case .taleBound: return "A whole tale, caught and bound after the fact."
+        case .bookPocket: return "A small pocket for things worth carrying."
+        case .frontMatter: return "Your Belief, your role and how the fight with the Curse is going."
+        case .plainPage: return "An empty page, waiting for your hand."
+        }
+    }
+
     var shortTitle: String {
         switch self {
         case .mood:
@@ -878,6 +950,28 @@ struct BookPageSource: Codable, Identifiable, Equatable {
     var isActive: Bool
     var cadence: String
     var note: String
+
+    /// A reader-facing line for this particular source. Most sources can use
+    /// their page type's description; shared types get a line for their own door.
+    var readerDescription: String {
+        switch id {
+        case "weekly-issue": return "I've gathered the week into a small issue to keep."
+        case "the-grimoire": return "I'm keeping the rules your days keep teaching me."
+        case "the-bestiary": return "I'm learning the names of the living things in your photos."
+        case GazetteerGapPageSourceAdapter.sourceID: return "I'm marking the kinds of places we haven't wandered into."
+        case BookFoundGiftEngine.sourceID: return "I've found a gift waiting beyond the casement."
+        case BookFoundGiftEngine.jSpaceSourceID: return "I've found a gift tucked into J-space."
+        case "book-reenchantment-director": return "I'm tending the long story of your Book."
+        case BookPageSourceRegistry.wonderCompassSourceID: return "I've brought a page from the Wonder Compass."
+        case BookPageSourceRegistry.wonderCompassNoticeSourceID: return "The Compass has noticed something you might have missed."
+        case BookPageSourceRegistry.wonderCompassPlayfulMissionSourceID: return "The Compass has a small, curious thing for you to try."
+        case "first-door-origin": return "I've left an inscription to show where our story begins."
+        case "first-door-apprenticeship": return "I'm learning alongside you, one small lesson at a time."
+        case "local-brain-awake": return "I've woken a little thinking room in the stacks."
+        case ReadersWearPageSourceAdapter.sourceID: return "I'm noticing which of my pages you keep opening."
+        default: return type.readerDescription
+        }
+    }
 
     /// The title without its own trailing "Page", for sentences that say
     /// "Pages" themselves: "Letter Page" must not become "Letter Page Pages".

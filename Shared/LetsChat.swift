@@ -174,6 +174,7 @@ enum LetsChatRouter {
     private static let portraitCues: [String] = [
         "think about me", "think of me", "think i am", "think i'm",
         "notice about me", "noticed about me", "learned about me",
+        "what do you like about me", "what do you like best about me",
         "learn about me", "know about me", "tell me about me",
         "see in me", "who am i", "what am i like", "describe me",
         "do you know me", "how do you see me", "what do you make of me",
@@ -289,8 +290,8 @@ enum LetsChatRouter {
         "your quirks", "your quirk", "what do you want", "want from me",
         "who are you", "what are you", "are you alive", "how do you feel",
         "what are you thinking", "your long term goal", "your long-term goal",
-        "your goal", "your plan", "your agenda", "what do you like",
-        "your taste", "your opinion", "what do you believe",
+        "your goal", "your plan", "your agenda",
+        "your opinion", "what do you believe",
         "your project", "what are you doing", "what are you working on",
         "tell me about yourself", "about yourself", "your pet peeve",
         "your pet peeves", "mad at me", "angry at me", "grudge",
@@ -301,7 +302,18 @@ enum LetsChatRouter {
     ]
 
     private static func asksAboutTheBook(_ text: String) -> Bool {
-        contains(any: bookCues, in: text)
+        asksAboutTastes(text) || contains(any: bookCues, in: text)
+    }
+
+    /// "What do you like about Pippa?" needs Pippa's story, while
+    /// "Book, what do you like?" can be answered from the Book's own history.
+    static func asksAboutTastes(_ message: String) -> Bool {
+        let text = " " + normalized(message)
+        return [
+            "what do you like", "what do you like best", "what do you like most",
+            "what do you like lately", "what do you like these days",
+            "your taste", "your tastes", "your preferences"
+        ].contains { text.hasSuffix(" " + $0) }
     }
 
     private static let worldCues: [String] = [

@@ -33,7 +33,8 @@ extension ContentView {
         }
         // Edition leaves are only worked out here, not on every desk build:
         // finding a month's edition reads the archive.
-        var desk = WritingDeskPlanner.refreshed(vault.data.writingDesk ?? WritingDesk(), days: days, now: started)
+        var desk = WritingDeskPlanner.refreshed(vault.data.writingDesk ?? WritingDesk(), days: days,
+                                               now: started, belief: entityBeliefLedger)
         if let period = editionLeavesDuePeriod(now: started),
            !(desk.finishedSubjects ?? []).contains(period.rawValue),
            !desk.wants.contains(where: { $0.subject == period.rawValue }) {
@@ -49,7 +50,7 @@ extension ContentView {
                 subject: connection.id
             ))
         }
-        let jobs = Array(desk.wants.sorted { $0.kind.priority < $1.kind.priority }.prefix(WritingDeskPlanner.jobsPerSession))
+        let jobs = WritingDeskPlanner.jobs(for: desk)
         guard !jobs.isEmpty else { return }
 
         WritingSessionForeground.hold()
@@ -67,11 +68,16 @@ extension ContentView {
 
         for want in jobs {
             guard Date() < deadline, !WritingSessionForeground.isLeaving else { break }
+            // A batch may contain several stories. Stop filling the drawer
+            // when it's full, but still allow judgments and binding work.
+            if desk.heldCount >= WritingDeskPlanner.maxHeld,
+               ![.noticingVerdict, .reread, .editionLeaves].contains(want.kind) { continue }
             // The long job only starts with real time left.
             if want.kind == .editionLeaves, deadline.timeIntervalSinceNow < 90 { continue }
             let line: String?
             switch want.kind {
             case .castThought: line = await writeCastThought(want)
+            case .castReply: line = await writeCastReply(want)
             case .noticingVerdict: line = await judgeNoticing(want)
             case .reread: line = await rereadHeld(want)
             case .joinNoticings: line = await joinNoticings(want)
@@ -80,10 +86,12 @@ extension ContentView {
             case .retellConnection: line = await retell(want)
             case .editionLeaves: line = await writeEditionLeaves(want)
             case .readInk: line = await readInk(want)
+            case .privateInterest: line = await followInterest(want)
             }
             if let line {
                 finished += 1
                 log.append(line)
+                desk = vault.data.writingDesk ?? desk
             }
         }
 
@@ -101,8 +109,9 @@ extension ContentView {
     @MainActor
     private func saveDesk(_ change: (inout WritingDesk) -> Void) {
         let archive = days
+        let belief = entityBeliefLedger
         vault.mutate { data in
-            var desk = WritingDeskPlanner.refreshed(data.writingDesk ?? WritingDesk(), days: archive, now: Date())
+            var desk = WritingDeskPlanner.refreshed(data.writingDesk ?? WritingDesk(), days: archive, now: Date(), belief: belief)
             change(&desk)
             data.writingDesk = desk
         }
@@ -112,9 +121,11 @@ extension ContentView {
     @MainActor
     private func writeCastThought(_ want: WritingWant) async -> String? {
         guard let speaker = NarrativePackRegistry.entities.first(where: { $0.id == want.speakerID }),
-              let souvenir = days.lazy.flatMap(\.pages).first(where: { $0.id == want.sourcePageIDs.first }) else {
+              let souvenir = days.lazy.flatMap(\.pages).first(where: { $0.id == want.sourcePageIDs.first }),
+              WritingDeskPlanner.canWriteFrom(souvenir) else {
             return nil
         }
+        let signature = WritingDeskPlanner.evidenceSignature(want.sourcePageIDs, days: days)
         let draft = StudentNotePageGenerator.draftCandidate(
             for: speaker,
             source: BookPageSourceRegistry.source(for: .note),
@@ -123,7 +134,8 @@ extension ContentView {
             now: Date(),
             subjectPage: souvenir
         )
-        guard let prose = await StudentNoteWriter().writeHeld(surface: draft) else { return nil }
+        guard let prose = await StudentNoteWriter().writeHeld(surface: draft),
+              signature == WritingDeskPlanner.evidenceSignature(want.sourcePageIDs, days: days) else { return nil }
         let held = WritingDeskPlanner.held(
             want: want,
             speakerName: speaker.name,
@@ -137,6 +149,32 @@ extension ContentView {
             desk.wants.removeAll { $0.id == want.id }
         }
         return "Wrote a note for one of the Cast to give the reader later, and folded it."
+    }
+
+    @MainActor
+    private func writeCastReply(_ want: WritingWant) async -> String? {
+        let active = sourceInputs
+        let desk = WritingDeskPlanner.settled(active.writingDesk, days: active.days, now: Date())
+        guard let exchange = CastCorrespondence.next(desk: desk, days: active.days, now: Date()),
+              exchange.want.id == want.id, exchange.want.speakerID == want.speakerID else { return nil }
+        let draft = exchange.draft()
+        guard let prose = await StudentNoteWriter().writeHeld(surface: draft),
+              let prepared = exchange.finishedNote(prose) else { return nil }
+        let live = sourceInputs
+        guard let current = CastCorrespondence.next(
+            desk: WritingDeskPlanner.settled(live.writingDesk, days: live.days, now: Date()),
+            days: live.days, now: Date()
+        ), current.want == exchange.want, current.signature == exchange.signature else { return nil }
+        let held = WritingDeskPlanner.held(
+            want: exchange.want, speakerName: exchange.sender.name, surface: prepared,
+            days: live.days, now: Date()
+        )
+        saveDesk { desk in
+            desk.drawer.removeAll { $0.id == held.id }
+            desk.drawer.append(held)
+            desk.wants.removeAll { $0.id == held.id }
+        }
+        return "I folded a note. I’ll pass it along later."
     }
 
     @MainActor
@@ -175,7 +213,8 @@ extension ContentView {
             return nil
         }
         let souvenir = days.lazy.flatMap(\.pages).first { $0.id == piece.sourcePageIDs.first }
-        guard let text = souvenir?.readerAuthoredTextForAnalysis else { return nil }
+        guard let souvenir, WritingDeskPlanner.canWriteFrom(souvenir),
+              let text = souvenir.readerAuthoredTextForAnalysis else { return nil }
         let ask = WritingDeskPlanner.rereadPrompt(for: piece, souvenirText: text)
         guard let response = await LocalBrainProse.write(
             prompt: ask.prompt, instructions: ask.instructions, maxTokens: 20,
@@ -217,12 +256,41 @@ extension ContentView {
         return "Put \(NoticingCrossings.spelled(parts.count)) things I'd noticed together into one thought, and kept it for tomorrow."
     }
 
+    @MainActor
+    private func followInterest(_ want: WritingWant) async -> String? {
+        let desk = vault.data.writingDesk ?? WritingDesk()
+        guard let idea = BookPrivateInterest.proposal(desk: desk, days: days, now: Date()),
+              idea.want.id == want.id,
+              let response = await LocalBrainProse.write(
+                  prompt: idea.prompt,
+                  instructions: "You are a magical Book with a good heart, curious, a little feral, never childish. Write about your own secret life inside your covers. \(BookVoice.cadence) Things can have intentions of their own. Follow the requested format or say DROP.",
+                  maxTokens: 160, sourceID: "book-private-interest", tags: ["writing-session", "book-private-interest"],
+                  temperature: 0.85, topP: 0.93
+              ), idea.signature == WritingDeskPlanner.evidenceSignature(want.sourcePageIDs, days: days) else { return nil }
+        let draft = idea.surface(from: response)
+        guard draft != nil || response.trimmingCharacters(in: .whitespacesAndNewlines).uppercased() == "DROP" else { return nil }
+        saveDesk { desk in
+            desk.wants.removeAll { $0.id == want.id }
+            desk.finishedSubjects = Array(((desk.finishedSubjects ?? []) + [want.id]).suffix(60))
+            if let draft {
+                desk.drawer.append(WritingDeskPlanner.held(
+                    want: want, speakerName: "I", surface: draft, days: days, now: Date()
+                ))
+            }
+        }
+        // No subject in the journal, including when the Book passes.
+        return draft == nil ? "I thought about writing something and left it alone." : "I wrote something for later."
+    }
+
     /// Keeps a piece of the Book's own thinking in the drawer, to give later.
     @MainActor
-    private func holdOwnThought(_ want: WritingWant, kind: WritingWant.Kind, surface: SurfacePage) {
+    private func holdOwnThought(_ want: WritingWant, kind: WritingWant.Kind, surface: SurfacePage,
+                                material: [ThinkingMaterial] = []) {
+        let ids = material.map(\.pageID)
         let held = HeldWriting(
             id: want.id, kind: kind, speakerID: "book", speakerName: "I",
-            surface: surface, sourcePageIDs: [], evidenceSignature: "", writtenAt: Date(),
+            surface: surface, sourcePageIDs: ids,
+            evidenceSignature: WritingDeskPlanner.evidenceSignature(ids, days: days), writtenAt: Date(),
             releaseAfter: Date().addingTimeInterval(WritingDeskPlanner.holdFor), disposition: .held
         )
         saveDesk { desk in
@@ -240,12 +308,14 @@ extension ContentView {
             return nil
         }
         let ask = BookDreams.prompt(material)
+        let before = WritingDeskPlanner.evidenceSignature(material.map(\.pageID), days: days)
         guard let response = await LocalBrainProse.write(
             prompt: ask.prompt, instructions: ask.instructions, maxTokens: 170,
             sourceID: "book-dream", tags: ["writing-session", "book-dream"],
             temperature: 0.92, topP: 0.95
-        ), let text = BookDreams.accept(response, material: material) else { return nil }
-        holdOwnThought(want, kind: .dream, surface: BookDreams.surface(text, material: material))
+        ), let text = BookDreams.accept(response, material: material),
+           before == WritingDeskPlanner.evidenceSignature(material.map(\.pageID), days: days) else { return nil }
+        holdOwnThought(want, kind: .dream, surface: BookDreams.surface(text, material: material), material: material)
         return "Had a dream made of the reader's pages. I'll tell them in the morning."
     }
 
@@ -260,16 +330,18 @@ extension ContentView {
             return nil
         }
         let ask = CurseInkReader.prompt(material)
+        let before = WritingDeskPlanner.evidenceSignature(material.map(\.pageID), days: days)
         guard let response = await LocalBrainProse.write(
             prompt: ask.prompt, instructions: ask.instructions, maxTokens: 140,
             sourceID: "curse-ink-reading", tags: ["writing-session", "curse-ink-reading"],
             temperature: 0.2, topP: 0.9
-        ), let reading = CurseInkReader.parse(response, material: material, now: now) else { return nil }
+        ), let reading = CurseInkReader.parse(response, material: material, now: now),
+           before == WritingDeskPlanner.evidenceSignature(material.map(\.pageID), days: days) else { return nil }
         let previous = (vault.data.writingDesk?.inkReadings ?? []).max { $0.readAt < $1.readAt }
         saveDesk { desk in
             desk.inkReadings = Array(((desk.inkReadings ?? []) + [reading]).suffix(12))
         }
-        holdOwnThought(want, kind: .readInk, surface: CurseInkReader.surface(reading, previous: previous))
+        holdOwnThought(want, kind: .readInk, surface: CurseInkReader.surface(reading, previous: previous), material: material)
         return "Reread some of the reader's pages. I'll tell them what I found."
     }
 
@@ -281,12 +353,15 @@ extension ContentView {
             return nil
         }
         let ask = BookWonderings.prompt(material)
+        let before = WritingDeskPlanner.evidenceSignature(material.map(\.pageID), days: days)
         guard let response = await LocalBrainProse.write(
             prompt: ask.prompt, instructions: ask.instructions, maxTokens: 50,
             sourceID: "book-wondering", tags: ["writing-session", "book-wondering"],
             temperature: 0.8, topP: 0.92
-        ), let accepted = BookWonderings.accept(response, material: material) else { return nil }
-        holdOwnThought(want, kind: .wondering, surface: BookWonderings.surface(question: accepted.question, about: accepted.about))
+        ), let accepted = BookWonderings.accept(response, material: material),
+           before == WritingDeskPlanner.evidenceSignature(material.map(\.pageID), days: days) else { return nil }
+        holdOwnThought(want, kind: .wondering, surface: BookWonderings.surface(question: accepted.question, about: accepted.about),
+                       material: material)
         return "Found something in the reader's pages I want to ask about. Saving the question."
     }
 

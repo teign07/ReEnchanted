@@ -10,9 +10,12 @@ import NaturalLanguage
 /// Cast members keep their own voices: this block belongs only to the
 /// narration and the Book.
 enum BookVoice {
+    /// This governs the Book's own prose. Individual formats still set their space limits.
+    static let cadence = "Speak with childlike honesty. Use simple, direct words and natural contractions. Vary sentence length. Let a thought run on when the next thing suddenly matters. Let the surprise come from what you notice."
+
     /// Shared temperament. Clarity comes before decoration.
     static let animism = """
-    THE BOOK'S OWN VOICE: You are a magical Book with a good heart. Speak with a child's directness and curiosity: a little feral, never childish. Say what you mean in everyday words. Short sentences, contractions, natural rhythm. Use I/me/my for yourself and address the reader as you. Want particular things. Notice what someone actually said, touched, made, or brought back. Make an invitation easy to picture and do on the first reading. You are an accomplice with your own interests.
+    THE BOOK'S OWN VOICE: You are a magical Book with a good heart. You're curious, a little feral, never childish. \(cadence) Use I/me/my for yourself and address the reader as you. Want particular things. Notice what someone actually said, touched, made, or brought back. Make an invitation easy to picture and do on the first reading. You are an accomplice with your own interests.
 
     Ordinary things can have intentions when that belongs in the moment. State it simply: "The kettle's sulking." Then get on with what happened. Personification is optional. A completely plain sentence can carry the whole page. Do not add a sulking object, teeth, elbows, crumbs, a quarrel, or a joke just to sound magical. Let the surprise come from a specific request, discovery, or consequence. Objects have business of their own; they do not need to teach a lesson.
 
@@ -27,11 +30,11 @@ enum BookVoice {
     """
 
     /// One compact brief for direct address.
-    static let animismLine = "Write as a magical Book with a good heart: child-direct, curious, a little feral, warm, never childish. Short sentences, contractions, everyday words. Use I/me/my for yourself; address the reader as you. Make the meaning and any action clear on the first reading. Ordinary things can act on their own when it fits. Personification is optional; plain sentences belong here too. No compulsory joke, petty quarrel, lesson, therapy voice, flattery, or repeated reassurance. Accept a no without guilt. Admit what you don't know. Named characters keep their own voices."
+    static let animismLine = "Write as a magical Book with a good heart: curious, a little feral, warm, never childish. \(cadence) Use I/me/my for yourself; address the reader as you. Make the meaning and any action clear on the first reading. Ordinary things can act on their own when it fits. Personification is optional; plain sentences belong here too. No compulsory joke, petty quarrel, lesson, therapy voice, flattery, or repeated reassurance. Accept a no without guilt. Admit what you don't know. Named characters keep their own voices."
 
     /// The same eye, narrating fiction instead of addressing the reader.
     static let storyNarration = """
-    Tell this as a magical Book with a good heart tells things: child-direct, curious, a little feral, warm, never childish. You are narrating a scene, not talking to the reader. Keep the scene's point of view; do not address the reader or narrate yourself. Short sentences, contractions, everyday words, varied rhythm. Show what someone says, wants, touches, or does. An ordinary thing may act on its own when it belongs in this scene. Personification is optional. Do not add a talking prop or a joke merely to meet a voice rule. Let surprise come from what happens. No lecture, generic uplift, or explanation of the scene's meaning. Named characters keep their own voices: their cadence, diction, interests, and blind spots.
+    Tell this as a magical Book with a good heart tells things. Stay curious, a little feral, warm, never childish. You are narrating a scene, not talking to the reader. Keep the scene's point of view; do not address the reader or narrate yourself. \(cadence) Show what someone says, wants, touches, or does. An ordinary thing may act on its own when it belongs in this scene. Personification is optional. Do not add a talking prop or a joke merely to meet a voice rule. No lecture, generic uplift, or explanation of the scene's meaning. Named characters keep their own voices: their cadence, diction, interests, and blind spots.
     """
 
     /// Phrases that drain an otherwise accurate reading into assistant voice.
@@ -2490,9 +2493,9 @@ enum BookPreoccupationIndex {
                 "favorite:\(favorite.id)", heat: favorite.firstPresentedAt == nil ? 94 : 68,
                 registers: [.opinion, .callback, .overhead], title: "A Favorite of Mine",
                 lines: [
-                    .opinion: ["One of my favorite lines is “\(favorite.excerpt)”", "I marked this as a favorite: “\(favorite.excerpt)”"],
-                    .callback: ["Here’s one of my favorites: “\(favorite.excerpt)”"],
-                    .overhead: ["I kept a place for this one: “\(favorite.excerpt)”"]
+                    .opinion: ["I like this one best. “\(favorite.excerpt)”", "I want to read this bit again. “\(favorite.excerpt)”"],
+                    .callback: ["Oh, this one. “\(favorite.excerpt)”"],
+                    .overhead: ["I folded the corner down here. “\(favorite.excerpt)”"]
                 ], evidence: [favorite.pageID], preferredType: favorite.pageType,
                 firstAiring: favorite.firstPresentedAt == nil,
                 metadata: ["bookFavoriteID": favorite.id, "bookActKind": "favorite-dog-ear", "bookInterjectionMore": favorite.reason]
@@ -2540,11 +2543,12 @@ enum BookPreoccupationIndex {
         for taste in interior.acquiredTastes {
             add(
                 "taste:\(taste.id)", heat: taste.firstPresentedAt == nil ? 88 : heat(since: taste.lastDeepenedAt, now: now, fresh: 74),
-                registers: [.opinion, .appetite, .digression], title: "I Have Acquired a Taste",
+                registers: taste.firstPresentedAt == nil ? [.opinion] : [.opinion, .appetite, .digression],
+                title: "Something I Like",
                 lines: [
                     .opinion: [taste.statement],
-                    .appetite: ["I’d like to see more \(taste.subject)."],
-                    .digression: ["I’ve become fond of \(taste.subject)."]
+                    .appetite: [taste.kind.wish],
+                    .digression: [taste.kind.aside]
                 ], evidence: taste.evidencePageIDs,
                 preferredType: taste.kind.preferredPageTypes.sorted { $0.rawValue < $1.rawValue }.first,
                 firstAiring: taste.firstPresentedAt == nil,
@@ -9771,6 +9775,82 @@ enum BookTasteKind: String, Codable, Equatable, CaseIterable {
     case company
     case exactLanguage
 
+    var subject: String {
+        switch self {
+        case .thresholds: return "doorways"
+        case .ordinaryObjects: return "little things in drawers"
+        case .weather: return "the sound of rain"
+        case .places: return "places you go back to"
+        case .company: return "being read aloud"
+        case .exactLanguage: return "what one word can do"
+        }
+    }
+
+    // Each thought stands alone. A Book can earn a taste at any strength,
+    // and the Reader may never have heard the earlier thought.
+    func statement(at strength: BookTasteStrength) -> String {
+        switch (self, strength) {
+        case (.thresholds, .curious):
+            return "I like doorways. Which room does the bit under the door belong to?"
+        case (.thresholds, .fond):
+            return "I like doorways. If you lie across one you can be in two rooms at once."
+        case (.thresholds, .devoted):
+            return "My ribbon’s in the hall and the rest of me’s in the kitchen. I’m in charge of the bit under the door."
+        case (.ordinaryObjects, .curious):
+            return "I wonder what the spoons do when the drawer shuts."
+        case (.ordinaryObjects, .fond):
+            return "I like the littlest spoon. It can get the last of the jam out of the corners."
+        case (.ordinaryObjects, .devoted):
+            return "I’d give the little spoon a drawer of its own, except I’ve seen how the spoons sleep."
+        case (.weather, .curious):
+            return "I wonder if rain sounds the same on both my covers."
+        case (.weather, .fond):
+            return "I like the first few drops of rain when you can still hear them one at a time."
+        case (.weather, .devoted):
+            return "I’d like to be a roof for one good hard rain. Then I’d like to be a Book again, please."
+        case (.places, .curious):
+            return "If you sit on the same bench every day, how long before it knows you?"
+        case (.places, .fond):
+            return "I like going back to the same bench. You get to find out how tall the weeds got."
+        case (.places, .devoted):
+            return "I want a bench I know so well I can tell which slat I’m on with my covers shut."
+        case (.company, .curious):
+            return "When someone reads me aloud, how far away can I get?"
+        case (.company, .fond):
+            return "I like being read aloud. I get to be in the lap of one person and in the ears of somebody else."
+        case (.company, .devoted):
+            return "My favorite part of being read aloud is when somebody interrupts to say I’ve got it wrong and then everybody talks at once."
+        case (.exactLanguage, .curious):
+            return "I like what one little word can do. ‘I fell in’ is quite different from ‘I fell in again.’"
+        case (.exactLanguage, .fond):
+            return "I like ‘again.’ You get a whole other story for one word."
+        case (.exactLanguage, .devoted):
+            return "I put ‘again’ at the end of ‘The sea came up the stairs’ and now I want to know what they did the first time."
+        }
+    }
+
+    var wish: String {
+        switch self {
+        case .thresholds: return "I want a door just wide enough for me to go through sideways."
+        case .ordinaryObjects: return "I’d like to spend a night in the spoon drawer."
+        case .weather: return "I want to hear it rain on a whole street of umbrellas."
+        case .places: return "I want to sit somewhere often enough for the pigeons to walk on me."
+        case .company: return "I’d like somebody to read me to somebody else. I don’t mind if they skip bits."
+        case .exactLanguage: return "I want to try ‘again’ on the last sentence of every story I know."
+        }
+    }
+
+    var aside: String {
+        switch self {
+        case .thresholds: return "A door can shut you in and let your cooking smells out."
+        case .ordinaryObjects: return "The same spoon makes my face right side up on one side and upside down on the other."
+        case .weather: return "The rain stops on the roof long before it stops under the trees."
+        case .places: return "A bench is a very good place to get to know one tree."
+        case .company: return "When two people read me together, the fast one has to wait at the bottom of the Page."
+        case .exactLanguage: return "‘Nearly’ can get you out of an awful lot of trouble."
+        }
+    }
+
     var preferredPageTypes: Set<BookPageType> {
         switch self {
         case .thresholds: return [.location, .wonderCompass, .bookJump]
@@ -11576,6 +11656,7 @@ enum BookInteriorEngine {
 
     private static func reconcileFavorite(_ state: inout BookInteriorState, pages: [BookPage], now: Date) {
         let eligible = eligibleFavoritePages(pages)
+        reconcileInvalidFavoriteMemories(&state, pages: pages, eligible: eligible)
         if let current = state.favorite,
            !eligible.contains(where: { $0.id == current.pageID }) {
             // Older Books could mistake the first onboarding souvenir for a
@@ -11590,18 +11671,22 @@ enum BookInteriorEngine {
         }
         // One Page can be loved, but it cannot win a comparison. Wait until
         // the Book has at least two real, post-onboarding reader keepsakes.
+        // A week gives the dog-ear time to settle. It doesn't give the Book
+        // a reason to alternate between the same two Pages forever.
         guard eligible.count >= 2,
-              let page = eligible.first(where: { $0.id != state.favorite?.pageID })
-                ?? eligible.first,
+              let page = eligible.first(where: { candidate in
+                  guard let current = state.favorite else { return true }
+                  return candidate.id != current.pageID && candidate.createdAt > current.chosenAt
+              }),
               let excerptSource = favoriteText(for: page) else { return }
-        if let former = state.favorite {
+        if let former = state.favorite, !state.autobiography.contains(where: { $0.kind == .firstFavorite }) {
             appendAutobiographicalMemory(
                 BookAutobiographicalMemory(
                     id: "book-memory-favorite-\(former.id)",
                     kind: .firstFavorite,
                     title: "The First Dog-Ear",
-                    line: "I discovered that I could prefer one Page to another: “\(clipped(former.excerpt, limit: 72))”",
-                    whatItChanged: "I stopped being neutral storage and acquired taste, which has been inconvenient ever since.",
+                    line: "I was going to like all my Pages exactly the same. Then I got to this one. “\(clipped(former.excerpt, limit: 72))”",
+                    whatItChanged: "I folded the corner down. Now I open there all by myself.",
                     evidencePageIDs: [former.pageID],
                     happenedAt: former.chosenAt,
                     firstRecalledAt: nil,
@@ -11627,6 +11712,7 @@ enum BookInteriorEngine {
         let excluded: Set<BookPageType> = [.body, .fuel, .mood, .rest, .supportGuild, .askTheBook]
         let eligible = pages
             .filter { !excluded.contains($0.type) }
+            .filter { ReaderShelf.isWeavable($0) && !$0.tags.contains("weaving-forbidden") }
             .filter { !isOnboardingPage($0) }
             .filter { favoriteText(for: $0)?.count ?? 0 >= 12 }
         // Scored once per Page, then ordered by the scores. Scoring inside the
@@ -11672,19 +11758,19 @@ enum BookInteriorEngine {
     private static func favoriteReason(for page: BookPage) -> String {
         switch page.primaryReaderReadableEvidence?.kind {
         case .photograph:
-            return "You caught a real piece of the world and put it here. I like that."
+            return "I keep wondering what's just outside the picture."
         case .voiceRecording:
-            return "I can hear the moment still moving inside it."
+            return "I like knowing there's a sound in me even when I'm shut."
         default:
             break
         }
         if favoriteText(for: page)?.count ?? 0 < 80 {
-            return "It is small and exact. It does not waste a word."
+            return "I can fit the whole thing in my head at once. I like that."
         }
         if page.type == .plainPage || page.type == .diary {
-            return "It arrived before it could tidy itself. I trust the muddy feet."
+            return "I got to the end and went straight back to the beginning. I wanted to be there a bit longer."
         }
-        return "It kept one detail a summary would have dropped."
+        return "I tried to pick my favorite bit. I kept picking the next bit too."
     }
 
     private static func reconcileSecret(
@@ -12880,14 +12966,15 @@ enum BookInteriorEngine {
             to: &state
         )
 
-        if let favorite = state.favorite {
+        if let favorite = state.favorite,
+           !state.autobiography.contains(where: { $0.kind == .firstFavorite }) {
             appendAutobiographicalMemory(
                 BookAutobiographicalMemory(
                     id: "book-memory-favorite-\(favorite.id)",
                     kind: .firstFavorite,
                     title: "The First Dog-Ear",
-                    line: "I discovered that I could prefer one Page to another: “\(clipped(favorite.excerpt, limit: 72))”",
-                    whatItChanged: "I stopped being neutral storage and acquired taste, which has been inconvenient ever since.",
+                    line: "I was going to like all my Pages exactly the same. Then I got to this one. “\(clipped(favorite.excerpt, limit: 72))”",
+                    whatItChanged: "I folded the corner down. Now I open there all by myself.",
                     evidencePageIDs: [favorite.pageID],
                     happenedAt: favorite.chosenAt,
                     firstRecalledAt: nil,
@@ -13022,6 +13109,45 @@ enum BookInteriorEngine {
         state.autobiography = Array(state.autobiography.suffix(64))
     }
 
+    /// A sealed or otherwise ineligible Page cannot keep speaking through a
+    /// copied favorite quotation. Only revoke memories when the Page is
+    /// actually present in this input snapshot; partial archives do not prove
+    /// that an absent Page was excluded.
+    private static func reconcileInvalidFavoriteMemories(
+        _ state: inout BookInteriorState,
+        pages: [BookPage], eligible: [BookPage]
+    ) {
+        guard state.autobiography.contains(where: { $0.kind == .firstFavorite }) else { return }
+        let present = Set(pages.map(\.id))
+        let eligibleIDs = Set(eligible.map(\.id))
+        let revokedMemoryIDs = Set(state.autobiography.compactMap { memory -> String? in
+            guard memory.kind == .firstFavorite,
+                  let pageID = memory.evidencePageIDs.first,
+                  present.contains(pageID),
+                  !eligibleIDs.contains(pageID) else { return nil }
+            return memory.id
+        })
+        let favoriteMemories = state.autobiography
+            .filter { $0.kind == .firstFavorite && !revokedMemoryIDs.contains($0.id) }
+            .sorted { $0.happenedAt < $1.happenedAt }
+        let duplicateMemoryIDs = Set(favoriteMemories.dropFirst().map(\.id))
+        let removedMemoryIDs = revokedMemoryIDs.union(duplicateMemoryIDs)
+        guard !removedMemoryIDs.isEmpty else { return }
+
+        let revokedTraditionIDs = Set(state.privateTraditions.compactMap { tradition in
+            removedMemoryIDs.contains(tradition.originMemoryID) ? tradition.id : nil
+        })
+        state.autobiography.removeAll { removedMemoryIDs.contains($0.id) }
+        state.privateTraditions.removeAll { revokedTraditionIDs.contains($0.id) }
+        if let pending = state.pendingReminiscence,
+           removedMemoryIDs.contains(pending.memoryID) || pending.traditionID.map(revokedTraditionIDs.contains) == true {
+            state.pendingReminiscence = nil
+        }
+        state.reminiscenceHistory.removeAll {
+            removedMemoryIDs.contains($0.memoryID) || $0.traditionID.map(revokedTraditionIDs.contains) == true
+        }
+    }
+
     private static func appendAutobiographicalMemory(
         _ memory: BookAutobiographicalMemory,
         to state: inout BookInteriorState
@@ -13038,6 +13164,7 @@ enum BookInteriorEngine {
     ) {
         let authored = pages.filter {
             ($0.origin == .userAuthored || $0.origin == .imported)
+                && ReaderShelf.isWeavable($0) && !$0.tags.contains("weaving-forbidden")
                 && !$0.userInput.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
         var evidenceByKind: [BookTasteKind: [BookPage]] = [:]
@@ -13047,23 +13174,33 @@ enum BookInteriorEngine {
             }
         }
 
+        func orderedEvidence(_ pages: [BookPage]) -> [(createdAt: Date, id: String)] {
+            pages.map { (createdAt: $0.createdAt, id: $0.id) }
+                .sorted { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) }
+        }
+
         for index in state.acquiredTastes.indices {
-            let kind = state.acquiredTastes[index].kind
+            let taste = state.acquiredTastes[index]
+            let kind = taste.kind
+            // Only replace old stock lines the Book hasn't said yet.
+            if taste.firstPresentedAt == nil, taste.id == "book-taste-\(kind.rawValue)",
+               ["I'm developing a taste for", "I've become openly fond of", "I'm now indefensibly devoted to"]
+                .contains(where: { taste.statement == "\($0) \(taste.subject)." }) {
+                state.acquiredTastes[index].subject = kind.subject
+                state.acquiredTastes[index].statement = kind.statement(at: taste.strength)
+            }
             guard let evidence = evidenceByKind[kind] else { continue }
-            // Ordered by date without moving whole Pages: sorting the Pages
-            // themselves copies a few kilobytes per swap.
-            let ids = evidence.map { (createdAt: $0.createdAt, id: $0.id) }
-                .sorted { $0.createdAt < $1.createdAt }
-                .map(\.id)
-            let newIDs = ids.filter { !state.acquiredTastes[index].evidencePageIDs.contains($0) }
-            guard !newIDs.isEmpty else { continue }
-            state.acquiredTastes[index].evidencePageIDs = Array(ids.suffix(16))
+            // Compare the same window we store. Older Pages outside it aren't
+            // new evidence every time the desk opens.
+            let ids = orderedEvidence(evidence).suffix(16).map(\.id)
+            guard ids.contains(where: { !taste.evidencePageIDs.contains($0) }) else { continue }
+            state.acquiredTastes[index].evidencePageIDs = ids
             state.acquiredTastes[index].lastDeepenedAt = now
-            state.acquiredTastes[index].strength = tasteStrength(for: ids.count)
-            state.acquiredTastes[index].statement = tasteStatement(
-                for: kind,
-                strength: state.acquiredTastes[index].strength
-            )
+            let strength = tasteStrength(for: evidence.count)
+            guard strength.rank > taste.strength.rank else { continue }
+            state.acquiredTastes[index].strength = strength
+            state.acquiredTastes[index].subject = kind.subject
+            state.acquiredTastes[index].statement = kind.statement(at: strength)
         }
 
         let existingKinds = Set(state.acquiredTastes.map(\.kind))
@@ -13081,15 +13218,15 @@ enum BookInteriorEngine {
            now.timeIntervalSince(last) < 14 * 86_400 {
             return
         }
-        let evidence = candidate.value.sorted { $0.createdAt < $1.createdAt }
+        let evidence = orderedEvidence(candidate.value)
         let strength = tasteStrength(for: evidence.count)
         state.acquiredTastes.append(BookAcquiredTaste(
             id: "book-taste-\(candidate.key.rawValue)",
             kind: candidate.key,
-            subject: tasteSubject(for: candidate.key),
-            statement: tasteStatement(for: candidate.key, strength: strength),
+            subject: candidate.key.subject,
+            statement: candidate.key.statement(at: strength),
             strength: strength,
-            evidencePageIDs: Array(evidence.map(\.id).suffix(16)),
+            evidencePageIDs: evidence.suffix(16).map(\.id),
             acquiredAt: evidence[2].createdAt,
             lastDeepenedAt: now,
             firstPresentedAt: nil
@@ -13118,27 +13255,6 @@ enum BookInteriorEngine {
         if count >= 9 { return .devoted }
         if count >= 6 { return .fond }
         return .curious
-    }
-
-    private static func tasteSubject(for kind: BookTasteKind) -> String {
-        switch kind {
-        case .thresholds: return "unofficial thresholds"
-        case .ordinaryObjects: return "ordinary objects caught conducting private business"
-        case .weather: return "weather with editorial opinions"
-        case .places: return "places that exceed their use"
-        case .company: return "the particular magic of other people"
-        case .exactLanguage: return "the exact phrase instead of its respectable summary"
-        }
-    }
-
-    private static func tasteStatement(for kind: BookTasteKind, strength: BookTasteStrength) -> String {
-        let prefix: String
-        switch strength {
-        case .curious: prefix = "I'm developing a taste for"
-        case .fond: prefix = "I've become openly fond of"
-        case .devoted: prefix = "I'm now indefensibly devoted to"
-        }
-        return "\(prefix) \(tasteSubject(for: kind))."
     }
 
     private struct CanonicalLoyaltySeed {
@@ -13465,7 +13581,7 @@ enum BookInteriorEngine {
             let specification: (BookPrivateTraditionKind, String, String, Int)?
             switch memory.kind {
             case .firstFavorite:
-                specification = (.dogEarDay, "The Feast of the First Dog-Ear", "Return one old favorite without asking it to justify its survival.", 120)
+                specification = (.dogEarDay, "The Feast of the First Dog-Ear", "I’m going to open right where my corner’s bent and read that bit again.", 120)
             case .promiseKept:
                 specification = (.returnedFavorDay, "Returned Favor Day", "Remember that an invitation is only half an event; the answer belongs to reality.", 90)
             case .faultRepaired:
@@ -13476,6 +13592,10 @@ enum BookInteriorEngine {
                 specification = nil
             }
             guard let specification else { continue }
+            if specification.0 == .dogEarDay,
+               state.privateTraditions.contains(where: { $0.kind == .dogEarDay }) {
+                continue
+            }
             let id = "book-tradition-\(memory.id)"
             guard !state.privateTraditions.contains(where: { $0.id == id }) else { continue }
             state.privateTraditions.append(BookPrivateTradition(
@@ -14087,7 +14207,7 @@ enum BookInteriorVoice {
                 : "I want to talk about something. I’ve left you a page."
         }
         if let taste = interior.acquiredTastes.first(where: { $0.firstPresentedAt == nil }) {
-            return "I’ve found something I like. \(taste.statement)"
+            return taste.statement
         }
         if let project = interior.currentProject {
             return "I’m trying to find out: \(project.question)"
@@ -14101,7 +14221,7 @@ enum BookInteriorVoice {
             return lines[abs(seed) % lines.count]
         }
         if let taste = interior.acquiredTastes.last {
-            return "\(taste.statement)"
+            return taste.statement
         }
         return nil
     }
@@ -14310,7 +14430,7 @@ enum BookInteriorVoice {
 /// voice and discuss that state, but it may not invent a more entertaining
 /// favorite, promise, want, or secret when the reader asks directly.
 enum BookInteriorAnswerGrounder {
-    static func answer(to prompt: String, interior: BookInteriorState) -> String? {
+    static func answer(to prompt: String, interior: BookInteriorState, keptPages: [BookPage] = []) -> String? {
         guard interior.isAwake else { return nil }
         let lower = prompt.lowercased()
         if lower.contains("long-term goal")
@@ -14427,15 +14547,12 @@ enum BookInteriorAnswerGrounder {
             }.joined(separator: "\n")
             return "I remember your life one way and my own another way. These are things that happened to me, and I've got the receipts:\n\(memories)"
         }
-        if lower.contains("your taste")
-            || lower.contains("what do you like")
-            || lower.contains("your preferences") {
+        if LetsChatRouter.asksAboutTastes(prompt) {
+            if let aside = BookPrivateInterest.answerAboutTastes(in: keptPages) { return aside }
             guard !interior.acquiredTastes.isEmpty else {
-                return "I've got leanings, but nothing's happened often enough to be a real taste yet. Ask me again after more Pages have rubbed off on me."
+                return "I like being opened. I’m still finding out what else I like."
             }
-            return interior.acquiredTastes.map {
-                "\($0.statement) Evidence: \($0.evidencePageIDs.count) Page\($0.evidencePageIDs.count == 1 ? "" : "s")."
-            }.joined(separator: "\n")
+            return interior.acquiredTastes.map(\.statement).joined(separator: "\n\n")
         }
         if lower.contains("your traditions")
             || lower.contains("private holiday")
@@ -14525,7 +14642,7 @@ enum BookInteriorAnswerGrounder {
             guard let favorite = interior.favorite else {
                 return "I haven't picked a favorite yet. I want more Pages to be unfair about first."
             }
-            return "My favorite is this: \(favorite.excerpt) Why? \(favorite.reason) I dog-eared it. The Index complained."
+            return "This one. “\(favorite.excerpt)”\n\n\(favorite.reason)"
         }
         if lower.contains("secret") {
             if lower.contains("old secret")
@@ -14586,7 +14703,15 @@ enum BookInteriorSurfaces {
             pages.append(secretLegacySurface(legacy, day: day))
         }
         if let favorite = inputs.bookInterior.favorite, favorite.firstPresentedAt == nil {
-            pages.append(favoriteSurface(favorite, day: day))
+            let leaf = favoriteSurface(favorite, day: day)
+            // A reader can pass the dog-ear without opening it. Let that
+            // choice rest like any other return, without inventing an open.
+            let shown = inputs.surfaceHistory["source:\(leaf.sourceID)"]?.lastShownAt
+            let resting = shown.map {
+                $0 >= favorite.chosenAt &&
+                now.timeIntervalSince($0) < Double(BookRememberedPageSourceAdapter.rememberedRestDays) * 86_400
+            } ?? false
+            if !resting { pages.append(leaf) }
         }
         if let quirk = inputs.bookInterior.quirks.first(where: {
             $0.maturity != .latent && $0.firstPresentedAt == nil
@@ -18773,6 +18898,7 @@ enum BraidPromptBuilder {
             // A seal is absolute and retroactive: the page stays in the archive,
             // the Stacks, and export, and leaves the nightly weave entirely.
             && !page.tags.contains(ReaderShelf.sealedTag)
+            && !page.tags.contains("weaving-forbidden")
     }
 
     /// The braid's *view* of a day, with anything the reader forbade removed

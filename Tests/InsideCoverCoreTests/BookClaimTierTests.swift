@@ -64,6 +64,16 @@ final class BookClaimTierTests: XCTestCase {
         XCTAssertEqual(BookPageSourceRegistry.source(for: .bookRemembered).title, "I Remembered")
     }
 
+    func testSharedPageTypesHaveSourceSpecificReaderDescriptions() {
+        for type in [BookPageType.bookNotices, .wonderCompass] {
+            let descriptions = BookPageSourceRegistry.sources
+                .filter { $0.type == type }
+                .map(\.readerDescription)
+            XCTAssertGreaterThan(descriptions.count, 1)
+            XCTAssertEqual(Set(descriptions).count, descriptions.count, "Descriptions for \(type) sources should differ")
+        }
+    }
+
     // MARK: - Hedging attaches to the evidence, not the address
 
     func testEvidenceQualifierIsLiteralRatherThanVague() {

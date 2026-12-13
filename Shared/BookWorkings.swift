@@ -124,6 +124,8 @@ struct BookWorking: Codable, Equatable, Identifiable {
     /// private return Page may resolve this pointer back into the living Book.
     var grounding: BookWorkingGrounding? = nil
 
+    var visit: BookVisit? = nil
+
     var didReachOutside: Bool {
         effects.contains { effect in
             effect.kind != .widgetMark && effect.status == .executed
@@ -142,13 +144,13 @@ enum BookWorkingGroundingLens: String, Codable, Equatable {
     var outsideInvitation: String {
         switch self {
         case .weatherAndLight:
-            return "Give the next change in light or weather forty minutes of consequence. Let it alter one small choice."
+            return "I stole forty minutes for the light. Find the smallest thing it’s managed to turn gold, or silver, or some colour I don’t know."
         case .threshold:
-            return "Cross one harmless threshold the usual script would have passed, and let what is beyond it choose the plot."
+            return "I stole forty minutes. Listen when the next door opens. I want to know what sound lives on the other side."
         case .sound:
-            return "Let the first unplanned sound choose one harmless detour. Follow only as far as ordinary life permits."
+            return "I stole forty minutes for the quietest sound you can hear. I bet something louder has been sitting on it."
         case .ordinaryThing:
-            return "Let the next ordinary thing choose the plot for forty minutes."
+            return "I stole forty minutes. Find two things the same colour that have no business knowing each other."
         }
     }
 }
@@ -233,12 +235,198 @@ struct BookWorkingGrounding: Codable, Equatable {
     }
 }
 
+/// A Working that lasts ten minutes and asks nothing. Only authored lines
+/// cross the covers. The source and its fingerprint stay in the private vault.
+struct BookVisit: Codable, Equatable {
+    var after: String
+    var noteID: String?
+    var signature: String?
+
+    func stillReadable(in days: [BookDay], senderID: String) -> Bool {
+        guard let noteID else { return true }
+        let pages = days.flatMap(\.pages)
+        guard let note = pages.first(where: { $0.id == noteID }),
+              CastCorrespondence.senderID(of: note) == senderID,
+              Self.subject(note, pages: pages) != nil else { return false }
+        return signature == WritingDeskPlanner.evidenceSignature([noteID], pages: pages)
+    }
+
+    fileprivate static func subject(_ note: BookPage, pages: [BookPage]) -> Set<String>? {
+        guard note.privacy == .privateLocal, !BookTodayDoorstep.isHeavy(note),
+              let prose = CastCorrespondence.keptAnswer(note, pages: pages),
+              prose == note.userInput else { return nil }
+        return Set(prose.lowercased().split { !$0.isLetter }.map(String.init))
+    }
+}
+
+private struct VisitingScene {
+    let id: String
+    let actor: String
+    let words: Set<String>
+    let title: String
+    let line: String
+    let after: String
+    let fromCoreLadder: Bool
+
+    init(_ id: String, _ actor: String, _ words: String, _ title: String, _ line: String, _ after: String,
+         ladder: Bool = false) {
+        self.id = "visit-" + id
+        self.actor = actor
+        self.words = Set(words.split(separator: " ").map(String.init))
+        self.title = title
+        self.line = line
+        self.after = after
+        self.fromCoreLadder = ladder
+    }
+
+    // The second line belongs to the Book. It knows what happened at the
+    // Academy, never whether the Reader looked up or saw a notification.
+    static let scenes: [Self] = [
+        Self("moths", "penny-blackletter", "moth moths lamp lamps drawer drawers", "Penny’s night file",
+             "Every lit lamp is a branch of the archive for ten minutes. A moth has already applied for a card.",
+             "Penny sent the card back. The moth had signed it in dust. I think that counts."),
+        Self("commas", "penny-blackletter", "comma commas headline headlines newspaper", "Penny’s correction",
+             "A comma is missing from page four. For ten minutes every pause in a conversation is evidence.",
+             "Penny found the comma in a yawn. It had curled up and gone to sleep.", ladder: true),
+        Self("hinge", "wicker-eddies", "door doors hinge hinges doorway threshold", "Wicker’s alibi",
+             "I agreed to stay on this side of the door for ten minutes. My shadow signed nothing.",
+             "Wicker came back alone. His shadow stayed to see how the door worked.", ladder: true),
+        Self("keys", "zara-finch", "key keys pocket pockets lock locks", "Zara’s spare key",
+             "I’ve put a back way into the Academy for ten minutes. Any pocket with a hole in it will do.",
+             "Zara shut the back way. Three buttons and a very old pea got in."),
+        Self("date", "zara-finch", "date dates chapter beginning calendar", "Zara’s first line",
+             "I’ve borrowed every calendar for ten minutes. I needed a first line. The date will do.",
+             "Zara kept the page blank. She says the date was a whole day long.", ladder: true),
+        Self("rain", "serenity-brown", "rain puddle puddles raindrop raindrops", "Serenity’s puddle",
+             "Oh, the puddles have joined up underneath! Ten whole minutes to be an ocean.",
+             "Serenity tipped out her shoe. There was a very little wave in it."),
+        Self("shortcut", "serenity-brown", "path paths shortcut grass pavement", "Serenity’s shortcut",
+             "I’ve given the paths ten minutes off. The grass has been dying to show us where it goes.",
+             "Serenity’s path came all the way up the stairs. There’s grass under my door.", ladder: true),
+        Self("dash", "pippa-pilcrow", "dash dashes line lines stripe stripes", "Pippa lost a dash",
+             "It ran right off the page and oh, for ten minutes every white stripe in the road is a bit of my sentence.",
+             "Pippa got her dash back. It’s too long for the page now. I let it hang out."),
+        Self("stops", "pippa-pilcrow", "stop stops dot dots period periods button buttons", "Pippa’s full stops",
+             "The full stops got loose, they’ve rolled under everything, for ten minutes nothing can end",
+             "Pippa found one in the bottom of a cup. There. That felt good."),
+        Self("chair", "dr-inkrest", "chair chairs seat seats", "Dr. Inkrest’s visitor",
+             "For ten minutes an empty chair is where the other ending of a story gets to sit.",
+             "Dr. Inkrest says the other ending stayed after everyone left. It liked the chair."),
+        Self("clocks", "dr-vellum", "clock clocks watch watches minute minutes", "Dr. Vellum’s experiment",
+             "I’ve given the clocks ten minutes to disagree. The kitchen clock started early.",
+             "Dr. Vellum put the kitchen clock down as the winner. I didn’t know it was a race.", ladder: true),
+        Self("room", "headmistress-thorne", "room rooms hallway hall corridor", "A notice from Thorne",
+             "One room is excused from the floor plan for ten minutes. It has asked for privacy.",
+             "The Headmistress put the room back. It’s facing the other way.", ladder: true),
+        Self("spoon", "ambrose-trencher", "spoon spoons soup", "Trencher’s tasting",
+             "The spoons remember every soup they’ve been in. I have ten minutes to taste them all.",
+             "Trencher got the recipe out of the spoon. The last ingredient was another spoon.", ladder: true),
+        Self("word", "professor-thaddeus-mook", "word words adjective adjectives", "Professor Mook’s recess",
+             "For ten minutes the adjectives are excused. The sky will have to manage on its own.",
+             "Mook called the adjectives in. Blue wouldn’t come down.")
+    ]
+
+    // The Academy keeps Quiet Hours at the new moon and reads outdoors at
+    // the Luminous Gathering. Choose by the time the visit will actually start.
+    private static let moonScenes: [String: [Self]] = [
+        "New Moon": [
+            Self("quiet-wick", "the-book", "", "Quiet Hours",
+                 "The moon’s out on an errand. For ten minutes every little light is a candle at the Academy.",
+                 "I saved the smallest light. It fits in the dot of an i."),
+            Self("quiet-market", "the-book", "", "The Goblin Market",
+                 "The goblins have ten minutes to sell the dark. It comes in little paper bags with holes in them.",
+                 "I held my bag up to the light. I’d bought a little sky."),
+            Self("quiet-bell", "the-book", "", "Quiet Hours",
+                 "I’ve got my tongue over the Academy bell. For ten minutes even a spoon in a cup will sound enormous.",
+                 "I took my tongue off. The bell whispered thank you.")
+        ],
+        "Full Moon": [
+            Self("gathering-glass", "the-book", "", "The Luminous Gathering",
+                 "We’re reading outside. For ten minutes every window is a page. I’ve got my nose against the glass.",
+                 "One page fogged up. I wrote my name backwards so it would be right for whoever was inside."),
+            Self("gathering-moon", "the-book", "", "The Luminous Gathering",
+                 "The Academy’s reading by moonlight. For ten minutes the moon is allowed to read over everybody’s shoulder.",
+                 "We were all on different pages. The moon laughed first."),
+            Self("gathering-seat", "the-book", "", "The Luminous Gathering",
+                 "The courtyard’s full of people reading. I saved the step beside me for ten minutes. It’s still warm.",
+                 "A little beetle took the seat. I had to turn the pages very slowly.")
+        ]
+    ]
+
+    static func pick(context: BookWorkingContext, history: [BookWorking], seed: Int, opening: () -> Date?)
+        -> (scene: Self, visit: BookVisit, name: String, undertakingID: String?)? {
+        let past = history.filter { $0.status != .cancelled }
+        guard past.last?.visit == nil else { return nil }
+        let usedNotes = Set(history.compactMap { $0.visit?.noteID })
+        let resting = Set(past.filter { context.now.timeIntervalSince($0.createdAt) < 28 * 86_400 }.map(\.recipeID))
+        let cast = NarrativePackRegistry.entities.filter { $0.kind == .character }
+        let available = scenes.filter { scene in
+            !resting.contains(scene.id) && cast.contains(where: { $0.id == scene.actor })
+        }
+        let recent = context.correspondenceDays.flatMap(\.pages).filter {
+            $0.metadata?[CastCorrespondence.sourceKey] != nil && !usedNotes.contains($0.id)
+                && (0..<(21 * 86_400.0)).contains(context.now.timeIntervalSince($0.createdAt))
+        }.sorted { ($0.createdAt, $0.id) > ($1.createdAt, $1.id) }
+        if !recent.isEmpty {
+            let pages = context.correspondenceDays.flatMap(\.pages)
+            for note in recent {
+                guard let sender = CastCorrespondence.senderID(of: note),
+                      let name = cast.first(where: { $0.id == sender })?.name,
+                      let words = BookVisit.subject(note, pages: pages),
+                      let scene = available.first(where: { $0.actor == sender && !$0.words.isDisjoint(with: words) })
+                else { continue }
+                let signature = WritingDeskPlanner.evidenceSignature([note.id], pages: pages)
+                return (scene, BookVisit(after: scene.after, noteID: note.id, signature: signature), name, nil)
+            }
+        }
+        if let start = opening(), let choices = moonScenes[MoonPhaseCalendar.phase(on: start).name] {
+            let last = past.last { working in choices.contains { $0.id == working.recipeID } }
+            if last.map({ start.timeIntervalSince($0.startsAt) > 20 * 86_400 }) ?? true {
+                let index = last.flatMap { previous in choices.firstIndex { $0.id == previous.recipeID } }
+                let scene = choices[index.map { ($0 + 1) % choices.count } ?? (seed % choices.count)]
+                return (scene, BookVisit(after: scene.after), "The Book", nil)
+            }
+        }
+        // Even a Reader without mail can meet someone in the middle of
+        // their own business. Pack ladders need their own authored scenes.
+        let running = context.activeUndertakings.filter { $0.isRunning && $0.resolvedLadderID == "core-\($0.actorID)" }
+        let pool = available.filter { scene in
+            scene.fromCoreLadder && running.contains(where: { $0.actorID == scene.actor })
+        }.flatMap { scene in
+            Array(repeating: scene, count: 1 + min(4, max(0, context.belief[scene.actor] ?? 0)))
+        }
+        guard !pool.isEmpty else { return nil }
+        let scene = pool[seed % pool.count]
+        guard let name = cast.first(where: { $0.id == scene.actor })?.name,
+              let undertaking = running.first(where: { $0.actorID == scene.actor }) else { return nil }
+        return (scene, BookVisit(after: scene.after), name, undertaking.id)
+    }
+}
+
 struct BookWorkingLedger: Codable, Equatable {
     var authority: BookWorkingAuthority = .sealed
     var current: BookWorking?
     var history: [BookWorking] = []
 
     static let empty = BookWorkingLedger()
+
+    /// The desk can still carry the last line the next morning. A widget
+    /// may be seen by anyone, so its version disappears within the pact hours.
+    func visitStory(in days: [BookDay], now: Date, forWidget: Bool = false,
+                    calendar: Calendar = .current) -> ReEnchantedWidgetVisit? {
+        guard authority.isActive(at: now), authority.hasAnOutsideDoorway else { return nil }
+        let working = current?.visit != nil ? current : history.last
+        guard let working, let visit = working.visit,
+              working.status == .arranged || working.status == .elapsed,
+              working.effects.contains(where: { $0.kind == .widgetMark && $0.status == .executed }),
+              let closing = calendar.date(bySettingHour: authority.latestHour, minute: 0, second: 0, of: working.startsAt)
+        else { return nil }
+        let fade = forWidget ? min(closing, working.endsAt.addingTimeInterval(90 * 60))
+                             : working.endsAt.addingTimeInterval(18 * 3600)
+        guard now < fade, visit.stillReadable(in: days, senderID: working.initiatorID) else { return nil }
+        return ReEnchantedWidgetVisit(title: working.title, line: working.summons, after: visit.after,
+                                      startsAt: working.startsAt, endsAt: working.endsAt, fadesAt: fade)
+    }
 
     mutating func advance(to now: Date) {
         guard var working = current, working.endsAt <= now else { return }
@@ -269,7 +457,7 @@ struct BookWorkingLedger: Codable, Equatable {
     }
 
     mutating func recordReturn(workingID: String, at date: Date) {
-        guard let index = history.firstIndex(where: { $0.id == workingID }) else { return }
+        guard let index = history.firstIndex(where: { $0.id == workingID && $0.visit == nil }) else { return }
         history[index].status = .returned
         history[index].returnedAt = date
     }
@@ -298,6 +486,8 @@ struct BookWorkingContext: Equatable {
     var distressActive: Bool
     var activeUndertakings: [CastUndertaking] = []
     var groundingPages: [BookPage] = []
+    var correspondenceDays: [BookDay] = []
+    var belief: [String: Int] = [:]
 }
 
 struct BookWorkingPlan: Equatable {
@@ -328,9 +518,9 @@ enum BookWorkingEngine {
             initiatorID: "the-book",
             initiatorName: "The Book",
             title: "An Opening I Stole",
-            summons: "I've made a small opening in the day. I won't explain it in advance.",
-            invitation: "Let the next ordinary thing choose the plot for forty minutes.",
-            returnPrompt: "What happened in the opening I made? Bring back one exact detail.",
+            summons: BookWorkingGroundingLens.ordinaryThing.outsideInvitation,
+            invitation: BookWorkingGroundingLens.ordinaryThing.outsideInvitation,
+            returnPrompt: "Which two did you catch? Tell me the colour they had in common.",
             durationMinutes: 40
         ),
         Recipe(
@@ -411,7 +601,14 @@ enum BookWorkingEngine {
         // The Book keeps the house keys and occasionally signs its own name;
         // otherwise live character business gets first claim on authorship.
         let bookRecipe = recipes.first(where: { $0.initiatorKind == .book }) ?? recipes[0]
+        func opening(minutes: Int) -> Date? {
+            openStart(authority: ledger.authority, durationMinutes: minutes, events: context.calendarEvents,
+                      now: context.now, seed: recipeSeed, calendar: calendar)
+        }
+        lazy var visitStart = opening(minutes: 10)
         let recipe: Recipe
+        var visit: BookVisit?
+        var visitingUndertakingID: String?
         let isFirstWorking = !ledger.history.contains { $0.status != .cancelled }
         if isFirstWorking {
             // The first proof of the pact belongs to the Book that asked for
@@ -426,6 +623,13 @@ enum BookWorkingEngine {
             // limit, the minimum gap, an open hour. A test never buys the Book
             // an extra errand, it only decides which errand this one is.
             recipe = wanted
+        } else if let pick = VisitingScene.pick(context: context, history: ledger.history, seed: recipeSeed, opening: { visitStart }) {
+            let scene = pick.scene
+            visit = pick.visit
+            visitingUndertakingID = pick.undertakingID
+            recipe = Recipe(id: scene.id, initiatorKind: scene.actor == "the-book" ? .book : .character, initiatorID: scene.actor,
+                            initiatorName: pick.name, title: scene.title, summons: scene.line,
+                            invitation: scene.line, returnPrompt: "", durationMinutes: 10)
         } else if !characterRecipes.isEmpty {
             recipe = recipeSeed % 4 == 0
                 ? bookRecipe
@@ -433,14 +637,7 @@ enum BookWorkingEngine {
         } else {
             recipe = recipes[recipeSeed % recipes.count]
         }
-        guard let start = openStart(
-            authority: ledger.authority,
-            durationMinutes: recipe.durationMinutes,
-            events: context.calendarEvents,
-            now: context.now,
-            seed: recipeSeed,
-            calendar: calendar
-        ) else {
+        guard let start = visit == nil ? opening(minutes: recipe.durationMinutes) : visitStart else {
             return BookWorkingPlan(ledger: ledger, newlyPrepared: nil)
         }
         let end = start.addingTimeInterval(TimeInterval(recipe.durationMinutes * 60))
@@ -454,7 +651,7 @@ enum BookWorkingEngine {
         }
         effects.append(BookWorkingEffect(id: "\(id)-widget", kind: .widgetMark))
         let usedGroundingPageIDs = Set(ledger.history.compactMap { $0.grounding?.sourcePageID })
-        let grounding = recipe.initiatorKind == .book
+        let grounding = visit == nil && recipe.initiatorKind == .book
             ? BookWorkingGrounding.select(from: context.groundingPages, excluding: usedGroundingPageIDs)
             : nil
         let working = BookWorking(
@@ -464,15 +661,16 @@ enum BookWorkingEngine {
             initiatorID: recipe.initiatorID,
             initiatorName: recipe.initiatorName,
             title: recipe.title,
-            summons: recipe.summons,
+            summons: grounding?.lens.outsideInvitation ?? recipe.summons,
             invitation: grounding?.lens.outsideInvitation ?? recipe.invitation,
-            returnPrompt: recipe.returnPrompt,
+            returnPrompt: grounding == nil ? recipe.returnPrompt : "What did you find? Tell me one thing I couldn’t have guessed.",
             createdAt: context.now,
             startsAt: start,
             endsAt: end,
             effects: effects,
-            sourceUndertakingID: running.first(where: { $0.actorID == recipe.initiatorID })?.id,
-            grounding: grounding
+            sourceUndertakingID: visit == nil ? running.first(where: { $0.actorID == recipe.initiatorID })?.id : visitingUndertakingID,
+            grounding: grounding,
+            visit: visit
         )
         ledger.current = working
         return BookWorkingPlan(ledger: ledger, newlyPrepared: working)

@@ -172,6 +172,7 @@ final class BookWorkingsTests: XCTestCase {
         XCTAssertEqual(working.grounding?.sourcePageID, sourcePage.id)
         XCTAssertEqual(working.grounding?.lens, .weatherAndLight)
         XCTAssertEqual(working.invitation, BookWorkingGroundingLens.weatherAndLight.outsideInvitation)
+        XCTAssertEqual(working.summons, working.invitation)
         XCTAssertFalse(working.title.contains(sourceWords))
         XCTAssertFalse(working.summons.contains(sourceWords))
         XCTAssertFalse(working.invitation.contains(sourceWords))
@@ -425,5 +426,154 @@ final class BookWorkingsTests: XCTestCase {
         XCTAssertEqual(receipt.kind, .bookWorking)
         XCTAssertEqual(receipt.questID, "returned-working")
         XCTAssertTrue(receipt.hasWrittenProof)
+    }
+
+    private func pastFirstOpening() -> BookWorkingLedger {
+        var ledger = openLedger()
+        ledger.history = [working(id: "first", createdAt: date(2026, 7, 10, 11),
+                                  startsAt: date(2026, 7, 10, 18), status: .returned)]
+        return ledger
+    }
+
+    func testKeptAnswerCanVisitButTheExchangeStaysHome() throws {
+        let now = date(2026, 7, 20, 10)
+        let letter = BookPage(id: "private-letter", type: .letter, createdAt: date(2026, 7, 17),
+                              promptText: "Letter", userInput: "I have a problem with the filing.",
+                              playerReply: "Try filing the moths under lamps.",
+                              tags: ["sender:penny-blackletter"], origin: .generated)
+        var day = BookDay(id: "mail", date: letter.createdAt, pages: [letter])
+        let exchange = try XCTUnwrap(CastCorrespondence.next(desk: WritingDesk(), days: [day], now: now))
+        let privateLine = "I filed the moths under lamps. The drawer glows now. I can find it with my eyes shut."
+        let surface = try XCTUnwrap(exchange.finishedNote(privateLine))
+        let note = BookPage(id: "private-note", type: .note, createdAt: now, promptText: surface.prompt,
+                            userInput: privateLine, tags: [WritingDeskPlanner.heldTag], origin: .generated,
+                            metadata: surface.payload.metadata)
+        day.pages.append(note)
+        func plan(_ mail: BookDay) -> BookWorkingPlan {
+            BookWorkingEngine.reconcile(ledger: pastFirstOpening(), context: BookWorkingContext(
+                now: now, calendarEvents: [], distressActive: false, correspondenceDays: [mail]
+            ), calendar: calendar)
+        }
+        var ledger = plan(day).ledger
+        let visit = try XCTUnwrap(ledger.current)
+        XCTAssertEqual(visit.visit?.noteID, note.id)
+        XCTAssertEqual(visit.initiatorID, "penny-blackletter")
+        XCTAssertNil(visit.sourceUndertakingID)
+        XCTAssertTrue(visit.summons.contains("moth"))
+        XCTAssertEqual(visit.endsAt.timeIntervalSince(visit.startsAt), 600)
+        XCTAssertTrue(visit.returnPrompt.isEmpty)
+        XCTAssertNil(ledger.visitStory(in: [day], now: now, calendar: calendar))
+        ledger.recordEffect(workingID: visit.id, kind: .widgetMark, succeeded: true, at: now)
+        let story = try XCTUnwrap(ledger.visitStory(in: [day], now: now, forWidget: true, calendar: calendar))
+        XCTAssertNil(story.message(at: now))
+        XCTAssertEqual(story.message(at: visit.startsAt), visit.summons)
+        XCTAssertEqual(story.message(at: visit.endsAt), visit.visit?.after)
+        XCTAssertNil(story.message(at: story.fadesAt))
+        XCTAssertEqual(story.changes(after: now), [visit.startsAt, visit.endsAt, story.fadesAt])
+        let outside = String(decoding: try JSONEncoder().encode(story), as: UTF8.self) + visit.invitation + visit.id
+        for secret in [letter.id, note.id, letter.playerReply, privateLine, "drawer glows"] {
+            XCTAssertFalse(outside.contains(secret))
+        }
+        XCTAssertEqual(try JSONDecoder().decode(BookWorkingLedger.self, from: JSONEncoder().encode(ledger)), ledger)
+        var changed = day
+        changed.pages[0].playerReply = "Try filing the moths under books."
+        XCTAssertNil(ledger.visitStory(in: [changed], now: now, calendar: calendar))
+        XCTAssertNil(plan(changed).newlyPrepared?.visit)
+        day.pages[1].tags.append(ReaderShelf.sealedTag)
+        XCTAssertNil(ledger.visitStory(in: [day], now: now, calendar: calendar))
+        XCTAssertNil(plan(day).newlyPrepared?.visit)
+        XCTAssertNil(ledger.visitStory(in: [], now: now, calendar: calendar))
+    }
+
+    func testVisitUsesAnExistingSlotAndNeverBecomesAnUnansweredErrand() throws {
+        let now = date(2026, 7, 20, 10)
+        let business = try XCTUnwrap(CastUndertakingEngine.seeded(existing: [], now: now)
+            .first { $0.actorID == "wicker-eddies" })
+        var context = BookWorkingContext(now: now, calendarEvents: [], distressActive: false,
+                                         activeUndertakings: [business])
+        func plan(_ ledger: BookWorkingLedger, wanted: String? = nil) -> BookWorkingPlan {
+            BookWorkingEngine.reconcile(ledger: ledger, context: context, preferredRecipeID: wanted, calendar: calendar)
+        }
+        XCTAssertNil(plan(.empty).newlyPrepared)
+        XCTAssertNil(plan(openLedger()).newlyPrepared?.visit)
+        XCTAssertEqual(plan(pastFirstOpening(), wanted: "book-stolen-opening").newlyPrepared?.recipeID,
+                       "book-stolen-opening")
+        context.distressActive = true
+        XCTAssertNil(plan(pastFirstOpening()).newlyPrepared)
+        context.distressActive = false
+        var ledger = plan(pastFirstOpening()).ledger
+        let visit = try XCTUnwrap(ledger.current)
+        XCTAssertNotNil(visit.visit)
+        XCTAssertEqual(visit.sourceUndertakingID, business.id)
+        ledger.recordEffect(workingID: visit.id, kind: .widgetMark, succeeded: true, at: now)
+        ledger.advance(to: visit.endsAt)
+        ledger.recordReturn(workingID: visit.id, at: visit.endsAt)
+        XCTAssertEqual(ledger.history.last?.status, .elapsed)
+        var inputs = BookSourceInputs.empty
+        inputs.bookWorkings = ledger
+        // The older errand was never answered. A visit must not dig it up.
+        inputs.bookWorkings.history[0].status = .elapsed
+        let day = BookDay(id: "visit", date: visit.endsAt, pages: [])
+        XCTAssertTrue(BookWorkingReturnPageSourceAdapter().candidates(
+            for: day, context: CuratorContext.make(for: day), inputs: inputs, now: visit.endsAt
+        ).isEmpty)
+        XCTAssertTrue(WorkingProjector.features(forDay: day, in: GrimoireSlice(
+            days: [day], workings: [visit], calendar: calendar
+        )).isEmpty)
+        context.now = visit.endsAt
+        XCTAssertNil(plan(ledger).newlyPrepared)
+        XCTAssertEqual(ledger.visitStory(in: [], now: context.now, calendar: calendar)?.message(at: context.now),
+                       visit.visit?.after)
+        context.now = now.addingTimeInterval(48 * 3600)
+        let next = try XCTUnwrap(plan(ledger).newlyPrepared)
+        XCTAssertNil(next.visit)
+        ledger.authority.isEnabled = false
+        XCTAssertNil(ledger.visitStory(in: [], now: visit.endsAt, calendar: calendar))
+    }
+
+    func testMoonVisitsUseTheEveningSkyWithoutBorrowingAPage() throws {
+        for (day, phase) in [(14, "New Moon"), (29, "Full Moon")] {
+            let now = date(2026, 7, day, 10)
+            let result = BookWorkingEngine.reconcile(
+                ledger: pastFirstOpening(),
+                context: BookWorkingContext(now: now, calendarEvents: [], distressActive: false,
+                                            groundingPages: [keptLine(1, day: 8)]),
+                calendar: calendar
+            )
+            let working = try XCTUnwrap(result.newlyPrepared)
+            XCTAssertEqual(MoonPhaseCalendar.phase(on: working.startsAt).name, phase)
+            XCTAssertNotNil(working.visit)
+            XCTAssertEqual(working.initiatorKind, .book)
+            XCTAssertNil(working.grounding)
+            XCTAssertEqual(working.invitation, working.summons)
+            XCTAssertFalse(working.summons.contains("?"))
+        }
+    }
+
+    func testNinetyMorningsWithNoMailRespectThePactAndLeaveSpaceBetweenVisits() {
+        for appetite in BookWorkingAppetite.allCases {
+            var ledger = openLedger(appetite: appetite)
+            var plans: [BookWorking] = []
+            for day in 0..<90 {
+                let now = date(2026, 7, 1, 10).addingTimeInterval(Double(day) * 86_400)
+                let plan = BookWorkingEngine.reconcile(
+                    ledger: ledger, context: BookWorkingContext(now: now, calendarEvents: [], distressActive: false),
+                    calendar: calendar
+                )
+                ledger = plan.ledger
+                guard let next = plan.newlyPrepared else { continue }
+                if let last = plans.last {
+                    XCTAssertGreaterThanOrEqual(now.timeIntervalSince(last.createdAt), appetite.minimumGap)
+                    XCTAssertTrue(last.visit == nil || next.visit == nil)
+                }
+                let week = plans.filter { now.timeIntervalSince($0.createdAt) <= 7 * 86_400 }
+                XCTAssertLessThan(week.count, appetite.rollingWeekLimit)
+                if next.visit != nil {
+                    XCTAssertFalse(plans.contains { $0.recipeID == next.recipeID && now.timeIntervalSince($0.createdAt) < 28 * 86_400 })
+                }
+                plans.append(next)
+            }
+            XCTAssertTrue(plans.contains { $0.visit != nil }, "No visits at \(appetite)")
+        }
     }
 }

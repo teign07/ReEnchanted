@@ -56,6 +56,31 @@ final class WritingDeskTests: XCTestCase {
         XCTAssertFalse(WritingDeskPlanner.shouldAsk(WritingDesk(), localBrainReady: true, now: now), "nothing to write, no ask")
     }
 
+    func testBeliefHelpsAWriterWithoutTakingTheWholeDrawer() throws {
+        let favorite = try XCTUnwrap(WritingDeskPlanner.speaker(for: "a", avoiding: [])).id
+        var before = 0
+        var after = 0
+        for index in 0..<128 {
+            let page = "souvenir-\(index)"
+            let ordinary = WritingDeskPlanner.speaker(for: page, avoiding: [])?.id
+            let invested = WritingDeskPlanner.speaker(for: page, avoiding: [], belief: [favorite: 6])?.id
+            if ordinary == favorite {
+                before += 1
+                XCTAssertEqual(invested, favorite)
+            }
+            if invested == favorite { after += 1 }
+        }
+        XCTAssertGreaterThan(after, before)
+        XCTAssertLessThan(after, 128)
+        XCTAssertNotEqual(WritingDeskPlanner.speaker(for: "a", avoiding: [favorite], belief: [favorite: 20])?.id, favorite)
+
+        let archive = days([souvenir("one", hoursAgo: 2), souvenir("two", hoursAgo: 1)])
+        let desk = WritingDeskPlanner.refreshed(WritingDesk(), days: archive + archive, now: now, belief: [favorite: 8])
+        let notes = desk.wants.filter { $0.kind == .castThought }
+        XCTAssertEqual(notes.count, 2)
+        XCTAssertEqual(Set(notes.map(\.speakerID)).count, 2)
+    }
+
     func testTheAskSaysWhatItWantsAndNotWhat() {
         let archive = days([souvenir("fresh", hoursAgo: 5)])
         let desk = WritingDeskPlanner.refreshed(WritingDesk(), days: archive, now: now)
@@ -153,6 +178,91 @@ final class WritingDeskTests: XCTestCase {
     }
 
     // MARK: Thinking jobs
+
+    func testAPrivateInterestBecomesSharedOnlyAfterAKeepAndChangesWithFreshInk() throws {
+        let first = souvenir("list", hoursAgo: 80, text: "Someone left a list of pears on the bus.")
+        let second = souvenir("bowl", hoursAgo: 1, text: "The pears in the blue bowl are leaning together.")
+        let archive = days([first, second])
+        var desk = WritingDeskPlanner.refreshed(WritingDesk(), days: archive, now: now)
+        let idea = try XCTUnwrap(BookPrivateInterest.proposal(desk: desk, days: archive, now: now))
+        XCTAssertTrue(desk.wants.contains(idea.want))
+        var busy = WritingDesk()
+        busy.wants = (0..<WritingDeskPlanner.jobsPerSession).map { index in
+            WritingWant(id: "verdict-\(index)", kind: .noticingVerdict, sourcePageIDs: [], speakerID: "",
+                        createdAt: now, expiresAt: now.addingTimeInterval(3600))
+        } + [idea.want]
+        XCTAssertEqual(WritingDeskPlanner.jobs(for: busy).first, idea.want)
+        XCTAssertEqual(WritingDeskPlanner.jobs(for: busy).count, WritingDeskPlanner.jobsPerSession)
+        XCTAssertNil(idea.previous)
+        XCTAssertEqual(idea.choices, ["pears"])
+        let ask = WritingDeskPlanner.askSurface(desk, day: .day(containing: now), now: now)
+        XCTAssertFalse(ask.payload.body.contains("pears"))
+        XCTAssertNil(idea.surface(from: "DROP"))
+        XCTAssertNil(idea.surface(from: "plums\nI put all the plums in a blue bowl and now there is no room for my ribbon."))
+        XCTAssertNil(idea.surface(from: "pears\nI can tell you keep buying those pears because that blue bowl makes you think of home."))
+
+        let story = "I took the smallest of the pears out of the blue bowl. The others all fell over. I put it back."
+        let aside = "I like pears because they have to lean on one another to stand up."
+        let surface = try XCTUnwrap(idea.surface(from: "pears | \(aside)\n\(story)"))
+        desk.drawer = [WritingDeskPlanner.held(want: idea.want, speakerName: "I", surface: surface, days: archive, now: now)]
+        let saved = try JSONDecoder().decode(WritingDesk.self, from: JSONEncoder().encode(desk))
+        XCTAssertTrue(WritingDeskPlanner.release(saved, days: archive, now: now).ready.isEmpty)
+        let later = now.addingTimeInterval(86_400)
+        let piece = try XCTUnwrap(WritingDeskPlanner.release(saved, days: archive, now: later).ready.first)
+        let offered = WritingDeskPlanner.revealSurface(piece, now: later)
+        XCTAssertEqual(offered.payload.body, story)
+        XCTAssertFalse(SurfaceReadinessState(surface: offered).needsLocalBrainToOpen)
+        XCTAssertNil(BookPrivateInterest.answerAboutTastes(in: [first, second]))
+        XCTAssertFalse(offered.payload.body.contains(aside))
+        let tags = try XCTUnwrap(offered.payload.metadata["tags"]).split(separator: ",").map(String.init)
+        let kept = BookPage(id: "kept", type: .bookNotices, createdAt: later, promptText: offered.prompt,
+                            userInput: story, tags: tags, origin: .generated, metadata: offered.payload.metadata)
+        let shared = [first, second, kept]
+        let interior = BookInteriorState(awakenedAt: now)
+        XCTAssertEqual(BookInteriorAnswerGrounder.answer(to: "What do you like?", interior: interior, keptPages: shared), aside)
+        let next = now.addingTimeInterval(9 * 86_400)
+        var third = souvenir("basket", hoursAgo: 0, text: "I saw pears in a wicker basket at the market.")
+        third.createdAt = next.addingTimeInterval(-3600)
+        XCTAssertNil(BookPrivateInterest.proposal(desk: saved, days: days([first, second, third]), now: next),
+                     "A folded story is not a shared one")
+        let settled = WritingDeskPlanner.settled(saved, days: days(shared), now: next)
+        XCTAssertNil(BookPrivateInterest.proposal(desk: settled, days: days(shared), now: next))
+        let sequel = try XCTUnwrap(BookPrivateInterest.proposal(desk: settled, days: days(shared + [third]), now: next))
+        XCTAssertEqual(sequel.previous, story)
+        XCTAssertEqual(sequel.want.sourcePageIDs, ["list", "bowl", "kept", "basket"])
+        XCTAssertNil(sequel.surface(from: "pears\n\(story)"))
+        XCTAssertNotNil(sequel.surface(from: "pears\nI put the blue bowl in the basket. Now I can carry all the pears without waking the smallest one."))
+        var sealed = first
+        sealed.tags.append(ReaderShelf.sealedTag)
+        XCTAssertNil(BookPrivateInterest.answerAboutTastes(in: [sealed, second, kept]))
+        XCTAssertNil(BookPrivateInterest.proposal(desk: settled, days: days([sealed, second, kept, third]), now: next))
+    }
+
+    func testDraftsRespectSealsEditsSameDayAndHeavyMaterial() throws {
+        let first = souvenir("a", hoursAgo: 72, text: "The pears were wrapped in paper.")
+        let second = souvenir("b", hoursAgo: 1, text: "There were pears on the kitchen chair.")
+        let archive = days([first, second])
+        let idea = try XCTUnwrap(BookPrivateInterest.proposal(desk: WritingDesk(), days: archive, now: now))
+        let surface = try XCTUnwrap(idea.surface(from: "pears\nI pulled the chair up to my table. The pears wanted to see what I was doing."))
+        var desk = WritingDesk()
+        desk.drawer = [WritingDeskPlanner.held(want: idea.want, speakerName: "I", surface: surface, days: archive, now: now)]
+        var edited = first
+        edited.userInput = first.userInput.replacingOccurrences(of: "pears", with: "plums")
+        var sealed = first
+        sealed.tags.append(ReaderShelf.sealedTag)
+        for page in [edited, sealed] {
+            let changed = days([page, second])
+            XCTAssertTrue(WritingDeskPlanner.release(desk, days: changed, now: now).withdrawn.contains(idea.want.id))
+            XCTAssertNil(BookPrivateInterest.proposal(desk: WritingDesk(), days: changed, now: now))
+        }
+        var sameDay = first
+        sameDay.createdAt = second.createdAt
+        var heavy = first
+        heavy.tags.append("grief")
+        for page in [sameDay, heavy] {
+            XCTAssertNil(BookPrivateInterest.proposal(desk: WritingDesk(), days: days([page, second]), now: now))
+        }
+    }
 
     func testVerdictsParseStrictly() {
         XCTAssertEqual(WritingDeskPlanner.parseVerdict("KEEP: ok", now: now)?.keep, true)

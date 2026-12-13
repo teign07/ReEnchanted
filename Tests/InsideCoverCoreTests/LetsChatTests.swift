@@ -58,6 +58,24 @@ final class LetsChatTests: XCTestCase {
         XCTAssertFalse(LetsChatRouter.route("I'm working on a novel about bees").mayAnswerFromInterior)
     }
 
+    func testWhatDoYouLikeKeepsTheSubjectOfTheQuestion() {
+        let book = BookInteriorState(awakenedAt: Date())
+        for question in ["Book, what do you like?", "What are your tastes?", "What are your preferences?"] {
+            XCTAssertTrue(LetsChatRouter.route(question).mayAnswerFromInterior, question)
+            XCTAssertNotNil(BookInteriorAnswerGrounder.answer(to: question, interior: book), question)
+        }
+        let cast = "What do you like about Pippa?"
+        // Pippa's pack may be locked. Respect the same Cast availability as any other question.
+        XCTAssertEqual(LetsChatRouter.route(cast).intent, LetsChatRouter.route("Who is Pippa?").intent)
+        XCTAssertEqual(LetsChatRouter.route("What do you like about Wicker?").intent, .aboutWorld)
+        let reader = "What do you like about me?"
+        XCTAssertTrue(LetsChatRouter.route(reader).isPortrait)
+        for question in [cast, reader, "What do you like about my garden?", "What do you like to read?"] {
+            XCTAssertFalse(LetsChatRouter.route(question).mayAnswerFromInterior, question)
+            XCTAssertNil(BookInteriorAnswerGrounder.answer(to: question, interior: book), question)
+        }
+    }
+
     func testWorldQuestionsGetLoreAndSmallTalkGetsNone() {
         let world = LetsChatRouter.route("Who is Wicker Eddies, really?")
         XCTAssertEqual(world.intent, .aboutWorld)
