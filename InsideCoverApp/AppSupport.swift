@@ -4184,19 +4184,31 @@ enum HealthKitBodyReader {
         async let richerMetrics = optionalDoctorMetrics(store: store)
 
         let night = await sleep
+        let stepCount = await steps
+        let distanceMeters = await distance
+        let activeKilocalories = await energy
+        let metrics = await richerMetrics
+        let extras = await optionalBodyExtras(store: store)
+        // Health answers a "Don't Allow" with silence, not a refusal, so a
+        // denial and an empty store look the same. Neither is a hard day:
+        // `translate` used to read all zeros as LOW and told the reader their
+        // body was "having a hard one".
+        guard stepCount > 0 || distanceMeters > 0 || activeKilocalories > 0 || night.hours > 0
+                || !metrics.isEmpty || extras.extras != nil || extras.lastWorkoutEndedAt != nil else {
+            throw ReaderError.deniedOrEmpty
+        }
         var signal = translate(
-            steps: await steps,
-            distanceMeters: await distance,
-            activeKilocalories: await energy,
+            steps: stepCount,
+            distanceMeters: distanceMeters,
+            activeKilocalories: activeKilocalories,
             sleepHours: night.hours,
-            metrics: await richerMetrics
+            metrics: metrics
         )
         // The night itself, so a kept Page can say how long after waking (or
         // before sleeping) it was written. Kept off `metrics`, which reach
         // prompts and pages as display text.
         signal.sleepStart = night.start
         signal.sleepEnd = night.end
-        let extras = await optionalBodyExtras(store: store)
         signal.extras = extras.extras
         signal.lastWorkoutEndedAt = extras.lastWorkoutEndedAt
         return signal
@@ -4543,18 +4555,31 @@ enum KeepPlaceAsk {
     }
     static let calendarDeclinedAtKey = "bleedCalendarAskDeclinedAt"
 
+    /// The Body tab used to open Apple's Health sheet cold, on first touch.
+    static let healthTitle = "Can I feel how your body's doing?"
+    static let healthMessage = "Steps, sleep, that sort of thing, from Health. I turn it into one small thing to try. iOS will ask you next. Say no and you can just tell me how you are."
+    static let healthDeclinedAtKey = "bodyHealthAskDeclinedAt"
+
     @MainActor
     static func offer(
         title: String = KeepPlaceAsk.title,
         message: String = KeepPlaceAsk.message,
         after delay: Duration = .seconds(1.2),
-        restKey: String = KeepPlaceAsk.declinedAtKey
+        restKey: String = KeepPlaceAsk.declinedAtKey,
+        unprompted: Bool = false
     ) async -> Bool {
         #if canImport(UIKit)
         guard !isResting(key: restKey) else { return false }
         // The kept leaf is still flying away; an alert presented on a
         // controller that is mid-dismissal is silently dropped.
         try? await Task.sleep(for: delay)
+        // A question nobody tapped for never lands over something the reader
+        // is in the middle of: it waits for the desk to be in front and their
+        // hands to be still. A reader who never pauses isn't asked this time,
+        // and isn't marked as declined.
+        if unprompted {
+            guard await ReaderTouchClock.waitForStillness() else { return false }
+        }
         return await withCheckedContinuation { continuation in
             let alert = UIAlertController(title: title, message: message, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "Not now", style: .cancel) { _ in
@@ -4582,6 +4607,61 @@ enum KeepPlaceAsk {
         #endif
     }
 }
+
+/// One start of the app. The desk reshuffles on every start; a live monthly
+/// story scene claims its chair again on each one.
+enum AppLaunch {
+    static let id = String(UUID().uuidString.prefix(8))
+}
+
+#if canImport(UIKit)
+/// When the reader last touched the screen, kept by a recognizer that sees
+/// every touch and claims none, so a question the Book wants to ask can wait
+/// for a pause instead of landing under a finger.
+@MainActor
+enum ReaderTouchClock {
+    private(set) static var lastTouch = Date.distantPast
+    private static var watchedWindows: [ObjectIdentifier] = []
+
+    private final class Watcher: UIGestureRecognizer {
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            ReaderTouchClock.lastTouch = Date()
+            state = .failed
+        }
+    }
+
+    private static var keyWindow: UIWindow? {
+        UIApplication.shared.connectedScenes
+            .compactMap { ($0 as? UIWindowScene)?.keyWindow }
+            .first
+    }
+
+    static func watch() {
+        guard let window = keyWindow, !watchedWindows.contains(ObjectIdentifier(window)) else { return }
+        let watcher = Watcher(target: nil, action: nil)
+        watcher.cancelsTouchesInView = false
+        watcher.delaysTouchesBegan = false
+        watcher.delaysTouchesEnded = false
+        window.addGestureRecognizer(watcher)
+        watchedWindows.append(ObjectIdentifier(window))
+        // Nothing is known about the reader's hands before now.
+        lastTouch = Date()
+    }
+
+    /// True once nothing is presented over the desk and no touch has landed
+    /// for `quiet`; false if that never happens within `limit`.
+    static func waitForStillness(quiet: TimeInterval = 2.5, limit: TimeInterval = 90) async -> Bool {
+        watch()
+        let deadline = Date().addingTimeInterval(limit)
+        while Date() < deadline {
+            let deskInFront = keyWindow?.rootViewController?.presentedViewController == nil
+            if deskInFront, Date().timeIntervalSince(lastTouch) >= quiet { return true }
+            try? await Task.sleep(for: .milliseconds(400))
+        }
+        return false
+    }
+}
+#endif
 
 enum WeatherLocationReader {
     enum ReaderError: LocalizedError {
@@ -6681,7 +6761,7 @@ enum BookWhispers {
             fireAt: working.startsAt,
             title: prompt.title,
             body: prompt.body,
-            prompt: prompt
+            prompt: working.visit == nil ? prompt : nil
         )
         let request = notificationRequest(for: reservation, calendar: calendar)
         var updated: [SeatReservation] = []
@@ -6723,13 +6803,18 @@ enum BookWhispers {
 
     static func cancelWorking(_ working: BookWorking, now: Date = Date()) {
         let candidateID = "book-working-\(working.id)"
-        var reservations = loadReservations()
-        let matches = reservations.filter { $0.candidateID == candidateID }
-        guard !matches.isEmpty else { return }
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: matches.map(\.identifier))
-        reservations.removeAll { $0.candidateID == candidateID }
-        saveReservations(reservations, now: now)
+        // A concurrent refresh may already have copied the old reservation.
+        // Retire that generation and the seat together so it cannot reappear.
+        var reservations: [SeatReservation] = []
+        refreshGeneration.supersedeIf({
+            reservations = loadReservations()
+            return reservations.contains { $0.candidateID == candidateID && $0.fireAt > now }
+        }, perform: {
+            let ids = reservations.filter { $0.candidateID == candidateID && $0.fireAt > now }.map(\.identifier)
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids)
+            reservations.removeAll { $0.candidateID == candidateID && $0.fireAt > now }
+            saveReservations(reservations, now: now)
+        })
     }
     #endif
 
@@ -7776,13 +7861,16 @@ final class PlayerVault {
                     fromServedHistory: decoded.surfaceHistory ?? [:]
                 )
             } else {
-                decoded.firstRunEngaged = []
+                // A new Book starts under the open-leaf rule: nothing served
+                // underneath onboarding may count as seen later.
+                decoded.firstRunEngaged = [FirstRunPageSequence.servedGuidanceMigrationKey]
             }
         }
         // Previously shown introductions stay retired across updates even
-        // if this vault already had the old interaction-only ledger.
+        // if this vault already had the old interaction-only ledger. Once:
+        // since then, a lesson is seen when it's on an open leaf.
         if UserDefaults.standard.bool(forKey: "didCompleteStoryOnboarding") {
-            decoded.firstRunEngaged = FirstRunPageSequence.recordingShownGuidance(
+            decoded.firstRunEngaged = FirstRunPageSequence.promotingLegacyServedGuidance(
                 in: decoded.firstRunEngaged ?? [],
                 history: decoded.surfaceHistory ?? [:]
             )
@@ -8123,6 +8211,7 @@ enum EventKitWriter {
         }
         let event = EKEvent(eventStore: store)
         event.title = working.title
+        if working.visit != nil { event.availability = .free }
         event.notes = [working.invitation, "Arranged by \(working.initiatorName).", marker]
             .joined(separator: "\n\n")
         event.startDate = working.startsAt

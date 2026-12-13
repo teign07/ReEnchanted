@@ -367,6 +367,20 @@ extension ContentView {
         }
     }
 
+    /// The desk's Pagewright introduction, or the compass that comes after it
+    /// (readers past the compass met the Pagewright in the old onboarding).
+    var pagewrightHasBeenIntroduced: Bool {
+        let history = vault.data.surfaceHistory ?? [:]
+        let engaged = Set(vault.data.firstRunEngaged ?? [])
+        return [
+            FirstRunPageSequence.pagewrightIntroSourceID,
+            FirstRunPageSequence.compassIntroductionSourceID,
+            FirstRunPageSequence.compassWhatSourceID
+        ].contains { id in
+            history["source:\(id)"] != nil || engaged.contains("source:\(id)")
+        }
+    }
+
     private func applyBookwideMarginaliaAchievements(completedIDs: Set<String>, announce: Bool) {
         let completedBefore = Set(
             completedMarginaliaAchievementLedger
@@ -377,6 +391,13 @@ extension ContentView {
         let newlyCompleted = completedNow.filter { !completedBefore.contains($0.id) }
         guard !newlyCompleted.isEmpty else {
             didSeedBookwideMarginaliaAchievements = true
+            return
+        }
+        // Night one used to open with the Goblin announcing marks "in
+        // Pagewright" before anything had said what the Pagewright is. Hold
+        // the announcement, unrecorded, until the desk has introduced it; the
+        // marks themselves are already unlocked.
+        if announce, didSeedBookwideMarginaliaAchievements, !pagewrightHasBeenIntroduced {
             return
         }
 
@@ -697,7 +718,20 @@ extension ContentView {
         defer { busySealID = nil }
         BookFeedback.play(.sourceRefresh)
         tutorTouch("seal-body")
-        _ = await refreshHealthKitBodySignal(isUserInitiated: true)
+        // Say why before iOS asks, once. "Not now" opens the Body Page without
+        // Health and rests three days before asking again.
+        var mayReadHealth = true
+        if !didRequestHealthKitBodySignal, HealthKitBodyReader.isAvailable {
+            mayReadHealth = await KeepPlaceAsk.offer(
+                title: KeepPlaceAsk.healthTitle,
+                message: KeepPlaceAsk.healthMessage,
+                after: .seconds(0.2),
+                restKey: KeepPlaceAsk.healthDeclinedAtKey
+            )
+        }
+        if mayReadHealth {
+            _ = await refreshHealthKitBodySignal(isUserInitiated: true)
+        }
         await openManualPage(.body)
     }
 
@@ -1345,9 +1379,11 @@ extension ContentView {
         // only checks it. A reader who skipped from the opening starts it here.
         refreshMonthlyIssueDelivery()
 
+        // Not "the Academy doors are open": on night one nothing has said
+        // what the Academy is, and it opens on evidence later in the week.
         statusMessage = name.isEmpty
-            ? "The Academy doors are open."
-            : "The Academy doors are open, \(name)."
+            ? "Your desk is open. Keep one true thing tonight."
+            : "Your desk is open, \(name). Keep one true thing tonight."
 
         // The explicit free-Book exit bypasses the offer. Readers who finish
         // the proof funnel can see the Standing Order once; everyone still
@@ -1766,12 +1802,47 @@ extension ContentView {
         ))
     }
 
+    /// Invalidate the reservation before awaiting EventKit. A late permission
+    /// result must never put a revoked Working back into the vault.
+    @MainActor
+    func removeWorkingEffects(_ working: BookWorking) {
+        #if canImport(UserNotifications)
+        BookWhispers.cancelWorking(working)
+        #endif
+        if working.effects.contains(where: { $0.kind == .calendarOpening && $0.status != .failed }) {
+            Task { _ = await EventKitWriter.removeBookWorking(working) }
+        }
+    }
+
+    @discardableResult
+    @MainActor
+    func withdrawInvalidVisit(days: [BookDay], distressed: Bool, now: Date) -> Bool {
+        guard var ledger = vault.data.bookWorkings, let working = ledger.current,
+              let visit = working.visit, working.endsAt > now else { return false }
+        let authority = ledger.authority
+        let closedDoor = working.effects.contains {
+            ($0.kind == .calendarOpening && !authority.allowsCalendarOpenings)
+                || ($0.kind == .notificationSummons && !authority.allowsNotificationSummons)
+        }
+        guard distressed || closedDoor || !authority.isActive(at: now)
+                || !visit.stillReadable(in: days, senderID: working.initiatorID) else { return false }
+        _ = ledger.cancelCurrent(at: now)
+        vault.data.bookWorkings = ledger
+        vault.save()
+        removeWorkingEffects(working)
+        surfaceRefreshDate = now
+        return true
+    }
+
     @MainActor
     func tendBookWorkings(now: Date = Date()) async {
-        guard didCompleteStoryOnboarding else { return }
+        guard didCompleteStoryOnboarding, !isArrangingWorking else { return }
+        isArrangingWorking = true
+        defer { isArrangingWorking = false }
         let original = vault.data.bookWorkings ?? .empty
         let context = CuratorContext.make(for: today, recentDays: days)
         let inputs = sourceInputs
+        if withdrawInvalidVisit(days: inputs.days, distressed: context.distress.isActive, now: now) { return }
         // The Book may want this errand to be a particular one, because it is
         // testing one of its own rules. Decided before the planner runs, since
         // the planner is what picks the recipe. Every other gate still applies:
@@ -1791,7 +1862,9 @@ extension ContentView {
                 calendarEvents: calendarEvents,
                 distressActive: context.distress.isActive,
                 activeUndertakings: (vault.data.castUndertakings ?? []).filter(\.isRunning),
-                groundingPages: FirstReading.reflectablePages(in: inputs, today: today)
+                groundingPages: FirstReading.reflectablePages(in: inputs, today: today),
+                correspondenceDays: inputs.days,
+                belief: inputs.entityBeliefOffsets
             ),
             preferredRecipeID: wanted?.recipeID
         )
@@ -1874,6 +1947,16 @@ extension ContentView {
                 succeeded = true
                 detail = "The closed Book carries a private-safe mark."
             }
+            guard let live = vault.data.bookWorkings, live.current?.id == working.id,
+                  live.authority.isActive(at: Date()) else {
+                removeWorkingEffects(working)
+                return
+            }
+            ledger = live
+            if working.visit != nil,
+               withdrawInvalidVisit(days: sourceInputs.days, distressed: DistressSignals.evaluate(day: today).isActive, now: Date()) {
+                return
+            }
             ledger.recordEffect(
                 workingID: working.id,
                 kind: effect.kind,
@@ -1928,18 +2011,12 @@ extension ContentView {
         var ledger = vault.data.bookWorkings ?? .empty
         ledger.authority.isEnabled = false
         let current = ledger.current
+        _ = ledger.cancelCurrent(at: now)
         vault.data.bookWorkings = ledger
         vault.save()
-        if let current {
-            #if canImport(UserNotifications)
-            BookWhispers.cancelWorking(current, now: now)
-            #endif
-            _ = await EventKitWriter.removeBookWorking(current)
-            _ = ledger.cancelCurrent(at: now)
-        }
-        vault.data.bookWorkings = ledger
-        vault.save()
+        if let current { removeWorkingEffects(current) }
         surfaceRefreshDate = now
+        writeWidgetSnapshot()
         refreshBookWhispers()
         statusMessage = "I've put down the house keys. No Working is owed."
     }
@@ -4226,6 +4303,30 @@ extension ContentView {
         return true
     }
 
+    /// The paper and the story around a week, read from the vault as its issue is
+    /// bound and frozen with it: each day's front page and the Cast's letters about
+    /// it, and the month's story so far when the week read none of the story.
+    @MainActor
+    func weeklyWorld(for issue: WeeklyIssue, calendar: Calendar) -> WeeklyWorldMatter? {
+        let readScenes = (vault.data.authoredContentReceipts ?? .empty).receipts.contains { receipt in
+            receipt.channel == .storyScene && receipt.recordedAt >= issue.startDate && receipt.recordedAt < issue.endDate
+        }
+        let standing = readScenes ? nil : StorySoFarPageSourceAdapter.standing(
+            now: issue.endDate.addingTimeInterval(-60),
+            ledger: vault.data.worldEventLifecycle ?? .empty,
+            calendar: calendar
+        )
+        return WeeklyWorldDesk.matter(
+            frontPages: vault.data.bleedFrontPages ?? [],
+            history: vault.data.bleedPrintHistory ?? [],
+            standing: standing,
+            weekReadScenes: readScenes,
+            start: issue.startDate,
+            end: issue.endDate,
+            calendar: calendar
+        )
+    }
+
     /// Carries the exact reading copy to the press. The editor's note and
     /// closing in `WeeklyIssueReader` may have been written during binding, so
     /// rebuilding from the underlying week here would be a quiet substitution.
@@ -4273,7 +4374,7 @@ extension ContentView {
             calendar: publicationCalendar
         ).filter(\.isBindable)
         for candidate in candidates {
-            guard let issue = WeeklyIssue.issue(
+            guard var issue = WeeklyIssue.issue(
                 for: candidate.period,
                 days: days,
                 today: today,
@@ -4283,6 +4384,7 @@ extension ContentView {
                 now: now,
                 calendar: publicationCalendar
             ), mattersByNumber[issue.number] == nil else { continue }
+            issue.world = weeklyWorld(for: issue, calendar: publicationCalendar)
             let matter = WeeklyPublicationMatter(
                 issue: issue,
                 card: WeeklyIssueShareCard.make(
@@ -4657,6 +4759,7 @@ extension ContentView {
         } else if let existing = cachedWeeklyIssueReader?.issue.dedication {
             issue.dedication = existing
         }
+        issue.world = weeklyWorld(for: issue, calendar: calendar)
         // The reader takes over from here; if it was launched from the BookShop,
         // close the shop so the issue can present cleanly over the main body.
         let wasShopOpen = isBookShopPresented
@@ -7378,10 +7481,10 @@ extension ContentView {
                 choice: choice
             )
             context.pulseWorldEvents = retellWorld.pulseOnly
-            context.authoredStoryReceipts = authoredMatter
+            context.authoredStoryReceipts = MonthlyIssueBraidMatter.forTelling(authoredMatter, on: retellsTonight ? Date() : priorPage.createdAt)
 
             var retold = try await braider.braid(day: weavableDay, context: context)
-            retold = MonthlyIssueBraidMatter.binding(authoredMatter, into: retold)
+            retold = MonthlyIssueBraidMatter.binding(authoredMatter, into: retold, on: priorPage.createdAt)
             // Location, weather and clock belong to the original Page. A
             // retelling edits prose; it must not put today's weather on an old
             // night merely because that is what the device can read now.
@@ -8731,6 +8834,60 @@ struct PagewrightPinnedNote: Identifiable, Equatable {
     /// The wording is snapshotted in `text`; its origin keeps the Book's hand
     /// distinct from a note the reader wrote, including in PDF/PNG export.
     var sourceSnippetID: String? = nil
+}
+
+/// The worktable's first-visit walkthrough, kept free of the view so it can
+/// be read and tested on its own.
+enum PagewrightWalkthrough {
+    struct Pose: Equatable {
+        var x: CGFloat
+        var y: CGFloat
+        var width: CGFloat
+        var rotation: Double
+    }
+
+    enum Step: Int, Hashable {
+        case move, mark, keep
+
+        var symbol: String {
+            switch self {
+            case .move: return "hand.draw"
+            case .mark: return "seal"
+            case .keep: return "bookmark"
+            }
+        }
+
+        func line(canKeepHere: Bool) -> String {
+            switch self {
+            case .move:
+                return "I stuck these down crooked. Drag one somewhere better. Pinch it to make it bigger, or twist it with two fingers."
+            case .mark:
+                return "Good. Now tap Marks at the bottom and put one on the page. A flower, a stamp, a little drawing. Anything you like."
+            case .keep:
+                return canKeepHere
+                    ? "That's a Page now. Tap Keep Page at the top and it goes in with the others."
+                    : "That's a Page now. Tap Export at the top, then Keep in Book, and it goes in with the others."
+            }
+        }
+    }
+
+    static func step(moved: Bool, marked: Bool) -> Step {
+        !moved ? .move : (!marked ? .mark : .keep)
+    }
+
+    static func poses(of elements: [PagewrightCanvasElement]) -> [String: Pose] {
+        Dictionary(elements.map { ($0.id, Pose(x: $0.x, y: $0.y, width: $0.width, rotation: $0.rotation)) },
+                   uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Any scrap from the first spread that isn't where the Pagewright left it.
+    static func moved(_ elements: [PagewrightCanvasElement], from start: [String: Pose]) -> Bool {
+        elements.contains { element in
+            guard let pose = start[element.id] else { return false }
+            return abs(element.x - pose.x) > 0.01 || abs(element.y - pose.y) > 0.01
+                || abs(element.width - pose.width) > 0.01 || abs(element.rotation - pose.rotation) > 1
+        }
+    }
 }
 
 struct PagewrightCanvasElement: Identifiable, Equatable {
@@ -10545,6 +10702,13 @@ struct PagewrightSheet: View {
     /// A locked mark the reader tapped: drives the achievement/hint sheet.
     @State private var pendingUnlockMarginalia: IlluminationAsset?
     @State private var activeTutorNote: MarginTutorNote?
+    /// The first time the worktable opens, the Pagewright walks the reader
+    /// through it on the crooked draft: move a scrap, add a mark, keep it.
+    @AppStorage("pagewrightWalkthroughDone") private var walkthroughDone = false
+    @State private var walkthroughPoses: [String: PagewrightWalkthrough.Pose] = [:]
+    @State private var walkthroughMarkBaseline: Int?
+    @State private var walkthroughMoved = false
+    @State private var walkthroughMarked = false
     @State private var marginaliaUnlockNotice: MarginaliaUnlockNotice?
     @State private var hasSeededMarginaliaAchievements = false
 
@@ -10572,6 +10736,75 @@ struct PagewrightSheet: View {
             return "One new mark came loose. The lock stays off."
         }
         return "\(notice.markCount) new marks came loose. The locks stay off."
+    }
+
+    private func markTutorSeen(_ id: String) {
+        var seen = MarginTutorLedger.seenIDs(from: marginTutorSeenData)
+        guard seen.insert(id).inserted else { return }
+        marginTutorSeenData = MarginTutorLedger.encode(seen)
+    }
+
+    private var walkthroughStep: PagewrightWalkthrough.Step? {
+        guard !walkthroughDone else { return nil }
+        return PagewrightWalkthrough.step(moved: walkthroughMoved, marked: walkthroughMarked)
+    }
+
+    private func watchWalkthrough(_ elements: [PagewrightCanvasElement]) {
+        guard !walkthroughDone, !elements.isEmpty else { return }
+        let marks = elements.filter { $0.kind == .marginaliaAsset }.count
+        // The first arranged spread is the "before".
+        guard let baseline = walkthroughMarkBaseline else {
+            walkthroughPoses = PagewrightWalkthrough.poses(of: elements)
+            walkthroughMarkBaseline = marks
+            return
+        }
+        withAnimation(.snappy(duration: 0.25)) {
+            if !walkthroughMoved, PagewrightWalkthrough.moved(elements, from: walkthroughPoses) {
+                walkthroughMoved = true
+            }
+            if walkthroughMoved, !walkthroughMarked, marks > baseline {
+                walkthroughMarked = true
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var walkthroughCard: some View {
+        if let step = walkthroughStep, activeTutorNote == nil, marginaliaUnlockNotice == nil {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: step.symbol)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(BookPalette.lampGold)
+                    .padding(.top, 2)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("THE PAGEWRIGHT · \(step.rawValue + 1) OF 3")
+                        .font(.caption2.weight(.bold))
+                        .tracking(1.4)
+                        .foregroundStyle(BookPalette.nightText.opacity(0.6))
+                    Text(step.line(canKeepHere: experience == .inscription))
+                        .font(.system(.callout, design: .serif))
+                        .foregroundStyle(BookPalette.nightText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                Button {
+                    withAnimation(.easeOut(duration: 0.3)) { walkthroughDone = true }
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(BookPalette.nightText.opacity(0.6))
+                        .padding(6)
+                }
+                .accessibilityLabel("Stop the walkthrough")
+            }
+            .padding(12)
+            .background(BookPalette.nightPanel.opacity(0.94), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(BookPalette.lampGold.opacity(0.35), lineWidth: 1))
+            .padding(.horizontal, 14)
+            .padding(.top, 8)
+            .transition(.move(edge: .top).combined(with: .opacity))
+            .id(step)
+        }
     }
 
     private func tutorTouch(_ id: String) {
@@ -10984,7 +11217,13 @@ struct PagewrightSheet: View {
                 sharedPNGURL = initialPNGURL
                 refreshMarginaliaAchievements(announce: false)
                 hasSeededMarginaliaAchievements = true
-                tutorTouch("scrapbook-studio")
+                if walkthroughDone {
+                    tutorTouch("scrapbook-studio")
+                } else {
+                    // The walkthrough says it all by doing it; the old note
+                    // would only repeat it on a later visit.
+                    markTutorSeen("scrapbook-studio")
+                }
             }
             .onChange(of: format) { _, newFormat in
                 if selectedIDs.isEmpty {
@@ -11041,6 +11280,10 @@ struct PagewrightSheet: View {
                         }
                     }
                 }
+            }
+            .overlay(alignment: .top) { walkthroughCard }
+            .onChange(of: canvasElements) { _, elements in
+                watchWalkthrough(elements)
             }
             .overlay(alignment: .top) {
                 if let notice = marginaliaUnlockNotice {
@@ -14089,6 +14332,7 @@ struct PagewrightSheet: View {
     }
 
     private func keepCurrentDraft() {
+        walkthroughDone = true
         tutorTouch("scrapbook-keep")
         let draft = currentDraft
         let pngURL = sharedPNGURL ?? renderCurrentPNG()
@@ -15660,6 +15904,8 @@ private extension UIFont {
 // meet it afterward.
 struct PlainPageSheet: View {
     let autoRecord: Bool
+    /// What the empty page whispers. An ellipsis, unless something's asked for.
+    var placeholder: String = "…"
     let onKeep: (String, [BookPageMediaAsset]) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -15682,7 +15928,7 @@ struct PlainPageSheet: View {
             VStack(alignment: .leading, spacing: 14) {
                 ZStack(alignment: .topLeading) {
                     if text.isEmpty {
-                        Text("…")
+                        Text(placeholder)
                             .font(.system(.title3, design: .serif))
                             .foregroundStyle(BookPalette.ink.opacity(0.28))
                             .padding(.top, 8)

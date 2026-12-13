@@ -6118,7 +6118,7 @@ struct CapturePageSheet: View {
                     .background(LeafInk.gold.opacity(0.13), in: Circle())
 
                 FolioControlStack(alignment: .leading, spacing: 3) {
-                    Text(metadata["privacy"]?.uppercased() ?? "PUBLIC REFERENCE")
+                    Text((metadata["privacy"]?.readerFacingPrivacyLabel ?? chapter?.name ?? "Chapter").uppercased())
                         .font(.caption2.weight(.black))
                         .foregroundStyle(BookPalette.teal)
                     Text(surface.payload.headline)
@@ -9570,6 +9570,8 @@ struct CapturePageSheet: View {
         let actionTitle = action?.hasPrefix("No ") == true ? "Nothing to do" : "Try this now"
         let provenance = bookRememberedProvenanceLine(metadata)
         let rememberedPage = metadata["rememberedPageID"].flatMap { keptPage(id: $0) }
+        let earlierLeaf = metadata["insideEarlierLeafID"].flatMap { keptPage(id: $0) }
+        let hasIncident = FirstCatchReturn.isReturn(surface) || metadata["insideChapter"] != nil
         let rememberedTextTitle: String
         let rememberedTextOwner = metadata["rememberedTextOwner"]
         if rememberedTextOwner == BookPageOrigin.generated.rawValue
@@ -9584,7 +9586,7 @@ struct CapturePageSheet: View {
 
         return FolioControlStack(alignment: .leading, spacing: 14) {
             ceremonyHeader(
-                title: "I pulled this old Page out.",
+                title: hasIncident ? surface.payload.headline : surface.prompt,
                 subtitle: provenance ?? "You kept it. I kept it too.",
                 symbol: "clock.arrow.circlepath",
                 tint: LeafInk.gold
@@ -9607,7 +9609,7 @@ struct CapturePageSheet: View {
             }
 
             ceremonyFindingCard(
-                title: "It came back because",
+                title: hasIncident ? "What happened in here" : "It came back because",
                 text: reason,
                 symbol: "sparkle.magnifyingglass",
                 tint: BookPalette.teal
@@ -9615,6 +9617,18 @@ struct CapturePageSheet: View {
 
             if let rememberedPage {
                 returnedPageButton(rememberedPage)
+            }
+            if let earlierLeaf, ReaderShelf.isWeavable(earlierLeaf), !earlierLeaf.tags.contains("weaving-forbidden"),
+               let earlierStory = earlierLeaf.metadata?["rhymeReason"]?.nonEmpty {
+                DisclosureGroup("How it started") {
+                    Text(earlierStory)
+                        .font(.system(.body, design: .serif))
+                        .foregroundStyle(BookPalette.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 8)
+                }
+                .tint(BookPalette.teal)
+                .folioControlUnbroken()
             }
 
             if let action {
@@ -17723,7 +17737,8 @@ struct CapturePageSheet: View {
             ledger: PlayerVault.shared.data.castStoryMemories ?? .empty,
             cast: NarrativePackRegistry.knownEntities
                 .filter { $0.kind == .character }
-                .map { (id: $0.id, name: $0.name) }
+                .map { (id: $0.id, name: $0.name) },
+            keptPages: inventoryKeptPages
         )
         let castAnswer = LetsChatCastMemory.answer(to: prompt, recalls: castRecalls)
 
@@ -17763,7 +17778,9 @@ struct CapturePageSheet: View {
                 answer = remembered
                 appLog.info("Let’s Chat answered from the Cast's story memory.")
             } else if route.mayAnswerFromInterior,
-               let interiorAnswer = BookInteriorAnswerGrounder.answer(to: prompt, interior: bookInterior) {
+               let interiorAnswer = BookInteriorAnswerGrounder.answer(
+                   to: prompt, interior: bookInterior, keptPages: inventoryKeptPages
+               ) {
                 answer = interiorAnswer
                 appLog.info("Let’s Chat answered from durable Book interior state.")
             } else if let deterministic = AskTheBookAnswerGrounder.deterministicAnswer(for: memory) {

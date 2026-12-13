@@ -1353,11 +1353,19 @@ enum MonthlyIssuePageMetadata {
 
     static func storyClaimHistoryKey(
         issueID: String, runID: String, dayID: String,
-        contentID: String, nodeID: String?, now: Date
+        contentID: String, nodeID: String?, now: Date, launchID: String? = nil
     ) -> String {
         dailyClaimHistoryKey(issueID: issueID, dayID: dayID)
             + ":beat:\(runID):\(contentID):\(nodeID ?? "leaf"):"
-            + SurfaceCadence.slotID(for: now, hours: storyBeatSlotHours)
+            + storyBeatSlot(now: now, launchID: launchID)
+    }
+
+    /// A live story beat comes back every six hours, and on every start of
+    /// the app, until it is resolved or superseded.
+    static func storyBeatSlot(now: Date, launchID: String?) -> String {
+        let slot = SurfaceCadence.slotID(for: now, hours: storyBeatSlotHours)
+        guard let launchID = launchID?.nonEmpty else { return slot }
+        return slot + ":launch-" + launchID
     }
 }
 
@@ -1538,7 +1546,7 @@ enum MonthlyIssuePageCuration {
         guard let selected = eligible.sorted(by: preferred).first else {
             return nil
         }
-        let prepared = applying(selected, to: page, day: day, ledger: inputs.authoredContentReceipts, now: now)
+        let prepared = applying(selected, to: page, day: day, ledger: inputs.authoredContentReceipts, launchID: inputs.launchID, now: now)
         return MonthlyIssueCatchUp.preparing(prepared, atom: selected.atom, manifest: selected.manifest,
             inputs: inputs, scope: AuthoredContentScope(scopeID: selected.manifest.id, runID: selected.snapshot.runID,
                 phaseID: selected.snapshot.phaseID), snapshot: selected.snapshot, now: now)
@@ -1566,6 +1574,7 @@ enum MonthlyIssuePageCuration {
         to page: SurfacePage,
         day: BookDay,
         ledger: AuthoredContentReceiptLedger,
+        launchID: String? = nil,
         now: Date
     ) -> SurfacePage {
         let atom = match.atom
@@ -1617,7 +1626,7 @@ enum MonthlyIssuePageCuration {
         if atom.channel == .storyScene, atom.occurrence.kind == .untilResolved {
             let node = metadata["authoredStoryNodeID"] ?? "leaf"
             metadata["automaticRecurrenceSlot"] =
-                "authored:\(manifest.id):\(snapshot.runID):\(atom.id):\(node):\(SurfaceCadence.slotID(for: now, hours: MonthlyIssuePageMetadata.storyBeatSlotHours))"
+                "authored:\(manifest.id):\(snapshot.runID):\(atom.id):\(node):\(MonthlyIssuePageMetadata.storyBeatSlot(now: now, launchID: launchID))"
         }
         let missionOffer = atom.missionReturn != nil && atom.interaction == .fieldMission
         metadata["authoredMissionOffer"] = missionOffer ? "true" : "false"
@@ -1635,7 +1644,8 @@ enum MonthlyIssuePageCuration {
             metadata[MonthlyIssuePageMetadata.claimHistoryKey] = atom.isStoryBeat
                 ? MonthlyIssuePageMetadata.storyClaimHistoryKey(
                     issueID: manifest.id, runID: snapshot.runID, dayID: day.id,
-                    contentID: atom.id, nodeID: metadata["authoredStoryNodeID"], now: now
+                    contentID: atom.id, nodeID: metadata["authoredStoryNodeID"], now: now,
+                    launchID: launchID
                   )
                 : MonthlyIssuePageMetadata.dailyClaimHistoryKey(
                     issueID: manifest.id,

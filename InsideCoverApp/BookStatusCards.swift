@@ -1868,6 +1868,10 @@ struct GlowCommandMenu: View {
     var shelf: [GlowShelfBook] = []
     /// A Bound Year member is shown their order, never asked to join.
     var holdsBoundYear = false
+    /// Spend Some Belief's line: what to tap, then what the gift did.
+    var lessonGuide: String? = nil
+    /// The lesson's gift has been given; the Pixie sits on the line now.
+    var lessonGuideFinished = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selectedSection: GlowMenuSection?
@@ -2561,7 +2565,7 @@ struct GlowCommandMenu: View {
                 case .flyleaf:
                     menuButton(
                         title: "The Flyleaf",
-                        detail: "Your unfinished quests, favors, runs, bargains, and errands. Tap one to continue.",
+                        detail: "I tuck the things you've said yes to here until they're done.",
                         systemImage: "bookmark.fill",
                         compact: compact
                     ) {
@@ -2719,8 +2723,42 @@ struct GlowCommandMenu: View {
         )
     }
 
+    /// The Belief lesson's line, at the top of the lists Belief is given in.
+    @ViewBuilder
+    private func lessonGuideCard(compact: Bool) -> some View {
+        if let lessonGuide {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: "sparkles")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(BookPalette.lampGold)
+                    .frame(width: 18)
+                Text(lessonGuide)
+                    .font((compact ? Font.caption : Font.subheadline).weight(.semibold))
+                    .foregroundStyle(BookPalette.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, compact ? 10 : 12)
+            .padding(.vertical, compact ? 8 : 10)
+            .background(BookPalette.lampGold.opacity(0.16), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .stroke(BookPalette.lampGold.opacity(0.55), lineWidth: 1)
+            }
+            .accessibilityElement(children: .combine)
+            .transition(.opacity)
+            // Once the gift is given, she sits on the line that says what it did.
+            .background {
+                PixieGuideProbe(isActive: lessonGuideFinished, priority: 3, activate: {})
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+    }
+
     private func pageBeliefSubmenu(compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
+            lessonGuideCard(compact: compact)
             Picker("Page belief action", selection: $beliefMode) {
                 Text("Give Belief").tag(GlowBeliefMode.give)
                 Text("Take Belief").tag(GlowBeliefMode.take)
@@ -2753,7 +2791,7 @@ struct GlowCommandMenu: View {
                                 .foregroundStyle(BookPalette.ink)
                             Text(page.detail)
                                 .font(compact ? .caption2 : .caption)
-                                .foregroundStyle(BookPalette.ink.opacity(0.66))
+                                .foregroundStyle(BookPalette.ink.opacity(0.82))
                                 .fixedSize(horizontal: false, vertical: true)
                         }
 
@@ -2773,6 +2811,7 @@ struct GlowCommandMenu: View {
                 }
                 .buttonStyle(.bookPress())
                 .accessibilityLabel("\(page.title), \(page.glowName)")
+                .accessibilityHint(page.detail)
             }
         }
         .confirmationDialog(
@@ -2804,65 +2843,77 @@ struct GlowCommandMenu: View {
 
     private func beliefSubmenu(compact: Bool) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            menuButton(
-                title: "The People of the Book",
-                detail: "Real people from your days: who they are, when they went quiet, and (if you choose) into the story.",
-                systemImage: "person.2.wave.2",
-                compact: compact
-            ) {
-                onSelectAction(.openPeopleOfTheBook)
-            }
+            lessonGuideCard(compact: compact)
+            // Spend Some Belief: the names come straight under its line, so
+            // the Pixie lands on one the reader can see. The rest of the
+            // section comes back once the gift is given.
+            if lessonGuide == nil || lessonGuideFinished {
+                menuButton(
+                    title: "The People of the Book",
+                    detail: "Real people from your days: who they are, when they went quiet, and (if you choose) into the story.",
+                    systemImage: "person.2.wave.2",
+                    compact: compact
+                ) {
+                    onSelectAction(.openPeopleOfTheBook)
+                }
 
-            menuButton(
-                title: "The Neighbours",
-                detail: "The things and creatures and spots in your days that turned into somebody.",
-                systemImage: "house.and.flag",
-                compact: compact
-            ) {
-                onSelectAction(.openNeighbours)
-            }
+                menuButton(
+                    title: "The Neighbours",
+                    detail: "The things and creatures and spots in your days that turned into somebody.",
+                    systemImage: "house.and.flag",
+                    compact: compact
+                ) {
+                    onSelectAction(.openNeighbours)
+                }
 
-            Picker("Belief action", selection: $beliefMode) {
-                Text("Give Belief").tag(GlowBeliefMode.give)
-                Text("Take Belief").tag(GlowBeliefMode.take)
-            }
-            .pickerStyle(.segmented)
+                Picker("Belief action", selection: $beliefMode) {
+                    Text("Give Belief").tag(GlowBeliefMode.give)
+                    Text("Take Belief").tag(GlowBeliefMode.take)
+                }
+                .pickerStyle(.segmented)
 
-            Button {
-                onCreateCastMember()
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "plus.circle.fill")
-                        .font(.headline.weight(.bold))
-                        .foregroundStyle(BookPalette.violet)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Invite a new Cast Member")
-                            .font((compact ? Font.caption : Font.subheadline).weight(.bold))
-                            .foregroundStyle(BookPalette.ink)
-                        Text("State what it is, or give me a photo.")
-                            .font(compact ? .caption2 : .caption)
-                            .foregroundStyle(BookPalette.ink.opacity(0.66))
-                            .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    onCreateCastMember()
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.headline.weight(.bold))
+                            .foregroundStyle(BookPalette.violet)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("Invite a new Cast Member")
+                                .font((compact ? Font.caption : Font.subheadline).weight(.bold))
+                                .foregroundStyle(BookPalette.ink)
+                            Text("State what it is, or give me a photo.")
+                                .font(compact ? .caption2 : .caption)
+                                .foregroundStyle(BookPalette.ink.opacity(0.66))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(BookPalette.ink.opacity(0.38))
                     }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.bold))
-                        .foregroundStyle(BookPalette.ink.opacity(0.38))
+                    .padding(.horizontal, compact ? 10 : 12)
+                    .padding(.vertical, compact ? 8 : 10)
+                    .background(BookPalette.violet.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 8, style: .continuous)
+                            .stroke(BookPalette.violet.opacity(0.22), lineWidth: 1)
+                    }
                 }
-                .padding(.horizontal, compact ? 10 : 12)
-                .padding(.vertical, compact ? 8 : 10)
-                .background(BookPalette.violet.opacity(0.12), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke(BookPalette.violet.opacity(0.22), lineWidth: 1)
-                }
+                .buttonStyle(.bookPress())
+                .accessibilityLabel("Invite a new Cast Member")
             }
-            .buttonStyle(.bookPress())
-            .accessibilityLabel("Invite a new Cast Member")
 
+            // Spend Some Belief: the Pixie lands on the first person on the
+            // list. Never the Book itself: the lesson is about giving away.
+            let lessonEntityID = (entities.first { $0.id != "the-book" && $0.kind == NarrativeEntityKind.character.rawValue }
+                ?? entities.first { $0.id != "the-book" })?.id
             ForEach(entities) { entity in
+                let isLessonStep = lessonGuide != nil && !lessonGuideFinished && entity.id == lessonEntityID
                 Button {
                     BookFeedback.play(.select)
+                    if isLessonStep { PixieGuidePerch.shared.pressed() }
                     selectedEntity = entity
                 } label: {
                     HStack(spacing: 10) {
@@ -2887,6 +2938,10 @@ struct GlowCommandMenu: View {
                     .background(.white.opacity(0.28), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 }
                 .buttonStyle(.bookPress())
+                .pixieGuideTarget(isLessonStep, priority: 3, cornerRadius: 8) {
+                    BookFeedback.play(.select)
+                    selectedEntity = entity
+                }
                 .accessibilityLabel("\(entity.name), \(entity.glowName)")
             }
         }

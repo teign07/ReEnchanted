@@ -4983,7 +4983,7 @@ enum AcademyScheduleRegistry {
         ),
         "inkwright-society": AcademySession(
             id: "inkwright-society", kind: .club,
-            name: "The Inkwright Society", leader: "Professor Maxwell Thorne (observing)", leaderEntityID: nil,
+            name: "The Inkwright Society", leader: "Professor Maxwell Thorne (no relation to the Headmistress, observing)", leaderEntityID: nil,
             room: "The Bibliophonic Hall",
             companions: ["Finn Bridges", "Emberheart students with serious notebooks"],
             teaches: "Write, share, workshop: honest first, kind second. Each meeting ends with a burning: a piece read aloud, then ritually burned, its smoke becoming words absorbed into the library ceiling.",
@@ -5997,8 +5997,10 @@ enum ElectiveOfferFallback {
         // add their own punctuation, so strip it to avoid a double period.
         let interest = (surface.payload.metadata["senderInterest"]?.nonEmpty ?? "the ordinary magic of where you live")
             .trimmingCharacters(in: CharacterSet(charactersIn: ". "))
-        let focus = interest.components(separatedBy: ",").first ?? interest
-        let study = localStudy(focus: focus.lowercased())
+        // The place to visit follows what the sender studies first; the
+        // small field note can be about any of their interests.
+        let study = localStudy(focus: (interest.components(separatedBy: ",").first ?? interest).lowercased())
+        let focus = Self.focus(in: interest, seed: surface.id)
         let places = surface.payload.metadata["nearbyPlaces"]?.split(separator: "\n").map(String.init) ?? []
         // Prefer a place whose actual category fits the sender's interests.
         // Ties retain the scout's order; no named destination is invented.
@@ -6028,6 +6030,25 @@ enum ElectiveOfferFallback {
             whyItMatters: "\(sender)'s been secretly studying it. This is for that.",
             practiceShape: "One sentence about what you found and where. Put a real detail in it."
         )
+    }
+
+    /// One of the sender's interests, not always the first, written to sit
+    /// mid-sentence: "has to do with spelling bees", never "with Spelling bees".
+    static func focus(in interest: String, seed: String) -> String {
+        let items = interest.components(separatedBy: ",")
+            .map { item -> String in
+                var item = item.trimmingCharacters(in: .whitespaces)
+                if item.hasPrefix("and ") { item.removeFirst(4) }
+                return item
+            }
+            .filter { !$0.isEmpty }
+        guard !items.isEmpty else { return interest }
+        let index = seed.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7fffffff } % items.count
+        let chosen = items[index]
+        // Lower the first letter unless it starts an acronym ("GPS anchors").
+        let characters = Array(chosen)
+        guard characters.count > 1, characters[0].isUppercase, characters[1].isLowercase else { return chosen }
+        return characters[0].lowercased() + String(characters.dropFirst())
     }
 
     /// Concrete offline studies, keyed to what the sender studies first. The
@@ -12153,6 +12174,28 @@ enum BookGreetingComposer {
 }
 
 enum BookAfterglow {
+    /// When the Reader came here of their own accord, receiving the thing
+    /// is the whole exchange. A photo or recording needs no typed caption.
+    static func reply(to page: BookPage, input: String) -> (acknowledgment: String, invitation: String?) {
+        let kept = keptLine(pageID: page.id)
+        if page.type == .plainPage, page.metadata?["readerOpened"] == "true",
+           !page.tags.contains("first-week-practice") {
+            if input.isEmpty {
+                switch (page.hasReaderPhotograph, page.hasReaderAudioRecording) {
+                case (true, true): return ("I've tucked the sound behind the picture. They fit.", nil)
+                case (true, false): return ("I've made a little window in my paper for this one.", nil)
+                case (false, true): return ("A sound, in a Book. I folded the corner over so it can't get out.", nil)
+                default: break
+                }
+            }
+            return (kept, nil)
+        }
+        guard page.type != .bookRemembered, page.type != .rest,
+              KeepEcho.mayRecall(page), !BookTodayDoorstep.isHeavy(page),
+              ReaderShelf.of(page) == .light else { return (kept, nil) }
+        return (kept, line(for: input, pageType: page.type, pageID: page.id))
+    }
+
     /// The first half of the slip after a keep, when no Cast member answers.
     /// It never names the Page's kind ("the you page"); the Page is right there.
     static func keptLine(pageID: String) -> String {
@@ -12338,9 +12381,9 @@ enum BeliefEconomyPolicy {
     /// reader nothing and teaches it in one sentence.
     static func generationSpendLine(for kind: BeliefGenerationKind, isFirstSpend: Bool) -> String {
         guard isFirstSpend else {
-            return "A little Belief moved into the \(kind.title)."
+            return "\(kind.cost) Belief went into this \(kind.title)."
         }
-        return "A little Belief moved into the \(kind.title). Belief only ever comes from your own noticing: I can't dream without something lived to dream from."
+        return "\(kind.cost) Belief went into this \(kind.title). Your stories run on your own noticing. Keep something you spot out there and you'll earn more."
     }
 
     static func generationKind(for surface: SurfacePage) -> BeliefGenerationKind? {
@@ -12425,7 +12468,7 @@ enum BeliefEconomyPolicy {
         switch surface.type {
         case .mood, .diary, .souvenir, .body, .fuel, .weather, .todaysSky,
              .location, .rest, .plainPage, .aboutYou, .wonderCompass,
-             .pactErrand, .illuminatedPhoto, .quotes, .quip, .calendar,
+             .pactErrand, .wickerDare, .illuminatedPhoto, .quotes, .quip, .calendar,
              .askTheBook, .inkrestOfficeHours, .facultyResearch, .supportGuild,
              .bookConnections, .bookRemembered, .bookNotices, .neighbours, .marginsAtlas,
              .bookPocket:
@@ -14227,9 +14270,9 @@ enum KeepConsequenceReceipt {
         }
 
         if beliefDelta > 0 {
-            lines.append("Your attention kindled \(beliefDelta) Belief.")
+            lines.append("You noticed something and kept it, so you got \(beliefDelta) Belief.")
         } else if beliefDelta < 0 {
-            lines.append("\(abs(beliefDelta)) Belief crossed the threshold with this Page.")
+            lines.append("This Page cost \(abs(beliefDelta)) Belief.")
         }
 
         return Array(lines.prefix(4))

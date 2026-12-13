@@ -3115,10 +3115,7 @@ struct SurfaceCard: View {
     }
 
     private var privacyNote: String? {
-        guard let value = surface.payload.metadata["privacy"], !value.isEmpty else {
-            return nil
-        }
-        return value.capitalized
+        surface.payload.metadata["privacy"]?.readerFacingPrivacyLabel
     }
 
     private var bookActedMargin: (title: String, line: String)? {
@@ -4587,16 +4584,16 @@ struct PageSourceCard: View {
                 .foregroundStyle(BookPalette.ink.opacity(source.isActive ? 1 : 0.62))
                 .lineLimit(1)
 
-            Text(source.note)
+            Text(source.readerDescription)
                 .font(.caption)
-                .foregroundStyle(BookPalette.ink.opacity(0.62))
-                .lineLimit(2)
+                .foregroundStyle(BookPalette.ink.opacity(0.80))
+                .lineLimit(4)
                 .fixedSize(horizontal: false, vertical: true)
 
             Spacer(minLength: 0)
 
             HStack(spacing: 6) {
-                Text(source.cadence)
+                Text(source.privacy == .publicReference ? "Reference" : "Private")
                 Spacer(minLength: 8)
                 Image(systemName: source.privacy == .localSensitive ? "lock.shield" : "lock")
             }
@@ -4604,7 +4601,8 @@ struct PageSourceCard: View {
             .foregroundStyle(BookPalette.ink.opacity(0.50))
         }
         .padding(14)
-        .frame(width: 158, height: 168, alignment: .topLeading)
+        .frame(width: 158, alignment: .topLeading)
+        .frame(minHeight: 168, alignment: .topLeading)
         .parchmentSurface(style: visualStyle, isActive: isOpen)
         .overlay(alignment: .bottomTrailing) {
             MarginaliaImage(name: visualStyle.smallMarginalia, width: 38, opacity: isOpen ? 0.28 : 0.14)
@@ -4843,9 +4841,9 @@ struct SourceToggleRow: View {
                         .foregroundStyle(isEnabled && source.isActive ? visualStyle.accent : BookPalette.ink.opacity(0.48))
                 }
 
-                Text(source.note)
+                Text(source.readerDescription)
                     .font(.caption)
-                    .foregroundStyle(BookPalette.ink.opacity(0.62))
+                    .foregroundStyle(BookPalette.ink.opacity(0.80))
                     .fixedSize(horizontal: false, vertical: true)
             }
 
@@ -6372,9 +6370,9 @@ struct BookWorkingAuthorityCard: View {
             return "The house keys are outside my covers. Open the pact if you want me meddling in an ordinary hour."
         }
         if hasCurrentWorking {
-            return "Something has been arranged. The receipts will tell the truth afterward."
+            return "Something has been arranged. I’m keeping the rest under my tongue."
         }
-        return "\(authority.appetite.detail) Between \(authority.earliestHour):00 and \(authority.latestHour):00; never per-event permission buttons."
+        return "\(authority.appetite.detail) Between \(authority.earliestHour):00 and \(authority.latestHour):00. I get to surprise you."
     }
 }
 
@@ -6421,13 +6419,13 @@ struct BookWorkingAuthoritySheet: View {
                         Toggle("Make openings in Calendar", isOn: $draft.allowsCalendarOpenings)
                             .tint(BookPalette.teal)
                             .bookToggleSound(draft.allowsCalendarOpenings)
-                        Toggle("Use a governed whisper seat", isOn: $draft.allowsNotificationSummons)
+                        Toggle("Use one of my usual notifications", isOn: $draft.allowsNotificationSummons)
                             .tint(BookPalette.lampGold)
                             .bookToggleSound(draft.allowsNotificationSummons)
                     } header: {
                         Text("House keys")
                     } footer: {
-                        Text("Workings use free patches between 5:00 PM and 10:00 PM, leave a fifteen-minute buffer around other events, and never add a third notification seat to a day.")
+                        Text("I visit between 5 and 10 in the evening. I leave fifteen minutes around events I can see and use one of my usual notifications. Sometimes a note you kept gives somebody at the Academy an idea for a ten-minute visit. The calendar, notification and widget get the story. Your note stays here. You owe me nothing for a visit.")
                     }
 
                     Section("What the pact cannot mean") {
@@ -9394,6 +9392,210 @@ private struct AmbientLetterField: View {
     }
 }
 
+/// Where the Pixie should land to show the reader a lesson's next step.
+///
+/// bj, 2026-12-11: she guides the first lessons. She flies to the step's
+/// control and hovers on it until it's done. A step is a control the reader
+/// can press: a lesson's button on the open leaf, a glowing tab on the edge, a
+/// name in the Cast. Each offers itself through `PixieGuideProbe`, in window
+/// coordinates, and the best offer wins (the menu over the desk, the leaf over
+/// the edge). One touch does it all: pressing the control, or touching her
+/// while she sits on it, opens the step, and she eeks and bolts off it.
+@MainActor
+@Observable
+final class PixieGuidePerch {
+    static let shared = PixieGuidePerch()
+
+    struct Landing: Equatable {
+        var owner: ObjectIdentifier
+        var rect: CGRect
+        var since: Date
+        /// Where she was sitting before, so moving between steps is a flight.
+        var from: CGPoint?
+    }
+
+    private(set) var landing: Landing?
+    /// Where and when she last left a step with nothing new to go to, so she
+    /// drifts back to her own business instead of blinking off it.
+    private(set) var released: (from: CGPoint, at: Date)?
+    /// The step was pressed: she eeks and bolts.
+    private(set) var pressedAt: Date?
+
+    private struct Offer {
+        var rect: CGRect
+        var priority: Int
+        var order: Int
+        var activate: () -> Void
+    }
+    @ObservationIgnored private var offers: [ObjectIdentifier: Offer] = [:]
+    @ObservationIgnored private var nextOrder = 0
+
+    private init() {}
+
+    func offer(_ rect: CGRect, priority: Int, from source: AnyObject, activate: @escaping () -> Void) {
+        let owner = ObjectIdentifier(source)
+        if var existing = offers[owner] {
+            let changed = abs(existing.rect.minX - rect.minX) > 0.5 || abs(existing.rect.minY - rect.minY) > 0.5
+                || abs(existing.rect.width - rect.width) > 0.5 || existing.priority != priority
+            existing.activate = activate
+            existing.priority = priority
+            existing.rect = rect
+            offers[owner] = existing
+            // The display link asks every frame; only a move is news.
+            guard changed else { return }
+        } else {
+            nextOrder += 1
+            offers[owner] = Offer(rect: rect, priority: priority, order: nextOrder, activate: activate)
+        }
+        choose()
+    }
+
+    func withdraw(from source: AnyObject) {
+        guard offers.removeValue(forKey: ObjectIdentifier(source)) != nil else { return }
+        choose()
+    }
+
+    /// The reader pressed the step's own control.
+    func pressed() {
+        guard landing != nil else { return }
+        pressedAt = Date()
+    }
+
+    /// The reader touched her while she sat on a step: it opens.
+    func activate() {
+        // The touch reports every move of the finger; one touch is one press.
+        if let pressedAt, Date().timeIntervalSince(pressedAt) < 1 { return }
+        guard let landing, let offer = offers[landing.owner] else { return }
+        pressedAt = Date()
+        offer.activate()
+    }
+
+    private func choose() {
+        let best = offers.max { a, b in
+            (a.value.priority, a.value.order) < (b.value.priority, b.value.order)
+        }
+        let sitting = landing.map { CGPoint(x: $0.rect.midX, y: $0.rect.minY) }
+        guard let best else {
+            if let sitting { released = (sitting, Date()) }
+            landing = nil
+            return
+        }
+        if landing?.owner == best.key {
+            if landing?.rect != best.value.rect { landing?.rect = best.value.rect }
+        } else {
+            landing = Landing(owner: best.key, rect: best.value.rect, since: Date(), from: sitting)
+        }
+    }
+}
+
+/// Offers the view it sits behind as a place for the Pixie to land while
+/// `isActive`. It reads its own place in the window on a light display link,
+/// so it follows a leaf turning, a menu scrolling or a card arriving, which
+/// layout alone never reports.
+struct PixieGuideProbe: UIViewRepresentable {
+    var isActive: Bool
+    var priority: Int
+    var activate: () -> Void
+
+    func makeUIView(context: Context) -> ProbeView {
+        let view = ProbeView()
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+        return view
+    }
+
+    func updateUIView(_ view: ProbeView, context: Context) {
+        view.priority = priority
+        view.activate = activate
+        view.isActive = isActive
+    }
+
+    static func dismantleUIView(_ view: ProbeView, coordinator: ()) {
+        view.isActive = false
+    }
+
+    final class ProbeView: UIView {
+        var priority = 0
+        var activate: () -> Void = {}
+        var isActive = false { didSet { refreshLink() } }
+        private var link: CADisplayLink?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            refreshLink()
+        }
+
+        private func refreshLink() {
+            if isActive, window != nil {
+                guard link == nil else { return }
+                let link = CADisplayLink(target: WeakTarget(self), selector: #selector(WeakTarget.tick))
+                link.preferredFrameRateRange = CAFrameRateRange(minimum: 10, maximum: 30, preferred: 20)
+                link.add(to: .main, forMode: .common)
+                self.link = link
+                tick()
+            } else {
+                link?.invalidate()
+                link = nil
+                PixieGuidePerch.shared.withdraw(from: self)
+            }
+        }
+
+        fileprivate func tick() {
+            guard let window, isActive, isEffectivelyVisible else {
+                PixieGuidePerch.shared.withdraw(from: self)
+                return
+            }
+            let rect = convert(bounds, to: window)
+            guard rect.width > 4, rect.intersects(window.bounds.insetBy(dx: 8, dy: 8)) else {
+                PixieGuidePerch.shared.withdraw(from: self)
+                return
+            }
+            PixieGuidePerch.shared.offer(rect, priority: priority, from: self, activate: activate)
+        }
+
+        private var isEffectivelyVisible: Bool {
+            var view: UIView? = self
+            while let current = view {
+                if current.isHidden || current.alpha < 0.05 { return false }
+                view = current.superview
+            }
+            return true
+        }
+
+        private final class WeakTarget: NSObject {
+            weak var probe: ProbeView?
+            init(_ probe: ProbeView) { self.probe = probe }
+            @objc func tick() { MainActor.assumeIsolated { probe?.tick() } }
+        }
+    }
+}
+
+extension View {
+    /// This view is a lesson's next step while `isActive`: the Pixie lands on
+    /// it, and it glows gold.
+    func pixieGuideTarget(
+        _ isActive: Bool,
+        priority: Int,
+        cornerRadius: CGFloat = 12,
+        activate: @escaping () -> Void
+    ) -> some View {
+        self
+            .overlay {
+                if isActive {
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                        .stroke(BookPalette.lampGold.opacity(0.95), lineWidth: 2)
+                        .shadow(color: BookPalette.lampGold.opacity(0.85), radius: 7)
+                        .allowsHitTesting(false)
+                }
+            }
+            .background {
+                PixieGuideProbe(isActive: isActive, priority: priority, activate: activate)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+    }
+}
+
 /// The Pixie's ear on the room.
 ///
 /// She lives at the app root and the reader types inside the Book, so there has
@@ -9481,7 +9683,11 @@ struct BookPixiePerch: Identifiable, Equatable {
 /// Three rules keep her a character rather than a mascot:
 ///
 /// 1. **She ignores you.** A creature that wants attention is Clippy. She has
-///    her own business and mostly attends to it.
+///    her own business and mostly attends to it. The one exception, by bj's
+///    word (2026-12-11): in the first lessons she shows the reader the next
+///    step, flying to it and hovering there until it's done
+///    (`PixieGuidePerch`). Pressing the step, or touching her on it, opens it,
+///    and she eeks off it like any poke.
 /// 2. **She respects writing.** Editors and presentations still her; a queued
 ///    exclamation gets its answer after the reader finishes.
 /// 3. **Her gifts are physical.** A deliberate shake makes her bring one
@@ -9499,6 +9705,9 @@ struct BookPixieLayer: View {
     /// this is only how she knows where the furniture is worth landing on.
     var bookRect: CGRect = .zero
     var isPaused: Bool = false
+    /// Off when she's only visiting something the reader is using (the
+    /// Belief menu, for a lesson): there she can be touched only on a step.
+    var allowsPoke: Bool = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     @Environment(\.scenePhase) private var scenePhase
@@ -9525,6 +9734,10 @@ struct BookPixieLayer: View {
         // itself so a new word wakes her; the leaf reports it in window space,
         // and she lives in her own.
         let looseWord = LooseWordPerch.shared.rect
+        let guidePerch = PixieGuidePerch.shared
+        let landing = guidePerch.landing
+        let released = guidePerch.released
+        let pressedAt = guidePerch.pressedAt
         return GeometryReader { proxy in
             let size = proxy.size
             // Everything her frames need, read here on the main thread once per
@@ -9539,15 +9752,25 @@ struct BookPixieLayer: View {
                 bookRect: bookRect,
                 fleeCorner: fleeCorner,
                 startledAt: activeFlight?.startedAt ?? pokedAt,
-                delivery: activeFlight
+                delivery: activeFlight,
+                guide: landing.map { landing in
+                    PixieFlight.Guide(
+                        rect: landing.rect.offsetBy(dx: -origin.x, dy: -origin.y),
+                        since: PixieFlight.clock(landing.since),
+                        from: landing.from.map { CGPoint(x: $0.x - origin.x, y: $0.y - origin.y) }
+                    )
+                },
+                guideRelease: released.map { (from: CGPoint(x: $0.from.x - origin.x, y: $0.from.y - origin.y), at: PixieFlight.clock($0.at)) }
             )
+            // At rest (reduced motion, or the Book busy) she still sits on the step.
+            let restTime = flight.guide.map { $0.since + PixieFlight.guideFlight * 2 } ?? 0
             ZStack {
                 if isUnavailable || reduceMotion || voiceOver {
                     // Reduced motion still gets her, simply at rest. Removing her
                     // entirely would take a character out of the room rather than
                     // calming her down.
                     Canvas { context, canvasSize in
-                        flight.draw(in: context, size: canvasSize, time: 0, startle: 0)
+                        flight.draw(in: context, size: canvasSize, time: restTime, startle: 0)
                     }
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
@@ -9590,6 +9813,7 @@ struct BookPixieLayer: View {
                         TimelineView(.animation(minimumInterval: 1 / 30)) { timeline in
                             let now = PixieFlight.clock(timeline.date)
                             if activeFlight == nil, flight.startleStrength(now: now) == 0,
+                               allowsPoke || flight.guide != nil,
                                flight.perchSettle(time: now) > 0.3 {
                                 Circle()
                                     .fill(Color.clear)
@@ -9597,7 +9821,14 @@ struct BookPixieLayer: View {
                                     .frame(width: 48, height: 48)
                                     .position(flight.position(size: size, time: now, startle: 0))
                                     .gesture(DragGesture(minimumDistance: 0).onChanged { _ in
-                                        poke(size: size, flight: flight)
+                                        // On a lesson's step, touching her is
+                                        // touching the step: it opens, and she
+                                        // eeks off it (the press does that).
+                                        if flight.guide != nil {
+                                            PixieGuidePerch.shared.activate()
+                                        } else {
+                                            poke(size: size, flight: flight)
+                                        }
                                     })
                                     .accessibilityLabel("Pippa Pilcrow")
                                     .accessibilityAddTraits(.isButton)
@@ -9616,14 +9847,19 @@ struct BookPixieLayer: View {
                                      dismiss: putScrapAway)
                         .id(cardFlight.startedAt)
                 }
-                if (reduceMotion || voiceOver), !isUnavailable {
+                if (reduceMotion || voiceOver), !isUnavailable, allowsPoke || flight.guide != nil {
                     Button {
-                        deliver(kind: .asked, size: size, flight: flight)
+                        // Sitting on a lesson's step, she is the step.
+                        if flight.guide != nil {
+                            PixieGuidePerch.shared.activate()
+                        } else {
+                            deliver(kind: .asked, size: size, flight: flight)
+                        }
                     } label: {
                         Color.clear.frame(width: 48, height: 48).contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .position(flight.position(size: size, time: 0, startle: 0))
+                    .position(flight.position(size: size, time: restTime, startle: 0))
                     .accessibilityLabel("Pippa Pilcrow")
                     .accessibilityHint("Ask her for a scrap")
                 }
@@ -9633,6 +9869,16 @@ struct BookPixieLayer: View {
                     deliver(kind: .shake, size: size, flight: flight)
                 }
                 .frame(width: 0, height: 0)
+            }
+            .onChange(of: pressedAt) { _, pressed in
+                // A step was pressed, by its control or by touching her on it.
+                // If what it opened already covers her, she's heard, not seen.
+                guard pressed != nil else { return }
+                if isUnavailable {
+                    BookSoundBank.play(.pixie)
+                } else {
+                    poke(size: size, flight: flight)
+                }
             }
             .onChange(of: isUnavailable) { _, unavailable in
                 if unavailable { putScrapAway() }
@@ -9823,6 +10069,19 @@ struct PixieFlight {
     var fleeCorner: CGPoint
     var startledAt: TimeInterval?
     var delivery: PippaDeliveryFlight?
+    /// A lesson's next step, in her coordinates, when she is showing one.
+    var guide: Guide? = nil
+    /// The step she last left with nowhere new to go.
+    var guideRelease: (from: CGPoint, at: TimeInterval)? = nil
+
+    struct Guide {
+        var rect: CGRect
+        var since: TimeInterval
+        var from: CGPoint?
+    }
+
+    /// How long the flight to a step takes.
+    static let guideFlight: Double = 1.3
 
     /// The light she carries.
     private static let lamp = Color(red: 1.0, green: 0.90, blue: 0.68)
@@ -9879,7 +10138,27 @@ struct PixieFlight {
         )
 
         var point = wander
-        if let perch = currentPerch(time: time, size: size) {
+        if let guide {
+            // Showing a step: fly to it and hover on its top edge, bobbing,
+            // until it's done. Nothing else is her business meanwhile.
+            let arrived = guideArrival(time: time, guide: guide)
+            let start = guide.from ?? wander
+            let target = CGPoint(
+                x: guide.rect.midX,
+                y: guide.rect.minY - 6 + CGFloat(sin(time * 3.1)) * 2.5 * CGFloat(arrived)
+            )
+            point = CGPoint(
+                x: start.x + (target.x - start.x) * CGFloat(arrived),
+                y: start.y + (target.y - start.y) * CGFloat(arrived)
+            )
+        } else if let release = guideRelease, time - release.at < Self.guideFlight {
+            // Done with a step: drift back to her own business from where she sat.
+            let away = smooth((time - release.at) / Self.guideFlight)
+            point = CGPoint(
+                x: release.from.x + (wander.x - release.from.x) * CGFloat(away),
+                y: release.from.y + (wander.y - release.from.y) * CGFloat(away)
+            )
+        } else if let perch = currentPerch(time: time, size: size) {
             // Settle onto the perch, sit a while, then lift off again.
             let settle = perchSettle(time: time)
             let target = CGPoint(x: perch.rect.midX, y: perch.rect.minY - 7)
@@ -9968,8 +10247,13 @@ struct PixieFlight {
 
     private static let perchPeriod: Double = 19
 
+    private func guideArrival(time: TimeInterval, guide: Guide) -> Double {
+        smooth((time - guide.since) / Self.guideFlight)
+    }
+
     /// 0 approaching, 1 sitting, back to 0 as she leaves.
     func perchSettle(time: TimeInterval) -> Double {
+        if let guide { return guideArrival(time: time, guide: guide) * 0.94 }
         let phase = (time.truncatingRemainder(dividingBy: Self.perchPeriod) + Self.perchPeriod)
             .truncatingRemainder(dividingBy: Self.perchPeriod) / Self.perchPeriod
         switch phase {
@@ -10728,6 +11012,9 @@ struct OnboardingFlowView: View {
     // naming the same moment even after a relaunch.
     @AppStorage("onboardingDraftArrivalTimestamp") private var arrivalTimestamp = 0.0
     @State private var didRevealOpeningCard = false
+    /// The card arrives under a reader who is still tapping through the
+    /// opening; it only opens its preview once it has settled.
+    @State private var openingCardSettled = false
     @State private var onboardingShareItem: OnboardingShareItem?
     @AppStorage("onboardingDraftPagewrightImagePath") private var onboardingPagewrightImagePath = ""
     @AppStorage("onboardingDraftPagewrightTitle") private var onboardingPagewrightTitle = ""
@@ -10844,7 +11131,8 @@ struct OnboardingFlowView: View {
             title: "Something Small and True",
             detail: "Tell him one exact, unglamorous detail from your actual life.",
             symbol: "mug",
-            difficulty: 42,
+            // 26+ on a d100 is a 75% throw: a safe bet should feel safe.
+            difficulty: 26,
             triumphLine: "You give him one exact, unglamorous detail. It lands so cleanly the sneer slides off his face. A shelf leans closer. “Beginner's luck,” Wicker says, which is what people say when the beginner has just beaten them.",
             holdLine: "The ordinary detail lands square. Wicker was ready for something grand; he wasn't ready for something specific. He recovers a half-beat late. I write the half-beat down.",
             glanceLine: "The detail comes out smaller than you meant. “That's your evidence?” Wicker asks. Zara doesn't rescue you. She only says, “Truth doesn't need to be large.” Annoyingly, it holds.",
@@ -11779,9 +12067,12 @@ struct OnboardingFlowView: View {
         with proxy: ScrollViewProxy,
         delay: Double = 0.08
     ) {
+        // A button the reveal pushed down comes up to the bottom edge, so
+        // what the tap revealed above it stays in view too.
+        let anchor: UnitPoint = id.hasSuffix("-continue") ? .bottom : .top
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             withAnimation(reduceMotion ? .none : .easeOut(duration: 0.30)) {
-                proxy.scrollTo(id, anchor: .top)
+                proxy.scrollTo(id, anchor: anchor)
             }
         }
     }
@@ -12072,7 +12363,7 @@ struct OnboardingFlowView: View {
             "Tap one to hear what it thinks of your Page. Pick the one you like best. It's where your story starts."
             """)
             onboardingChapterAffinityPicker
-            continueButton("Choose this Chapter", disabled: drawnChapterID.isEmpty)
+            continueButton(drawnChapter.map { "Choose \($0.name)" } ?? "Choose this Chapter", disabled: drawnChapterID.isEmpty)
                 .id("onboarding-chapter-continue")
             if drawnChapterID.isEmpty {
                 secondaryOnboardingButton("You pick for me", systemImage: "sparkles") {
@@ -12757,6 +13048,7 @@ struct OnboardingFlowView: View {
         .animation(reduceMotion ? .none : .easeOut(duration: 0.3), value: onboardingOpeningArtifact)
         .contentShape(Rectangle())
         .onTapGesture {
+            guard openingCardSettled else { return }
             previewBookOfYouPage(onboardingOpeningArtifact)
         }
         .accessibilityElement(children: .combine)
@@ -12766,10 +13058,15 @@ struct OnboardingFlowView: View {
             guard !didRevealOpeningCard else { return }
             guard !reduceMotion else {
                 didRevealOpeningCard = true
+                openingCardSettled = true
                 return
             }
             withAnimation(.spring(response: 0.9, dampingFraction: 0.78).delay(0.12)) {
                 didRevealOpeningCard = true
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(1.6))
+                openingCardSettled = true
             }
         }
     }
@@ -15134,6 +15431,7 @@ struct OnboardingFlowView: View {
         withAnimation(reduceMotion ? .none : .spring(response: 0.38, dampingFraction: 0.84)) {
             brainAnswer = fetch ? "yes" : "later"
         }
+        LocalBrainAsks.wasPutOffInOnboarding = !fetch
         if fetch { onFetchBrain(allowsCellular) }
     }
 
@@ -15509,13 +15807,17 @@ struct OnboardingFlowView: View {
                                         .foregroundStyle(BookPalette.ink.opacity(0.84))
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.84)
-	                                    Text(selected ? "CHOSEN" : "READ MORE")
-	                                        .font(.system(size: 12, weight: .black))
-	                                        .foregroundStyle(selected ? BookPalette.nightText : BookPalette.teal)
+                                    // A tap only listens; "Choose" below decides.
+                                    // The badge keeps its size and the name gives way.
+                                    Text(selected ? "LISTENING" : "HEAR IT")
+                                        .font(.system(size: 12, weight: .black))
+                                        .foregroundStyle(selected ? BookPalette.nightText : BookPalette.teal)
                                         .padding(.horizontal, 7)
                                         .padding(.vertical, 3)
                                         .background((selected ? BookPalette.teal : BookPalette.teal.opacity(0.12)), in: Capsule())
                                         .lineLimit(1)
+                                        .fixedSize()
+                                        .layoutPriority(1)
                                 }
 
                                 Text(chapterArgument(for: chapter))
@@ -15560,10 +15862,10 @@ struct OnboardingFlowView: View {
                         .background(BookPalette.paper.opacity(0.72), in: Circle())
 
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("\(chapter.name) it is.")
+                        Text("\(chapter.name), then?")
                             .font(.subheadline.weight(.black))
                             .foregroundStyle(BookPalette.ink.opacity(0.84))
-                        Text("That's where your story starts. The other four will still talk to you. Loudly.")
+                        Text("Choose it and that's where your story starts. Or tap another to hear it out. The other four will still talk to you. Loudly.")
                             .font(.system(.callout, design: .serif))
                             .foregroundStyle(BookPalette.ink.opacity(0.68))
                             .fixedSize(horizontal: false, vertical: true)
@@ -16191,8 +16493,16 @@ struct OnboardingFlowView: View {
             lines.append(("hand.raised", hands.gloss))
         }
         // The Mark is shown as what the Book saw, not as another label to learn.
+        // Quick, Keeper and Clear-Eyed are earned by a line already above; that
+        // line takes the seal rather than being printed twice.
         if let mark = namedRole.mark {
-            lines.append(("seal.fill", mark.evidence))
+            let restated = lines.firstIndex { $0.1 == mark.evidence }
+                ?? (mark.id == "clear-eyed" && recallAnswered && recallRemembered >= 3 ? 0 : nil)
+            if let restated {
+                lines[restated].0 = "seal.fill"
+            } else {
+                lines.append(("seal.fill", mark.evidence))
+            }
         }
         return lines
     }
@@ -17904,7 +18214,9 @@ private struct WickerBonesReveal: View {
                             .font(.caption.weight(.bold))
                             .foregroundStyle(BookPalette.nightText.opacity(0.7))
                         Spacer(minLength: 0)
-                        Text("You threw \(roll), needed \(difficulty)")
+                        // Out of 100, said plainly: "needed 42" alone read
+                        // as a broken scale when a safe bet threw a 1.
+                        Text("\(roll) of 100 · needed \(difficulty)+")
                             .font(.system(size: 11, weight: .black))
                             .foregroundStyle(BookPalette.nightText.opacity(0.5))
                             .monospacedDigit()
@@ -17928,7 +18240,7 @@ private struct WickerBonesReveal: View {
         }
         .shadow(color: BookPalette.ink.opacity(0.34), radius: 18, y: 10)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(badge). You threw \(roll), needed \(difficulty). \(consequence)")
+        .accessibilityLabel("\(badge). You threw \(roll) out of 100, and needed \(difficulty) or more. \(consequence)")
         .task(id: throwID) {
             thrown = false
             revealed = false

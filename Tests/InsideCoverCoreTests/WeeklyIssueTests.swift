@@ -235,10 +235,13 @@ final class WeeklyIssueTests: XCTestCase {
         let issue = candidates(days: days(firstWeekPages()), now: at(7, hour: 10)).first
         let body = issue?.payload.body ?? ""
 
-        XCTAssertTrue(body.contains("The week looked up"))
-        XCTAssertTrue(body.contains("I tried to hold it carefully"))
-        XCTAssertTrue(body.contains("the year are still gathering their coats"))
-        XCTAssertTrue(body.contains("I'll shelve it where it can hum to itself"))
+        // The first issue is week one's binding lesson: it says plainly what
+        // binding is and that the month's book is the paper one.
+        XCTAssertEqual(issue?.payload.headline, "Bind Your First Week")
+        XCTAssertTrue(body.contains("A week ago you opened me for the first time."))
+        XCTAssertTrue(body.contains("This is what binding is."))
+        XCTAssertTrue(body.contains("The month's book is the one that can come to your door on paper."))
+        XCTAssertFalse(body.contains("hum to itself"))
     }
 
     func testAdapterUsesBookOfYouResidueAsIssueMemory() {

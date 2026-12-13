@@ -486,13 +486,12 @@ enum BookTodayProjector {
         now: Date,
         selectionSeed: Int
     ) -> [BookTodayEdition.Beat] {
-        // Week one belongs to the reader. The Academy's own business waits until
-        // enough of their Pages are kept, then arrives all at once, as news.
+        // A new reader is eased into the Academy. Its gossip and moving Belief
+        // reach Book Today on the same slope as the desk, once its people
+        // have been met there and the war has been explained.
         let today = today ?? inputs.days.first { $0.id == dayID }
-        guard FirstWeek.academyIsOpen(inputs: inputs, today: today, now: now) else { return [] }
-        let opening: [BookTodayEdition.Beat] = FirstWeek.academyJustOpened(inputs: inputs, today: today, now: now)
-            ? [.init(kind: .inTheMargins, line: FirstWeek.academyOpeningLine, symbolName: "door.left.hand.open")]
-            : []
+        guard AcademyEnvelopment.allowsAcademyNews(inputs: inputs, today: today, now: now) else { return [] }
+        let opening: [BookTodayEdition.Beat] = []
 
         var candidates: [(line: String, symbolName: String)] = []
         var seenLines: Set<String> = []
@@ -771,7 +770,7 @@ enum BookTodayCensusProjector {
         )
         // Until the Academy has noticed the reader, the census counts the
         // reader's own life, not the Cast's.
-        let academyOpen = FirstWeek.academyIsOpen(inputs: inputs, today: day, now: now)
+        let academyOpen = AcademyEnvelopment.allowsAcademyNews(inputs: inputs, today: day, now: now)
         let visible = academyOpen ? candidates : candidates.filter {
             !Self.academyCensusFamilies.contains($0.family) && !Self.academyCensusFactIDs.contains($0.id)
         }
@@ -1355,7 +1354,10 @@ enum BookTodayCensusProjector {
             family: "book-self",
             value: inputs.bookInterior.autobiography.count,
             symbol: "book.and.wrench.fill",
-            lines: [
+            lines: inputs.bookInterior.autobiography.count == 1 ? [
+                "I remember one thing about becoming this Book.",
+                "I have one memory that belongs to me rather than to you."
+            ] : [
                 "I remember \(inputs.bookInterior.autobiography.count) things about becoming this Book.",
                 "I have \(inputs.bookInterior.autobiography.count) memories that belong to me rather than to you."
             ]
@@ -1715,13 +1717,15 @@ enum BookTodayCensusProjector {
                 "\(greeting) Nothing broke. Several things misbehaved. Kept your place anyway."
             ], key: "\(selectionSeed)|quiet-feral-closing")
         }
-        return variant([
+        // Brag about the numbers only once there are numbers to brag about.
+        let growing = [
             "None of this was here when we began.",
-            "Look what your days dragged in. The numbers are getting interesting.",
+            pageCount >= 12 ? "Look what your days dragged in. The numbers are getting interesting." : nil,
             "I was smaller before you. I have records.",
             "The binding is getting ideas.",
-            "Ordinary days did all this while you were busy inside them."
-        ], key: "\(selectionSeed)|growing-closing")
+            pageCount >= 12 ? "Ordinary days did all this while you were busy inside them." : nil
+        ].compactMap { $0 }
+        return variant(growing, key: "\(selectionSeed)|growing-closing")
     }
 
     /// Return excitement is best when it has receipts. The Book gossips about
@@ -1819,11 +1823,32 @@ enum BookTodayDoorstep {
     /// never a private Page, rotating between openings among the freshest few.
     static func keepsake(day: BookDay, inputs: BookSourceInputs, now: Date, calendar: Calendar,
                          selectionSeed: Int) -> BookTodayEdition.Keepsake? {
+        guard !DistressSignals.evaluate(day: day).isActive else { return nil }
         let cutoff = now.addingTimeInterval(-10 * 86_400)
+        // On the first day back, hold the last page open at its actual
+        // date. Never go hunting through earlier days for a brighter answer.
+        if inputs.quietDays >= NightlyBraidWindow.carryDays, day.capturedPages.isEmpty,
+           let previous = inputs.days.filter({ $0.date < day.date && !$0.capturedPages.isEmpty })
+                .max(by: { $0.date < $1.date }),
+           !DistressSignals.evaluate(day: previous).isActive,
+           let page = previous.capturedPages.filter({ $0.origin == .userAuthored })
+                .max(by: { $0.createdAt < $1.createdAt }),
+           [.plainPage, .souvenir].contains(page.type), BraidPromptBuilder.isBraidEligible(page),
+           let line = InsideTheBook.line(from: page),
+           !inputs.bookReadingBoundaries.contains(where: { $0.id.hasPrefix("remembered:\(page.id):") }),
+           !inputs.bookObservations.contains(where: { $0.evidencePageIDs.contains(page.id) }) {
+            let formatter = DateFormatter()
+            formatter.calendar = calendar
+            formatter.timeZone = calendar.timeZone
+            formatter.setLocalizedDateFormatFromTemplate("dMMMMy")
+            return .init(pageID: page.id, label: "On \(formatter.string(from: page.createdAt)), you wrote",
+                         text: line, photo: nil, aside: "I left my ribbon here. It has a crease now.")
+        }
         let days = (inputs.days.filter { $0.date >= calendar.startOfDay(for: cutoff) } + [day])
             .filter { !DistressSignals.evaluate(day: $0).isActive }
         let pages = days.flatMap(\.pages).filter { page in
             page.createdAt >= cutoff && page.createdAt <= now && page.privacy != .localSensitive && !isHeavy(page)
+                && BraidPromptBuilder.isBraidEligible(page) && ReaderShelf.of(page) == .light
                 && !EditionCurator.defaultPrivateTypes.contains(page.type)
                 && ![.theBleed, .bookOfYou].contains(page.type)
                 && page.weeklyIssueArtifact == nil && page.monthlyEditionArtifact == nil && page.annualEditionArtifact == nil

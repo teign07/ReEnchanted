@@ -12,7 +12,7 @@ final class InstantGratificationTests: StandingOrderGatedTestCase {
             [
                 "This Page is safely inside your Book now.",
                 "I've got enough of your own pages to begin my First Reading.",
-                "Your attention kindled 1 Belief."
+                "You noticed something and kept it, so you got 1 Belief."
             ]
         )
     }

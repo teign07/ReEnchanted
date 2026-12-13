@@ -252,4 +252,44 @@ final class CuratorScheduleAndBreadthTests: XCTestCase {
         )
         XCTAssertTrue(alreadyDelivered.isEmpty)
     }
+
+    /// The desk reshuffles on every start, and the live story beat comes back
+    /// on each one: being served earlier in the same six hours is not enough
+    /// to keep it off a new start's desk.
+    func testALiveStoryBeatClaimsItsChairAgainOnEveryAppStart() {
+        let when = date(12)
+        let day = BookDay(id: BookDay.id(for: when), date: when, pages: [])
+        func scene(launch: String) -> SurfacePage {
+            page(.narrativeOS, id: "beat").withMetadata([
+                MonthlyIssuePageMetadata.issueID: "issue",
+                MonthlyIssuePageMetadata.authoredStoryScene: "true",
+                MonthlyIssuePageMetadata.mayReserve: "true",
+                MonthlyIssuePageMetadata.priority: "spine",
+                MonthlyIssuePageMetadata.claimHistoryKey: MonthlyIssuePageMetadata.storyClaimHistoryKey(
+                    issueID: "issue", runID: "run", dayID: day.id, contentID: "beat",
+                    nodeID: nil, now: when, launchID: launch),
+                "automaticRecurrenceSlot": "authored:issue:run:beat:leaf:"
+                    + MonthlyIssuePageMetadata.storyBeatSlot(now: when, launchID: launch)
+            ])
+        }
+        func reserved(_ candidate: SurfacePage, _ inputs: BookSourceInputs) -> Bool {
+            BookCurator.reservingAuthoredIssuePageIfOwed(
+                in: [page(.weather), page(.quotes)], candidates: [candidate],
+                day: day, inputs: inputs, context: .make(for: day), preferences: .none,
+                mood: CuratorMood.make(inputs: inputs, now: when), now: when, limit: 9
+            ).contains { $0.id == candidate.id }
+        }
+        var inputs = BookSourceInputs.empty
+        inputs.firstRunEngagedKeys = Set(FirstRunPageSequence.stepEngagementKeys)
+        let first = scene(launch: "start-a")
+        XCTAssertTrue(reserved(first, inputs))
+        inputs.surfaceHistory = CuratorVarietyGovernor.recordingServed(
+            keys: first.curatorServedHistoryKeys, into: inputs.surfaceHistory, now: when)
+        XCTAssertFalse(reserved(first, inputs), "One start's desk rebuilds do not march it back in")
+        XCTAssertTrue(reserved(scene(launch: "start-b"), inputs), "A new start brings the beat back")
+        XCTAssertNotEqual(MonthlyIssuePageMetadata.storyBeatSlot(now: when, launchID: "start-a"),
+                          MonthlyIssuePageMetadata.storyBeatSlot(now: when, launchID: "start-b"))
+        XCTAssertEqual(MonthlyIssuePageMetadata.storyBeatSlot(now: when, launchID: nil),
+                       SurfaceCadence.slotID(for: when, hours: MonthlyIssuePageMetadata.storyBeatSlotHours))
+    }
 }

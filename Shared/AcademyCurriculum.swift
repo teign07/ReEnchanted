@@ -403,7 +403,7 @@ enum AcademyCurriculum {
             mode: "Looking back",
             lecture: "Last lesson of the year, and the homework's nice for once. Go back and read what you noticed. All of it. The teaspoons. The pigeons. The light on the stairs. A month you didn't write down shrinks to a smudge. A month you did is full of rooms again. Time's funny like that. Weeks full of new little things feel long when you look back. Weeks that were all the same fold up to nothing. So reading back isn't being soppy. It's proof. It says: I was awake for that. And it shows you what your eyes like best. Then next September you'll know which way to look.",
             twoMinutes: "Think of one small thing you noticed months ago. Write down everything about that day it brings back.",
-            reading: "The Wonder Compass, Appendix G: the Data Reviews",
+            reading: "The Wonder Compass, Appendix F: the Data Reviews",
             practice: glintPractice(
                 "ledger", title: "Read the Ledger",
                 invitation: "Boggle's last homework of the year: read back what you kept. Copy out one thing you noticed. Then write what it brought back, and what it says about what your eyes like.",
@@ -2825,7 +2825,7 @@ enum AcademyCurriculum {
             mode: "The same run, a year on",
             lecture: "Last run of the year. Go back to your very first run, the one from last September, and do it again. Same place. Same time of day if you can. Then look for what's different. The place will have changed. A tree's grown, a shop's shut, somebody's painted their door. You'll have changed too. You'll notice things you'd have walked straight past a year ago. That's the whole year, right there, in one run. Write one sentence about the place, and one about you. Then sit down and let it be the end of something. Next month we start again.",
             twoMinutes: "Think of a place you went a year ago. Write one thing that's probably changed about it, and one thing that's changed about you.",
-            reading: "The Wonder Compass, Appendix G: Your Adventure Through Wonder",
+            reading: "The Wonder Compass, Appendix F: Your Adventure Through Wonder",
             practice: runPractice(
                 "again", title: "Run It Again",
                 invitation: "Stonebrook's last run of the year: go back to your first one. Write one sentence about what changed in you.",

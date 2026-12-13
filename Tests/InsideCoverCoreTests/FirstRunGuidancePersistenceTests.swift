@@ -126,8 +126,8 @@ final class FirstRunGuidancePersistenceTests: XCTestCase {
         let origin = InscriptionOriginPageSourceAdapter()
         let practice = InscriptionApprenticeshipPageSourceAdapter()
         XCTAssertFalse(origin.candidates(for: day, context: CuratorContext.make(for: day), inputs: inputs, now: now).isEmpty)
-        XCTAssertFalse(practice.candidates(for: day, context: CuratorContext.make(for: day), inputs: inputs, now: now).isEmpty)
-        inputs.firstRunEngagedKeys = ["first-door-origin", "first-door-apprenticeship:0"]
+        XCTAssertNotNil(practice.lessonSurface(index: 2, for: day, context: CuratorContext.make(for: day), inputs: inputs))
+        inputs.firstRunEngagedKeys = ["first-door-origin", "first-door-apprenticeship:2"]
         XCTAssertTrue(origin.candidates(for: day, context: CuratorContext.make(for: day), inputs: inputs, now: now).isEmpty)
         XCTAssertTrue(practice.candidates(for: day, context: CuratorContext.make(for: day), inputs: inputs, now: now).isEmpty)
         XCTAssertFalse(requested(.origin, inputs: inputs).payload.body.isEmpty)

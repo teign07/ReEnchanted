@@ -565,6 +565,20 @@ final class BookTodayDoorstepTests: XCTestCase {
                                           experienceProgram: nil, now: now, calendar: calendar, selectionSeed: 7)
     }
 
+    func testLongReturnShowsOneDatedLineAndRespectsASeal() throws {
+        let now = date(16, 8)
+        let then = try XCTUnwrap(calendar.date(byAdding: .day, value: -42, to: now))
+        var old = BookDay.day(containing: then, calendar: calendar)
+        old.pages = [BookPage(id: "bird", type: .souvenir, createdAt: then, promptText: "One thing",
+                              userInput: heron, origin: .userAuthored)]
+        let today = bookDay(16, [])
+        let memory = try XCTUnwrap(edition(today: today, days: [old], at: now) { $0.quietDays = 7 }.keepsake)
+        XCTAssertEqual(memory.text, heron)
+        XCTAssertTrue(memory.label.contains("2026"))
+        old.pages[0].tags.append(ReaderShelf.sealedTag)
+        XCTAssertNil(edition(today: today, days: [old], at: now) { $0.quietDays = 7 }.keepsake)
+    }
+
     func testTheReadersOwnLineComesBackInTheirWords() throws {
         let yesterday = bookDay(15, [BookPage(id: "heron", type: .souvenir, createdAt: date(15, 18),
                                               promptText: "One true sentence", userInput: heron)])

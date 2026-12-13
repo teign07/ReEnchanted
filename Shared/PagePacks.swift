@@ -1518,7 +1518,7 @@ enum MarginTutorCatalog {
         MarginTutorNote(
             id: "seal-camera",
             title: "The Capture Tab",
-            text: "Capture is for things from outside. Bring the Book a photo, a few words, your voice, or a Weather Page, and it turns to the Notes at the back to keep them. Anything counts. A puddle counts."
+            text: "Capture is for things from outside. Bring the Book a photo, a few words, or your voice, and it turns to the Notes at the back to keep them. Anything counts. A puddle counts."
         ),
         MarginTutorNote(
             id: "seal-body",
@@ -1624,6 +1624,11 @@ enum MarginTutorCatalog {
             id: "book-notices",
             title: "I Notice",
             text: "A Notice is the Book catching something in your Pages: two of them touching, a word coming back, your writing hour moving. It only says so when it's seen it enough times. Read it, look at the Pages it used, and tell it if it's wrong. You get the last word."
+        ),
+        MarginTutorNote(
+            id: "neighbours",
+            title: "Neighbours",
+            text: "A Neighbour is something in your real life that's become somebody: the tree you named, the kettle that keeps turning up, the heron by the weir. The Book only asks after one when it's come up in your Pages enough. Tap to say yes, give it a name, or tell the Book it's gone. Nothing becomes a Neighbour unless you say so."
         ),
         MarginTutorNote(
             id: "festival-page",

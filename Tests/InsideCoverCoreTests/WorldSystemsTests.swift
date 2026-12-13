@@ -407,6 +407,15 @@ final class WorldSystemsTests: StandingOrderGatedTestCase {
         XCTAssertTrue(achievements.text.localizedCaseInsensitiveContains("achievement"))
     }
 
+    /// `.neighbours` once mapped to a note that didn't exist, so its first
+    /// touch was silent. Every id the mapping hands out must be in the catalog.
+    func testEveryMappedTutorNoteExists() {
+        for type in BookPageType.allCases {
+            guard let id = MarginTutorCatalog.noteID(for: type) else { continue }
+            XCTAssertNotNil(MarginTutorCatalog.note(for: id), "\(type.rawValue) maps to missing tutor note \(id)")
+        }
+    }
+
     func testMarginTutorCatalogExplainsTheWiderWorld() throws {
         let whatCues = ["This", " is ", " are ", "means", "shows", "lets", "live here", "happens"]
         let whyCues = ["appears", "because", "when", "after", "enough", "real", "starts from"]
@@ -416,7 +425,7 @@ final class WorldSystemsTests: StandingOrderGatedTestCase {
             .narrativeOS, .academyClass, .elective, .gamePage, .gossip, .bookAside,
             .letter, .facultyResearch, .supportGuild, .inkrestOfficeHours,
             .glowInvitation, .wordNegotiation, .castBond, .twoReadings, .bookNotices,
-            .bookJump, .faeBargain, .bookFae, .pactDispatch, .pactVerdict,
+            .neighbours, .bookJump, .faeBargain, .bookFae, .pactDispatch, .pactVerdict,
             .pactErrand, .theBleed
         ]
         for type in types {
@@ -3928,6 +3937,15 @@ final class WorldSystemsTests: StandingOrderGatedTestCase {
         }
 
         XCTAssertTrue(welcomeBody()?.contains("tap Wake my brain") == true)
+        // The button is on the last leaf, not wherever this sentence lands.
+        XCTAssertTrue(welcomeBody()?.contains("Turn to my last leaf") == true)
+
+        // Said "not yet" in onboarding: acknowledged, not asked again.
+        inputs.localBrainWasPutOff = true
+        let putOff = try? XCTUnwrap(welcomeBody())
+        XCTAssertTrue(putOff?.contains("not yet is fine") == true)
+        XCTAssertFalse(putOff?.contains("tap Wake my brain") == true)
+        inputs.localBrainWasPutOff = false
 
         // Said yes in onboarding: the download is under way.
         inputs.localBrainIsFetching = true
@@ -4091,7 +4109,7 @@ final class WorldSystemsTests: StandingOrderGatedTestCase {
         XCTAssertEqual(mission.payload.metadata["firstRunStep"], "first-mission")
         XCTAssertNil(mission.payload.metadata["portraitAsset"])
         XCTAssertFalse(mission.payload.body.contains("Pippa"))
-        XCTAssertTrue(mission.payload.body.contains("Capture seal"))
+        XCTAssertTrue(mission.payload.body.contains("tap Capture on my edge"))
     }
 
     func testWelcomePageDoesNotRepeatAfterBeingServed() {
@@ -4285,12 +4303,16 @@ final class WorldSystemsTests: StandingOrderGatedTestCase {
             now: Date()
         ))
 
+        // Night one was yesterday: today has room for a lesson.
         inputs.surfaceHistory = [
-            "source:labyrinth-welcome": SurfaceHistoryRecord(lastShownAt: Date(), recentShowCount: 1),
-            "source:local-brain-awake": SurfaceHistoryRecord(lastShownAt: Date(), recentShowCount: 1)
+            "source:labyrinth-welcome": SurfaceHistoryRecord(lastShownAt: Date().addingTimeInterval(-86_400), recentShowCount: 1),
+            "source:local-brain-awake": SurfaceHistoryRecord(lastShownAt: Date().addingTimeInterval(-86_400), recentShowCount: 1)
         ]
         inputs.firstRunEngagedKeys = [
             "source:\(FirstRunPageSequence.firstMissionSourceID)",
+            "first-door-apprenticeship:\(FirstRunPageSequence.beliefEarnPracticeIndex)",
+            "first-door-apprenticeship:\(FirstRunPageSequence.beliefSpendPracticeIndex)",
+            "source:\(FirstRunPageSequence.compassIntroductionSourceID)",
             "source:\(FirstRunPageSequence.pagewrightIntroSourceID)",
             "source:labyrinth-welcome",
             "source:local-brain-awake"
@@ -4317,16 +4339,23 @@ final class WorldSystemsTests: StandingOrderGatedTestCase {
 
         inputs.firstRunEngagedKeys.insert("source:\(FirstRunPageSequence.enchantmentIntroSourceID)")
         inputs.calendarIntegrationEnabled = true
-        let afterEnchantment = FirstRunPageSequence.guidedRider(
+        let practice = FirstRunPageSequence.guidedRider(
             for: day,
             context: CuratorContext.make(for: day),
             inputs: inputs,
             now: Date()
         )
-        XCTAssertEqual(afterEnchantment?.sourceID, FirstRunPageSequence.compassIntroductionSourceID)
-        // The idea comes first; the directions belong to the run page after it.
-        XCTAssertTrue(afterEnchantment?.payload.body.contains("mailbox") == true)
-        XCTAssertFalse(afterEnchantment?.payload.body.contains("North · Notice") == true)
+        XCTAssertEqual(practice?.sourceID, FirstRunPageSequence.compassRunIntroSourceID,
+                       "after the spell, out again on the first real run")
+
+        inputs.firstRunEngagedKeys.insert("source:\(FirstRunPageSequence.compassRunIntroSourceID)")
+        let afterTheRun = FirstRunPageSequence.guidedRider(
+            for: day,
+            context: CuratorContext.make(for: day),
+            inputs: inputs,
+            now: Date()
+        )
+        XCTAssertEqual(afterTheRun?.payload.metadata["firstDoorApprenticeshipDay"], "2")
 
     }
 
@@ -4343,11 +4372,14 @@ final class WorldSystemsTests: StandingOrderGatedTestCase {
         ))
         var inputs = BookSourceInputs.empty
         inputs.surfaceHistory = [
-            "source:labyrinth-welcome": SurfaceHistoryRecord(lastShownAt: Date(), recentShowCount: 1),
-            "source:local-brain-awake": SurfaceHistoryRecord(lastShownAt: Date(), recentShowCount: 1)
+            "source:labyrinth-welcome": SurfaceHistoryRecord(lastShownAt: Date().addingTimeInterval(-86_400), recentShowCount: 1),
+            "source:local-brain-awake": SurfaceHistoryRecord(lastShownAt: Date().addingTimeInterval(-86_400), recentShowCount: 1)
         ]
         inputs.firstRunEngagedKeys = [
             "source:\(FirstRunPageSequence.firstMissionSourceID)",
+            "first-door-apprenticeship:\(FirstRunPageSequence.beliefEarnPracticeIndex)",
+            "first-door-apprenticeship:\(FirstRunPageSequence.beliefSpendPracticeIndex)",
+            "source:\(FirstRunPageSequence.compassIntroductionSourceID)",
             "source:\(FirstRunPageSequence.pagewrightIntroSourceID)",
             "source:local-brain-awake"
         ]
@@ -4363,7 +4395,15 @@ final class WorldSystemsTests: StandingOrderGatedTestCase {
 
         XCTAssertEqual(pages?.sourceID, FirstRunPageSequence.enchantmentIntroSourceID)
 
-        inputs.firstRunEngagedKeys.insert("source:\(FirstRunPageSequence.enchantmentIntroSourceID)")
+        // The lessons between: a practice, the Compass and its run, a chat.
+        inputs.firstRunEngagedKeys.formUnion([
+            "source:\(FirstRunPageSequence.enchantmentIntroSourceID)",
+            "first-door-apprenticeship:2",
+            "source:\(FirstRunPageSequence.compassIntroductionSourceID)",
+            "source:\(FirstRunPageSequence.compassRunIntroSourceID)",
+            "first-door-apprenticeship:5",
+            "first-door-apprenticeship:1"
+        ])
         let afterEnchantment = FirstRunPageSequence.guidedRider(
             for: day,
             context: CuratorContext.make(for: day),
@@ -4381,7 +4421,8 @@ final class WorldSystemsTests: StandingOrderGatedTestCase {
             now: Date()
         )
 
-        XCTAssertEqual(afterCalendarDoor?.sourceID, FirstRunPageSequence.compassIntroductionSourceID)
+        XCTAssertEqual(afterCalendarDoor?.payload.metadata["firstDoorApprenticeshipDay"], "4",
+                       "the folio came before the calendar; the bell is last")
     }
 
     func testFirstRunSequenceLeadsWithMissionWhenOnboardingSkippedSouvenir() {
@@ -4417,7 +4458,7 @@ final class WorldSystemsTests: StandingOrderGatedTestCase {
         XCTAssertEqual(pages?.payload.metadata["firstRunStep"], "first-mission")
     }
 
-    func testFirstRunMissionRestsAfterBeingSurfacedOnceWithoutEngagement() {
+    func testFirstRunMissionStaysUntilTheReaderHasHadIt() {
         let day = BookDay.today()
         let now = Date()
         var inputs = BookSourceInputs.empty
@@ -4438,14 +4479,25 @@ final class WorldSystemsTests: StandingOrderGatedTestCase {
         )
         XCTAssertEqual(firstSurface?.sourceID, FirstRunPageSequence.firstMissionSourceID)
 
+        // Put on a desk nobody read: still the mission.
         inputs.surfaceHistory["source:\(FirstRunPageSequence.firstMissionSourceID)"] =
             SurfaceHistoryRecord(lastShownAt: now, recentShowCount: 1)
-
-        let laterDesk = FirstRunPageSequence.guidedRider(
+        XCTAssertEqual(FirstRunPageSequence.guidedRider(
             for: day,
             context: CuratorContext.make(for: day),
             inputs: inputs,
             now: now.addingTimeInterval(60 * 60)
+        )?.sourceID, FirstRunPageSequence.firstMissionSourceID)
+
+        // Had on an open leaf: it rests, without needing a tap.
+        inputs.firstRunEngagedKeys = Set(FirstRunPageSequence.recordingShownGuidance(
+            in: Array(inputs.firstRunEngagedKeys), history: [:], pages: [try! XCTUnwrap(firstSurface)]
+        ))
+        let laterDesk = FirstRunPageSequence.guidedRider(
+            for: day,
+            context: CuratorContext.make(for: day),
+            inputs: inputs,
+            now: now.addingTimeInterval(2 * 60 * 60)
         )
         XCTAssertNotEqual(laterDesk?.sourceID, FirstRunPageSequence.firstMissionSourceID)
     }
@@ -4457,10 +4509,11 @@ final class WorldSystemsTests: StandingOrderGatedTestCase {
         var inputs = BookSourceInputs.empty
         inputs.localBrainIsReady = true
         inputs.calendarIntegrationEnabled = true
+        let nightOne = brainShownAt.addingTimeInterval(-86_400)
         inputs.surfaceHistory = [
-            "source:labyrinth-welcome": SurfaceHistoryRecord(lastShownAt: brainShownAt, recentShowCount: 1),
-            "source:local-brain-awake": SurfaceHistoryRecord(lastShownAt: brainShownAt, recentShowCount: 1),
-            "source:\(FirstRunPageSequence.enchantmentIntroSourceID)": SurfaceHistoryRecord(lastShownAt: brainShownAt, recentShowCount: 1)
+            "source:labyrinth-welcome": SurfaceHistoryRecord(lastShownAt: nightOne, recentShowCount: 1),
+            "source:local-brain-awake": SurfaceHistoryRecord(lastShownAt: nightOne, recentShowCount: 1),
+            "source:\(FirstRunPageSequence.enchantmentIntroSourceID)": SurfaceHistoryRecord(lastShownAt: nightOne, recentShowCount: 1)
         ]
         inputs.firstRunEngagedKeys = [
             "source:\(FirstRunPageSequence.firstMissionSourceID)",
@@ -4647,9 +4700,14 @@ final class WorldSystemsTests: StandingOrderGatedTestCase {
         let day = BookDay.today()
         var inputs = BookSourceInputs.empty
         inputs.calendarIntegrationEnabled = true
+        inputs.selfFacts = inscriptionFacts(startedAt: Date().addingTimeInterval(-86_400))
+        // The Belief lessons and the Compass come first; then the Pagewright.
         inputs.firstRunEngagedKeys = [
             "source:labyrinth-welcome",
-            "source:\(FirstRunPageSequence.firstMissionSourceID)"
+            "source:\(FirstRunPageSequence.firstMissionSourceID)",
+            "first-door-apprenticeship:\(FirstRunPageSequence.beliefEarnPracticeIndex)",
+            "first-door-apprenticeship:\(FirstRunPageSequence.beliefSpendPracticeIndex)",
+            "source:\(FirstRunPageSequence.compassIntroductionSourceID)"
         ]
         let card = try XCTUnwrap(FirstRunPageSequence.guidedRider(
             for: day,
@@ -4680,7 +4738,11 @@ final class WorldSystemsTests: StandingOrderGatedTestCase {
         inputs.firstRunEngagedKeys = [
             "source:labyrinth-welcome",
             "source:\(FirstRunPageSequence.firstMissionSourceID)",
-            "source:\(FirstRunPageSequence.pagewrightIntroSourceID)"
+            "first-door-apprenticeship:\(FirstRunPageSequence.beliefEarnPracticeIndex)",
+            "first-door-apprenticeship:\(FirstRunPageSequence.beliefSpendPracticeIndex)",
+            "source:\(FirstRunPageSequence.pagewrightIntroSourceID)",
+            "source:\(FirstRunPageSequence.compassIntroductionSourceID)",
+            "source:\(FirstRunPageSequence.compassRunIntroSourceID)"
         ]
 
         XCTAssertNil(FirstRunPageSequence.surfaces(
@@ -4694,9 +4756,10 @@ final class WorldSystemsTests: StandingOrderGatedTestCase {
                 for: day,
                 context: CuratorContext.make(for: day),
                 inputs: inputs,
-                now: now
-            )?.sourceID,
-            FirstRunPageSequence.compassIntroductionSourceID
+                now: now.addingTimeInterval(86_400)
+            )?.payload.metadata["firstDoorApprenticeshipDay"],
+            "2",
+            "Without the brain, the next lesson is the belief practice"
         )
         XCTAssertEqual(
             FirstRunPageSequence.pendingLocalBrainUpgrade(inputs: inputs)?.sourceID,
@@ -4803,100 +4866,380 @@ final class WorldSystemsTests: StandingOrderGatedTestCase {
         XCTAssertEqual(merged.filter(\.isReaderActionCommission).count, 1)
     }
 
-    func testDayZeroApprenticeshipDoesNotRepeatTheOnboardingSouvenirAsk() {
-        let now = date(2026, 6, 1, hour: 13, calendar: utcCalendar)
-        let day = BookDay(id: "2026-06-01", date: now, pages: [])
-        var inputs = BookSourceInputs.empty
-        inputs.selfFacts = inscriptionFacts(startedAt: now)
-
-        let pages = InscriptionApprenticeshipPageSourceAdapter().candidates(
-            for: day,
-            context: CuratorContext.make(for: day),
-            inputs: inputs,
-            now: now
-        )
-
-        XCTAssertTrue(pages.isEmpty)
-    }
-
-    func testDayZeroApprenticeshipStillOffersAFirstKeepWhenOnboardingHasNone() {
-        let now = date(2026, 6, 1, hour: 13, calendar: utcCalendar)
-        let day = BookDay(id: "2026-06-01", date: now, pages: [])
-        var inputs = BookSourceInputs.empty
-        inputs.selfFacts = inscriptionFacts(startedAt: now).filter {
-            $0.questionID != "onboarding-first-souvenir"
-        }
-
-        let pages = InscriptionApprenticeshipPageSourceAdapter().candidates(
-            for: day,
-            context: CuratorContext.make(for: day),
-            inputs: inputs,
-            now: now
-        )
-
-        XCTAssertEqual(pages.first?.payload.metadata["firstDoorApprenticeshipDay"], "0")
-        XCTAssertEqual(pages.first?.payload.metadata["curatorActionCommission"], "true")
-    }
-
-    func testInscriptionApprenticeshipSurfacesOneDailyPageDuringFirstWeek() {
-        let calendar = utcCalendar
-        let startedAt = date(2026, 6, 1, hour: 9, calendar: calendar)
-        let now = date(2026, 6, 3, hour: 10, calendar: calendar)
+    func testPracticesAreNeverOfferedByOrdinaryCuration() {
+        let now = date(2026, 6, 3, hour: 13, calendar: utcCalendar)
         let day = BookDay(id: "2026-06-03", date: now, pages: [])
         var inputs = BookSourceInputs.empty
-        inputs.selfFacts = inscriptionFacts(startedAt: startedAt)
+        inputs.selfFacts = inscriptionFacts(startedAt: now.addingTimeInterval(-2 * 86_400))
 
-        let surface = InscriptionApprenticeshipPageSourceAdapter().candidates(
+        let pages = InscriptionApprenticeshipPageSourceAdapter().candidates(
             for: day,
             context: CuratorContext.make(for: day),
             inputs: inputs,
             now: now
-        ).first
+        )
+
+        XCTAssertTrue(pages.isEmpty, "The guided track hands the practices out; curation must not compete")
+    }
+
+    /// One reader, a day at a time: each day's lesson is had on an open leaf
+    /// the day it arrives. Introductions and practices share one queue.
+    private func lessonsByDay(
+        inputs start: BookSourceInputs,
+        startedAt: Date,
+        days: Int,
+        sight: (Int) -> Bool = { _ in true }
+    ) -> [String?] {
+        var inputs = start
+        var sequence: [String?] = []
+        for offset in 1...days {
+            let now = startedAt.addingTimeInterval(Double(offset) * 86_400)
+            let day = BookDay(id: BookDay.id(for: now), date: now, pages: [])
+            let rider = FirstRunPageSequence.guidedRider(
+                for: day, context: CuratorContext.make(for: day), inputs: inputs, now: now
+            )
+            sequence.append(rider.map { $0.payload.metadata["firstDoorApprenticeshipDay"].map { "practice-\($0)" } ?? $0.sourceID })
+            guard let rider else { continue }
+            inputs.surfaceHistory = CuratorVarietyGovernor.recordingServed(
+                keys: rider.curatorServedHistoryKeys, into: inputs.surfaceHistory, now: now
+            )
+            // Asked again the same day, the desk gets the same lesson, never a second.
+            let again = FirstRunPageSequence.guidedRider(
+                for: day, context: CuratorContext.make(for: day), inputs: inputs, now: now.addingTimeInterval(3600)
+            )
+            XCTAssertEqual(again?.id, rider.id, "day \(offset) changed its lesson mid-day")
+            if sight(offset) {
+                inputs.firstRunEngagedKeys = Set(FirstRunPageSequence.recordingShownGuidance(
+                    in: Array(inputs.firstRunEngagedKeys), history: [:], pages: [rider]
+                ))
+                // A Belief lesson stays out for the rest of the day until it's
+                // done; anything else rests once had. Never a second lesson.
+                let later = FirstRunPageSequence.guidedRider(
+                    for: day, context: CuratorContext.make(for: day), inputs: inputs, now: now.addingTimeInterval(7200)
+                )
+                XCTAssertTrue(later == nil || later?.id == rider.id, "day \(offset) offered a second lesson")
+            }
+        }
+        return sequence
+    }
+
+    private func freshReaderInputs(startedAt: Date) -> BookSourceInputs {
+        var inputs = BookSourceInputs.empty
+        inputs.selfFacts = inscriptionFacts(startedAt: startedAt)
+        inputs.calendarIntegrationEnabled = false
+        inputs.firstRunEngagedKeys = [
+            "source:labyrinth-welcome",
+            "source:\(FirstRunPageSequence.firstMissionSourceID)",
+            FirstRunPageSequence.servedGuidanceMigrationKey
+        ]
+        return inputs
+    }
+
+    /// Days 0–7 as the desk is really built: the Curator's nine, the day's
+    /// lesson merged in front, then the Academy eased in. The reader keeps one
+    /// sentence a day and looks at every leaf.
+    func testTheFirstWeekDeskAsBuilt() {
+        let startedAt = date(2026, 6, 1, hour: 13, calendar: utcCalendar)
+        var inputs = freshReaderInputs(startedAt: startedAt)
+        var lessonsSeen = 0
+        var bookLinks = 0
+        let sentences = [
+            "The kettle clicked off just as the rain started.",
+            "A heron stood on the car park roof like it owned it.",
+            "The bus driver waved at another bus driver.",
+            "Someone had chalked a door on the wall by the bins.",
+            "My neighbour's radio played the same song twice.",
+            "The bakery ran out of the good bread by nine.",
+            "A dog waited outside the chemist with its lead in its mouth."
+        ]
+        for offset in 0...7 {
+            let now = startedAt.addingTimeInterval(Double(offset) * 86_400 + 6 * 3600)
+            var kept: [BookPage] = []
+            if offset > 0 {
+                kept = [BookPage(type: .souvenir, createdAt: now.addingTimeInterval(-3600),
+                                 promptText: "Souvenir", userInput: sentences[offset - 1])]
+            }
+            let today = BookDay(id: BookDay.id(for: now), date: now, pages: kept)
+            let context = CuratorContext.make(for: today)
+            let stage = AcademyEnvelopment.stage(inputs: inputs, today: today, now: now)
+            let met = AcademyEnvelopment.met(inputs: inputs)
+            // As the app builds it: a long bench, the day's lesson, the Academy
+            // eased in, the loop at the front, and the first nine leaves shown.
+            var desk = BookCurator.surfacedPages(for: today, context: context, inputs: inputs, now: now,
+                                                 limit: BookDeskRound.explorationBenchCapacity)
+            let rider = FirstRunPageSequence.guidedRider(for: today, context: context, inputs: inputs, now: now)
+            desk = FirstRunPageSequence.mergingGuidedRider(rider, into: desk, limit: BookDeskRound.explorationBenchCapacity)
+            desk = DeskLoop.spine(desk, inputs: inputs, today: today, now: now)
+            desk = Array(AcademyEnvelopment.envelop(desk, inputs: inputs, today: today, now: now).prefix(BookDeskRound.reserveCapacity))
+            // Then the app's re-sorts, which the loop survives.
+            desk = DeskLoop.arranged(FirstWeek.ordered(BookCurator.readingArc(desk)))
+            XCTAssertTrue(desk.prefix(3).contains(where: DeskLoop.goesOut), "day \(offset): no way out at the front")
+            if offset > 0 {
+                XCTAssertTrue(desk.prefix(3).contains(where: DeskLoop.servesBack), "day \(offset): their ink never comes back")
+            }
+
+            let label = "day \(offset)"
+            XCTAssertFalse(desk.isEmpty, "\(label): empty desk")
+            let guidance = desk.filter(FirstRunPageSequence.isInscriptionGuidance)
+            XCTAssertLessThanOrEqual(guidance.count, 1, "\(label): more than one lesson on the desk")
+            if desk.contains(where: { $0.payload.metadata["opensWonderCompassSection"] != nil }) { bookLinks += 1 }
+            // The first written catch is on day 1. Tomorrow it gets to speak
+            // before the lesson, exactly once across these eight openings.
+            let firstReturn = desk.filter(FirstCatchReturn.isReturn)
+            XCTAssertEqual(firstReturn.count, offset == 2 ? 1 : 0, label)
+            if offset == 2 {
+                XCTAssertEqual(desk.first?.payload.metadata["rememberedText"], sentences[0])
+            }
+            if let rider {
+                XCTAssertEqual(desk.prefix(2).map(\.id).contains(rider.id), true, "\(label): the lesson isn't at the front")
+                if !FirstWeek.isDoor(rider) {
+                    XCTAssertEqual(desk.dropFirst(firstReturn.count).first?.id, rider.id, "\(label): the lesson didn't follow the return")
+                }
+                lessonsSeen += 1
+            }
+            if let stage, !stage.warIsOpen {
+                XCTAssertFalse(desk.contains { AcademyEnvelopment.warTypes.contains($0.type) },
+                               "\(label): the Pact War arrived before it was explained")
+            }
+            if let cap = stage?.academyPages {
+                let academy = desk.filter { page in
+                    guard !FirstRunPageSequence.isInscriptionGuidance(page),
+                          !FirstRunPageSequence.isCeremonySurface(page),
+                          !AcademyEnvelopment.hostedTypes.contains(page.type) else { return false }
+                    return AcademyEnvelopment.warTypes.contains(page.type)
+                        || !AcademyEnvelopment.faces(namedIn: page).isEmpty
+                        || AcademyEnvelopment.academyTypes.contains(page.type)
+                }
+                XCTAssertLessThanOrEqual(academy.count, cap, "\(label): too much Academy at once")
+            }
+            let introduced = Set(desk.flatMap { ($0.payload.metadata["castIntroductions"] ?? "").split(separator: ",").map(String.init) })
+            for page in desk {
+                for face in AcademyEnvelopment.faces(namedIn: page) where !met.contains(AcademyEnvelopment.metKey(face)) {
+                    XCTAssertTrue(introduced.contains(face), "\(label): \(face) on \(page.id) was never introduced")
+                }
+            }
+            XCTAssertFalse(desk.contains { $0.id.contains("notes-references") }, "\(label): the Compass bibliography reached the desk")
+            for paper in desk where paper.type == .theBleed {
+                XCTAssertEqual(paper.payload.metadata["bleedIssueNumber"], "\(offset + 1)", "\(label): wrong Bleed issue")
+            }
+            print("FIRST-WEEK \(label) stage=\(stage.map { "\($0.newFaces ?? -1)/\($0.academyPages ?? -1)/\($0.warIsOpen)" } ?? "open"):",
+                  desk.map { "\($0.type.rawValue)/\($0.deskJob.rawValue)[\($0.payload.metadata["castIntroductions"] ?? "")]" }.joined(separator: " "))
+
+            // The reader looks at every leaf, and keeps their sentence.
+            inputs.surfaceHistory = CuratorVarietyGovernor.recordingServed(
+                keys: desk.flatMap(\.curatorServedHistoryKeys), into: inputs.surfaceHistory, now: now
+            )
+            inputs.firstRunEngagedKeys = Set(FirstRunPageSequence.recordingShownGuidance(
+                in: Array(inputs.firstRunEngagedKeys), history: [:], pages: desk
+            )).union(AcademyEnvelopment.metKeys(for: desk))
+            if !kept.isEmpty { inputs.days.append(today) }
+        }
+        XCTAssertGreaterThanOrEqual(lessonsSeen, 6, "a lesson a day for most of the week")
+        XCTAssertEqual(bookLinks, 1, "the week shows where The Wonder Compass is, once")
+    }
+
+    func testFirstWeekTeachesOneLessonADayIntroductionsAndPracticesTogether() {
+        let startedAt = date(2026, 6, 1, hour: 13, calendar: utcCalendar)
+        let sequence = lessonsByDay(inputs: freshReaderInputs(startedAt: startedAt), startedAt: startedAt, days: 12)
+
+        // Belief earned and spent, then out, back, out again, the week read
+        // back on its last day, the reader's own beliefs and voice, and the
+        // tools that aren't the loop last. (In the app, keeping the first
+        // Belief lesson's sentence puts the second on the desk the same day.)
+        XCTAssertEqual(sequence, [
+            "practice-\(FirstRunPageSequence.beliefEarnPracticeIndex)",
+            "practice-\(FirstRunPageSequence.beliefSpendPracticeIndex)",
+            FirstRunPageSequence.compassIntroductionSourceID,
+            FirstRunPageSequence.pagewrightIntroSourceID,
+            FirstRunPageSequence.compassRunIntroSourceID,
+            "practice-6",
+            "practice-2",
+            "practice-5",
+            "practice-1",
+            BookPageSourceRegistry.source(for: .calendar).id,
+            "practice-4",
+            nil
+        ])
+    }
+
+    func testABeliefLessonStaysOutUntilDoneThatDay() {
+        let startedAt = date(2026, 6, 1, hour: 13, calendar: utcCalendar)
+        var inputs = freshReaderInputs(startedAt: startedAt)
+        let now = startedAt.addingTimeInterval(86_400)
+        let day = BookDay(id: BookDay.id(for: now), date: now, pages: [])
+        func rider(at time: Date) -> SurfacePage? {
+            let today = BookDay(id: BookDay.id(for: time), date: time, pages: [])
+            return FirstRunPageSequence.guidedRider(for: today, context: CuratorContext.make(for: today), inputs: inputs, now: time)
+        }
+        let earn = rider(at: now)
+        XCTAssertEqual(earn?.payload.metadata["beliefLesson"], "earn")
+        // Seen on an open leaf, not done: still today's lesson after a relaunch.
+        inputs.surfaceHistory = CuratorVarietyGovernor.recordingServed(
+            keys: earn?.curatorServedHistoryKeys ?? [], into: inputs.surfaceHistory, now: now)
+        inputs.firstRunEngagedKeys = Set(FirstRunPageSequence.recordingShownGuidance(
+            in: Array(inputs.firstRunEngagedKeys), history: [:], pages: [earn].compactMap { $0 }))
+        XCTAssertEqual(rider(at: now.addingTimeInterval(3600))?.payload.metadata["beliefLesson"], "earn")
+
+        // Done: the spend lesson is owed (the app puts it on the leaf at once).
+        inputs.firstRunEngagedKeys.insert(FirstRunPageSequence.beliefEarnedKey)
+        XCTAssertNotNil(FirstRunPageSequence.pendingLessons(for: day, context: CuratorContext.make(for: day), inputs: inputs, now: now)
+            .first { $0.key == "first-door-apprenticeship:\(FirstRunPageSequence.beliefSpendPracticeIndex)" })
+
+        // Skipped instead: the next day moves on rather than asking again.
+        inputs.firstRunEngagedKeys.remove(FirstRunPageSequence.beliefEarnedKey)
+        let tomorrow = now.addingTimeInterval(86_400)
+        XCTAssertEqual(rider(at: tomorrow)?.payload.metadata["beliefLesson"], "spend")
+    }
+
+    func testBeliefPracticeUsesTheReadersOwnBelief() {
+        let startedAt = date(2026, 6, 1, hour: 9, calendar: utcCalendar)
+        let now = startedAt.addingTimeInterval(2 * 86_400)
+        let day = BookDay(id: BookDay.id(for: now), date: now, pages: [])
+        let surface = InscriptionApprenticeshipPageSourceAdapter().lessonSurface(
+            index: 2, for: day, context: CuratorContext.make(for: day),
+            inputs: freshReaderInputs(startedAt: startedAt)
+        )
 
         XCTAssertEqual(surface?.sourceID, "first-door-apprenticeship")
-        XCTAssertEqual(surface?.type, .helpTips)
         XCTAssertEqual(surface?.payload.metadata["firstDoorApprenticeshipDay"], "2")
         XCTAssertEqual(surface?.varietyKey, "first-door-apprenticeship:2")
         XCTAssertTrue(surface?.payload.body.contains("Small strange things count.") == true)
     }
 
-    func testInscriptionApprenticeshipDoesNotRepeatSeenDay() {
-        let calendar = utcCalendar
-        let startedAt = date(2026, 6, 1, hour: 9, calendar: calendar)
-        let now = date(2026, 6, 3, hour: 10, calendar: calendar)
-        let day = BookDay(id: "2026-06-03", date: now, pages: [])
-        var inputs = BookSourceInputs.empty
-        inputs.selfFacts = inscriptionFacts(startedAt: startedAt)
-        inputs.surfaceHistory = [
-            "first-door-apprenticeship:2": SurfaceHistoryRecord(lastShownAt: now, recentShowCount: 1)
+    /// Every practice that asks the reader to do something has a button that
+    /// starts it: a Page with the lesson's question, Let's Chat, the Colophon.
+    func testFirstWeekPracticesAreGuided() throws {
+        let startedAt = date(2026, 6, 1, hour: 9, calendar: utcCalendar)
+        var inputs = freshReaderInputs(startedAt: startedAt)
+        let kept = [
+            BookPage(type: .souvenir, createdAt: startedAt.addingTimeInterval(86_400 + 3600), promptText: "Souvenir",
+                     userInput: "A heron stood on the car park roof like it owned it."),
+            BookPage(type: .souvenir, createdAt: startedAt.addingTimeInterval(3 * 86_400 + 3600), promptText: "Souvenir",
+                     userInput: "The bakery ran out of the good bread by nine.")
         ]
+        inputs.days = kept.map { BookDay(id: BookDay.id(for: $0.createdAt), date: $0.createdAt, pages: [$0]) }
+        let now = startedAt.addingTimeInterval(6 * 86_400)
+        let day = BookDay(id: BookDay.id(for: now), date: now, pages: [])
+        let adapter = InscriptionApprenticeshipPageSourceAdapter()
+        func lesson(_ index: Int) throws -> SurfacePage {
+            try XCTUnwrap(adapter.lessonSurface(index: index, for: day, context: CuratorContext.make(for: day), inputs: inputs))
+        }
 
-        let surfaces = InscriptionApprenticeshipPageSourceAdapter().candidates(
-            for: day,
-            context: CuratorContext.make(for: day),
-            inputs: inputs,
-            now: now
-        )
+        // The Belief loop, done: keep a sentence and get Belief for it, then
+        // give some away from the Cast.
+        inputs.readerBeliefScore = 34
+        let earn = try lesson(FirstRunPageSequence.beliefEarnPracticeIndex)
+        XCTAssertEqual(earn.payload.headline, "Get Some Belief")
+        XCTAssertEqual(earn.leafInvitation?.title, "Write one sentence")
+        XCTAssertEqual(earn.payload.metadata["beliefLesson"], "earn")
+        XCTAssertNotNil(earn.payload.metadata["lessonWriting"])
+        XCTAssertTrue(earn.payload.metadata["lessonDoneLine"]?.contains("That's how you get Belief.") == true)
+        XCTAssertTrue(earn.payload.body.contains("You've got 34 right now."))
+        XCTAssertTrue(earn.payload.body.contains("You notice something real. You write one sentence about it. You keep it."))
+        XCTAssertFalse(FirstWeek.isDoor(earn), "the loop is a move, not housekeeping")
 
-        XCTAssertTrue(surfaces.isEmpty)
+        let spend = try lesson(FirstRunPageSequence.beliefSpendPracticeIndex)
+        XCTAssertEqual(spend.payload.headline, "Spend Some Belief")
+        XCTAssertEqual(spend.leafInvitation?.title, "Give some Belief")
+        XCTAssertEqual(spend.payload.metadata["beliefLesson"], "spend")
+        XCTAssertEqual(spend.payload.metadata["opensBeliefMenu"], "true")
+        for needle in ["Stories cost Belief.", "Whoever you give it to comes round more.", "Pick someone you like"] {
+            XCTAssertTrue(spend.payload.body.contains(needle), needle)
+        }
+        for page in [earn, spend] {
+            XCTAssertFalse(page.payload.body.contains("the Book"), "the Book never names itself in its own voice")
+        }
+
+        let belief = try lesson(2)
+        XCTAssertEqual(belief.leafInvitation?.title, "Test it")
+        XCTAssertTrue(belief.payload.metadata["lessonWriting"]?.hasPrefix("One thing today that made it easier to believe") == true)
+        XCTAssertNotNil(belief.payload.metadata["lessonDoneLine"])
+
+        let chat = try lesson(5)
+        XCTAssertEqual(chat.leafInvitation?.title, "Say hello")
+        XCTAssertEqual(chat.payload.metadata["opensLetsChat"], "true")
+
+        let bell = try lesson(4)
+        XCTAssertEqual(bell.leafInvitation?.title, "Check the bell")
+        XCTAssertEqual(bell.payload.metadata["opensColophon"], "true")
+
+        let weekBack = try lesson(FirstRunPageSequence.weekBackPracticeIndex)
+        XCTAssertEqual(weekBack.leafInvitation?.title, "Name the thread")
+        XCTAssertTrue(weekBack.payload.body.contains("Your week, in your own words"))
+        XCTAssertTrue(weekBack.payload.body.contains("A heron stood on the car park roof"))
+        XCTAssertTrue(weekBack.payload.body.contains("good bread by nine"))
+        XCTAssertNotNil(weekBack.payload.metadata["lessonWriting"])
     }
 
-    func testInscriptionApprenticeshipStopsAfterFirstWeek() {
-        let calendar = utcCalendar
-        let startedAt = date(2026, 6, 1, hour: 9, calendar: calendar)
-        let now = date(2026, 6, 8, hour: 10, calendar: calendar)
-        let day = BookDay(id: "2026-06-08", date: now, pages: [])
-        var inputs = BookSourceInputs.empty
-        inputs.selfFacts = inscriptionFacts(startedAt: startedAt)
-
-        let surfaces = InscriptionApprenticeshipPageSourceAdapter().candidates(
-            for: day,
-            context: CuratorContext.make(for: day),
-            inputs: inputs,
-            now: now
+    func testALessonPutOnAnUnreadDeskComesBackTheNextDay() {
+        let startedAt = date(2026, 6, 1, hour: 13, calendar: utcCalendar)
+        // Day 1's desk was built on a launch nobody read.
+        let sequence = lessonsByDay(
+            inputs: freshReaderInputs(startedAt: startedAt), startedAt: startedAt, days: 3,
+            sight: { $0 != 1 }
         )
 
-        XCTAssertTrue(surfaces.isEmpty)
+        XCTAssertEqual(sequence, [
+            "practice-\(FirstRunPageSequence.beliefEarnPracticeIndex)",
+            "practice-\(FirstRunPageSequence.beliefEarnPracticeIndex)",
+            "practice-\(FirstRunPageSequence.beliefSpendPracticeIndex)"
+        ])
+    }
+
+    func testAReaderWhoSkippedTheQuestionsStillGetsTheWeeksPractices() {
+        let startedAt = date(2026, 6, 1, hour: 13, calendar: utcCalendar)
+        var inputs = freshReaderInputs(startedAt: startedAt)
+        inputs.selfFacts = []
+        let welcome = BookPage(type: .welcome, createdAt: startedAt, promptText: "Welcome",
+                               userInput: "Kept.", tags: [], sourceID: "labyrinth-welcome")
+        inputs.days = [BookDay(id: BookDay.id(for: startedAt), date: startedAt, pages: [welcome])]
+
+        let sequence = lessonsByDay(inputs: inputs, startedAt: startedAt, days: 7)
+
+        XCTAssertEqual(sequence.first, "practice-\(FirstRunPageSequence.beliefEarnPracticeIndex)")
+        XCTAssertEqual(sequence.last, "practice-2")
+    }
+
+    func testTheWeekEndsOnReadingItBackEvenWithLessonsStillOwed() {
+        let startedAt = date(2026, 6, 1, hour: 13, calendar: utcCalendar)
+        // Away until day 6: nothing had yet.
+        let now = startedAt.addingTimeInterval(6 * 86_400)
+        let day = BookDay(id: BookDay.id(for: now), date: now, pages: [])
+        let rider = FirstRunPageSequence.guidedRider(
+            for: day, context: CuratorContext.make(for: day),
+            inputs: freshReaderInputs(startedAt: startedAt), now: now
+        )
+
+        XCTAssertEqual(rider?.payload.metadata["firstDoorApprenticeshipDay"], "6")
+    }
+
+    func testPracticesNeverReachAnOldBook() {
+        let startedAt = date(2026, 1, 1, hour: 13, calendar: utcCalendar)
+        var inputs = freshReaderInputs(startedAt: startedAt)
+        inputs.firstRunEngagedKeys.formUnion([
+            "source:\(FirstRunPageSequence.pagewrightIntroSourceID)",
+            "source:\(FirstRunPageSequence.compassIntroductionSourceID)",
+            "source:\(FirstRunPageSequence.compassRunIntroSourceID)",
+            "source:\(BookPageSourceRegistry.source(for: .calendar).id)"
+        ])
+        let now = date(2026, 6, 1, hour: 13, calendar: utcCalendar)
+        let day = BookDay(id: BookDay.id(for: now), date: now, pages: [])
+
+        XCTAssertNil(FirstRunPageSequence.guidedRider(
+            for: day, context: CuratorContext.make(for: day), inputs: inputs, now: now
+        ))
+    }
+
+    func testServedHistoryIsPromotedToSeenOnlyOnce() {
+        let now = date(2026, 6, 1, hour: 13, calendar: utcCalendar)
+        let key = "source:\(FirstRunPageSequence.compassIntroductionSourceID)"
+        let old = [key: SurfaceHistoryRecord(lastShownAt: now, recentShowCount: 1)]
+        let migrated = FirstRunPageSequence.promotingLegacyServedGuidance(in: [], history: old)
+        XCTAssertTrue(migrated.contains(key))
+
+        let pagewright = "source:\(FirstRunPageSequence.pagewrightIntroSourceID)"
+        let later = [pagewright: SurfaceHistoryRecord(lastShownAt: now, recentShowCount: 1)]
+        XCTAssertEqual(FirstRunPageSequence.promotingLegacyServedGuidance(in: migrated, history: later), migrated)
     }
 
     private func fact(_ questionID: String, tags: [String]) -> SelfFact {
@@ -6218,4 +6561,5 @@ final class ShelfFetchProgressTests: XCTestCase {
                    ShelfFetchNarration.headline]
         for line in all { XCTAssertFalse(line.contains(" is not "), line) }
     }
+
 }

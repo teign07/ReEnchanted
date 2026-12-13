@@ -89,6 +89,31 @@ final class WickerDareTests: XCTestCase {
         XCTAssertFalse(surface.payload.body.contains("Wicker would"))
     }
 
+    func testWrittenDareKeepMintsBeliefAndItsFirstCatchDoesNotPayTwice() throws {
+        let started = Date(timeIntervalSince1970: 1_783_000_000)
+        let dareSurface = WickerDarePageSourceAdapter().manualSurface(
+            for: BookDay(id: BookDay.id(for: started), date: started, pages: []),
+            context: CuratorContext.make(for: BookDay(id: BookDay.id(for: started), date: started, pages: [])),
+            inputs: .empty,
+            now: started
+        )
+        XCTAssertEqual(BeliefEconomyPolicy.keepReward(for: dareSurface), 1)
+
+        let writtenReturn = wickerReceiptPage(index: 91, completedAt: started)
+        var inputs = BookSourceInputs.empty
+        inputs.selfFacts = [onboardingFact("onboarding-name", answer: "Wren", now: started)]
+        inputs.days = [BookDay(id: BookDay.id(for: started), date: started, pages: [writtenReturn])]
+        let later = started.addingTimeInterval(86_400)
+        let callback = try XCTUnwrap(FirstCatchReturn.surface(
+            inputs: inputs,
+            today: BookDay(id: BookDay.id(for: later), date: later, pages: []),
+            now: later
+        ))
+        XCTAssertEqual(callback.payload.metadata["rememberedPageID"], writtenReturn.id)
+        XCTAssertEqual(callback.payload.metadata["noBeliefReward"], "true")
+        XCTAssertEqual(BeliefEconomyPolicy.keepReward(for: callback), 0)
+    }
+
     func testWickerKeepsOneRotatingCandidateOnTheBench() {
         let start = Date(timeIntervalSince1970: 1_783_000_000)
         let adapter = WickerDarePageSourceAdapter()

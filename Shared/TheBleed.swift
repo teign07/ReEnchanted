@@ -1803,6 +1803,17 @@ enum TheBleedEditionBuilder {
 
     // MARK: Announcement
 
+    /// One issue a day for this reader, morning and evening editions of it,
+    /// counted from the day the Book began. A reader who reads without
+    /// keeping still gets tomorrow's number. Books without a beginning fall
+    /// back on the kept count.
+    static func issueNumber(inputs: BookSourceInputs, day: BookDay, now: Date, calendar: Calendar = .current) -> Int {
+        guard let began = FirstWeek.began(inputs: inputs, today: day),
+              let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: began), to: calendar.startOfDay(for: now)).day
+        else { return inputs.bleedIssueNumber }
+        return max(1, days + 1)
+    }
+
     /// The announcement, and optionally the type tray behind it.
     ///
     /// `columnBriefs` composes every column the press run will write from, and
@@ -1825,7 +1836,7 @@ enum TheBleedEditionBuilder {
         let slot = slotID(for: kind, day: day)
         guard !day.pages.contains(where: { $0.tags.contains(slot) }) else { return nil }
         let source = BookPageSourceRegistry.source(for: .theBleed)
-        let issueNumber = inputs.bleedIssueNumber
+        let issueNumber = Self.issueNumber(inputs: inputs, day: day, now: now, calendar: calendar)
         let interest = selectedInterest(
             from: inputs.selfFacts, dayID: day.id, kind: kind,
             history: BleedNewsroom.history(day: day, inputs: inputs, now: now)

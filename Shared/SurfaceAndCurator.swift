@@ -5,6 +5,14 @@ import Foundation
 /// kept at 10 p.m. after the 9:30 braid belongs to the next loose bundle even
 /// after midnight passes.
 struct NightlyBraidWindow {
+    /// A long absence mustn't turn the last week before it into today's news.
+    static let carryDays = 7
+
+    static func oldestLooseDate(now: Date, calendar: Calendar = .current) -> Date {
+        let start = calendar.startOfDay(for: now)
+        return calendar.date(byAdding: .day, value: -carryDays, to: start) ?? start
+    }
+
     static func pendingPages(
         for day: BookDay,
         previousDays: [BookDay],
@@ -12,14 +20,16 @@ struct NightlyBraidWindow {
         calendar: Calendar = .current
     ) -> [BookPage] {
         let archive = uniquePages(in: previousDays + [day])
-        let lastBraidAt = archive
-            .filter { $0.type == .bookOfYou && $0.createdAt <= now }
-            .map(\.createdAt)
-            .max()
+        let braids = archive.filter { $0.type == .bookOfYou && $0.createdAt <= now }
+        // A recovered night consumes exactly its own IDs. A Page kept after
+        // an earlier 9:30 braid still belongs to the next ordinary window.
+        let lastBraidAt = braids.filter { MissedBraid.completedAt($0) == nil }.map(\.createdAt).max()
+            ?? braids.map(\.createdAt).min()
         // Before the Book has ever braided, retain the established first-day
         // behavior rather than pulling an arbitrarily large archive into its
         // first local-model prompt.
-        let floor = lastBraidAt ?? calendar.startOfDay(for: now)
+        let floor = max(lastBraidAt ?? calendar.startOfDay(for: now),
+                        oldestLooseDate(now: now, calendar: calendar))
 
         return archive
             .filter { page in
@@ -74,6 +84,58 @@ struct NightlyBraidWindow {
             pagesByID[page.id] = page
         }
         return Array(pagesByID.values)
+    }
+}
+
+/// One real, closed day. Recompute before committing so a removed or newly
+/// sealed source cannot be restored by a generation that was already running.
+struct MissedBraid: Equatable {
+    let reading: BookDay
+    let through: Date
+    let passages: [AuthoredContentReceipt]
+
+    static func next(days: [BookDay], ledger: AuthoredContentReceiptLedger,
+                     readerStory: ReaderStory, now: Date, calendar: Calendar = .current) -> Self? {
+        let today = calendar.startOfDay(for: now)
+        let oldest = NightlyBraidWindow.oldestLooseDate(now: now, calendar: calendar)
+        let recent = days.filter { $0.date >= oldest && $0.date < today }
+        let lastBraid = recent.flatMap(\.pages).filter { $0.type == .bookOfYou }.map(\.createdAt).max()
+        for day in recent.sorted(by: { $0.date > $1.date }) {
+            guard day.bookOfYou == nil, let interval = calendar.dateInterval(of: .day, for: day.date),
+                  interval.start >= (lastBraid ?? oldest) else { continue }
+            let pages = day.pages.filter {
+                $0.type != .bookOfYou && !$0.usedInBookOfYou && interval.contains($0.createdAt)
+                    && $0.createdAt < interval.end
+            }.sorted { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) }
+            let raw = BookDay(id: day.id, date: day.date, pages: pages, captureWindowPageIDs: pages.map(\.id))
+            let reading = BraidPromptBuilder.weavableDay(raw, readerStory: readerStory)
+            guard !reading.capturedPages.isEmpty else { continue }
+            let through = interval.end.addingTimeInterval(-0.001)
+            let passages = MonthlyIssueBraidMatter.pending(ledger: ledger, days: days, replacing: nil,
+                now: through)
+            return Self(reading: reading, through: through, passages: passages)
+        }
+        return nil
+    }
+
+    /// Keep the actual completion time separate from the edition's calendar date.
+    static let completionPrefix = "braid-finished:"
+    static func completedAt(_ page: BookPage) -> Date? {
+        guard let tag = page.tags.first(where: { $0.hasPrefix(completionPrefix) }),
+              let seconds = TimeInterval(tag.dropFirst(completionPrefix.count)), seconds.isFinite else { return nil }
+        return Date(timeIntervalSince1970: seconds)
+    }
+
+    func finishing(_ draft: BookPage, at completion: Date) -> BookPage {
+        var braid = draft
+        braid.createdAt = through
+        braid.tags.append(Self.completionPrefix + String(completion.timeIntervalSince1970))
+        braid.usedInBookOfYou = true
+        braid = MonthlyIssueBraidMatter.binding(passages, into: braid)
+        braid.mediaAssets = BookPageMediaAsset.displayable(
+            reading.capturedPages.flatMap(\.mediaAssets).filter { $0.metadata["authoredMark"] == nil }
+        )
+        return BraidPageDetails.withSourcePages(braid, pageIDs: Set(reading.capturedPages.map(\.id)))
     }
 }
 
@@ -3222,6 +3284,8 @@ extension SurfacePage {
         }
         if payload.metadata["opensBookShop"] == "true"
             || payload.metadata["opensPagewright"] == "true"
+            || payload.metadata["opensWonderCompassSection"] != nil
+            || payload.metadata["opensCapture"] == "true"
             || payload.metadata["editionOfferPeriod"] != nil
             || payload.metadata["chapterBinding"] == "true"
             || payload.metadata["seasonalDispatch"] == "true"
@@ -3483,6 +3547,13 @@ extension SurfacePage {
         // A teaser's one job is to be opened; the verbs below assume the
         // reader has already read what they answer.
         if isLeafReadingTeaser { return ("Read it", "book.pages") }
+        // A guided lesson names the one thing its button starts.
+        if let button = payload.metadata["lessonButton"]?.nonEmpty {
+            return (button, payload.metadata["lessonButtonSymbol"] ?? "hand.point.right")
+        }
+        if let section = payload.metadata["opensWonderCompassSection"] {
+            return (section == "wonder-compass-read-this-first" ? "Open Read This First" : "Read the chapter", "book.closed")
+        }
         // A Compass book preview's job is to open the full page; the full page,
         // once read, is where the run starts.
         if offersCompassRunStart && payload.metadata["compassBookPreview"] != "true" {
@@ -4183,7 +4254,13 @@ enum BookCurator {
             }
         }
 
-        if BookOfYouPageSourceAdapter.mayShowBraid(for: day, previousDays: inputs.days, now: now),
+        if BookOfYouPageSourceAdapter.mayShowBraid(
+            for: day,
+            previousDays: inputs.days,
+            now: now,
+            authoredContentReceipts: inputs.authoredContentReceipts,
+            readerStory: inputs.readerStory
+        ),
            !picked.contains(where: { $0.type == .bookOfYou }),
            let braid = candidates.first(where: { candidate in
                candidate.type == .bookOfYou
@@ -4686,16 +4763,50 @@ enum BookCurator {
             }
         }
 
-        guard let victim else { return picked }
+        // A dated recipe, a feast and the only mission can own all three
+        // opening places. The next turned leaf can still answer the Reader.
+        // Never move a scheduled Page or add an ask to another group.
+        let publishedLimit = min(limit, BookDeskRound.reserveCapacity)
+        let later = result.indices.prefix(publishedLimit).dropFirst(visibleLimit)
+        let slot: Int
+        if let victim {
+            slot = victim
+        } else {
+            guard conflicts.isEmpty, publishedLimit > visibleLimit,
+                  !tracePage.spendsCuratorAskBudget, !tracePage.spendsCuratorActionBudget,
+                  !later.contains(where: { result[$0].carriesEarnedReaderTrace }) else { return picked }
+            let sameFamily = later.first { result[$0].type == tracePage.type || result[$0].sourceID == tracePage.sourceID }
+            func canYield(_ index: Int) -> Bool {
+                let page = result[index]
+                return !isProtected(page) && page.deskJob != .errand && page.type != .bindery
+                    && !page.belongsToAuthoredIssue && page.payload.metadata[loopFloorMetadataKey] == nil
+            }
+            if let sameFamily {
+                guard canYield(sameFamily) else { return picked }
+                slot = sameFamily
+            } else if result.count < publishedLimit {
+                result.append(tracePage)
+                return result
+            } else if let spare = later.first(where: canYield) {
+                slot = spare
+            } else {
+                return picked
+            }
+        }
         if tracePage.spendsCuratorAskBudget,
            result.indices.contains(where: { index in
-               index != victim
+               index != slot
                    && index < visibleLimit
                    && result[index].spendsCuratorAskBudget
            }) {
             return picked
         }
-        result[victim] = tracePage
+        // An earned Page may already have been drawn deeper in the block.
+        // Promote it once, leaving the displaced Page where it came from.
+        if let existing = result.firstIndex(where: { $0.id == tracePage.id }), existing != slot {
+            result.swapAt(existing, slot)
+        }
+        result[slot] = tracePage
         return result
     }
 
@@ -8956,7 +9067,8 @@ enum MomentaryAttentionEngine {
     private static func hasSpecializedFirstMove(_ surface: SurfacePage) -> Bool {
         let metadata = surface.payload.metadata
         return ["playfulMissionID", "anchorOffer", "anchorID", "moodChoice", "aboutYouChoice",
-                "affirmationCountersign", "preparedRitual", "opensBookShop", "opensPagewright"].contains {
+                "affirmationCountersign", "preparedRitual", "opensBookShop", "opensPagewright",
+                "opensWonderCompassSection", "opensCapture", "opensBeliefMenu"].contains {
             metadata[$0]?.nonEmpty != nil
         }
     }

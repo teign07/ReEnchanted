@@ -702,6 +702,7 @@ struct ContentView: View {
     /// A Knock the reader tapped open, waiting on its sheet.
     @State var pendingKnock: KnockOpenRequest?
     @State var isBookWorkingAuthorityPresented = false
+    @State var isArrangingWorking = false
     @State var isCustomCastSheetPresented = false
     @State var isBraidingTablePresented = false
     @State var surfaceRefreshDate = Date()
@@ -817,6 +818,11 @@ struct ContentView: View {
     /// Whether the Book has yet named where Belief comes from. It says so once,
     /// at the first moment the reader turns Belief into fiction.
     @AppStorage("hasSpentBeliefOnFiction") var hasSpentBeliefOnFiction = false
+    @AppStorage("hasGivenBeliefAway") var hasGivenBeliefAway = false
+    /// Spend Some Belief's line inside the Belief menu: what to tap, then
+    /// what the gift did. Only while the lesson opened the menu.
+    @State var beliefLessonGuide: String?
+    @State var beliefLessonGuideFinished = false
     @AppStorage("scrapbookCompletedMarginaliaAchievements") var completedMarginaliaAchievementLedger = ""
     @AppStorage("bookHapticMode") var bookHapticMode = BookFeedback.HapticMode.full.rawValue
     @AppStorage("bookSoundMode") var bookSoundMode = BookSoundMode.full.rawValue
@@ -1015,6 +1021,8 @@ struct ContentView: View {
     @State var isNeighboursPresented = false
     @State var isPlainPagePresented = false
     @State var plainPageAutoRecord = false
+    /// The guided lesson a plain Page is being written for, if any.
+    @State var plainPageLessonID: String?
     @State var busySealID: String?
     @State var bannerSeed = Int.random(in: 0..<10_000)
     @State var openingVoiceSeed = Int.random(in: 0..<10_000)
@@ -1111,6 +1119,10 @@ struct ContentView: View {
         "\(scenePhase)-\(today.id)-\(today.capturedPages.count)-\((vault.data.authoredContentReceipts ?? .empty).receipts.count)"
     }
 
+    var missedBraidTaskID: String {
+        "\(scenePhase)-\(today.id)-\(modelReport.state == .ready)"
+    }
+
     /// Restarts the active context clock only when one of its actual inputs
     /// changes. No raw place, weather, Calendar title, or reader answer enters
     /// this identity, only coarse permission and temporal boundaries.
@@ -1162,7 +1174,7 @@ struct ContentView: View {
     var bookOfYouHeroPage: BookPage? {
         guard let latest = latestBookOfYouPage,
               latest.id != dismissedBookOfYouHeroPageID,
-              Date().timeIntervalSince(latest.createdAt) <= bookOfYouHeroTTL else {
+              Date().timeIntervalSince(MissedBraid.completedAt(latest) ?? latest.createdAt) <= bookOfYouHeroTTL else {
             return nil
         }
         return latest
@@ -1393,6 +1405,7 @@ struct ContentView: View {
         inputs.themes = vault.data.themes ?? []
         inputs.clusters = cachedMotifClusters
         inputs.bleedIssueNumber = cachedBleedIssueNumber
+        inputs.launchID = AppLaunch.id
         inputs.bleedPrintHistory = vault.data.bleedPrintHistory ?? []
         inputs.bleedFrontPages = vault.data.bleedFrontPages ?? []
         // After a restart, this edition's paper is the copy the press already printed.
@@ -1415,6 +1428,7 @@ struct ContentView: View {
         inputs.localBrainDownloadLabel = LocalModelManager.preferredModel.approximateDownloadLabel
         inputs.readerSkippedFirstQuestions = UserDefaults.standard.bool(forKey: "readerSkippedFirstQuestions")
         inputs.localBrainAsksStopped = LocalBrainAsks.isStopped
+        inputs.localBrainWasPutOff = LocalBrainAsks.wasPutOffInOnboarding
         inputs.localBrainOnWiFi = LocalBrainAsks.lastSeenOnWiFi
         inputs.selfFacts = selfFacts
         inputs.facultyEntries = facultyEntries
@@ -1431,7 +1445,8 @@ struct ContentView: View {
         // Pages read their memories here, so October reaches them without any
         // of them learning a second store.
         narrative.entityMemories = CastStoryMemoryProjection.merged(
-            narrative.entityMemories, ledger: vault.data.castStoryMemories)
+            CastCorrespondence.memories(narrative.entityMemories, days: inputs.days),
+            ledger: vault.data.castStoryMemories)
         inputs.narrative = narrative
         return inputs
     }
@@ -1526,9 +1541,15 @@ struct ContentView: View {
         // The nightly braid is already a kept Page, so it must survive a relaunch
         // of the transient insertion list. Seat today's official braid in the
         // same binding unless this session has already put that exact Page there.
-        if let braid = today.bookOfYou,
-           !pagesRisingDismissedPersistentDocumentIDs.contains("pages-rising-braid::\(braid.id)"),
-           !result.contains(where: { $0.payload.metadata["keptPageID"] == braid.id }) {
+        let finishedToday = days.lazy.filter { $0.date >= NightlyBraidWindow.oldestLooseDate(now: Date()) }
+            .compactMap { $0.bookOfYou }.first { page in
+            guard let completion = MissedBraid.completedAt(page),
+                  Calendar.current.isDateInToday(completion) else { return false }
+            return true
+        }
+        for braid in [today.bookOfYou, finishedToday].compactMap({ $0 })
+        where !pagesRisingDismissedPersistentDocumentIDs.contains("pages-rising-braid::\(braid.id)")
+           && !result.contains(where: { $0.payload.metadata["keptPageID"] == braid.id }) {
             appendTree(pagesRisingGeneratedCopy(
                 of: keptSurface(for: braid),
                 after: nil,
@@ -2118,7 +2139,7 @@ struct ContentView: View {
                 type: profile.type,
                 sourceID: profile.sourceID,
                 title: profile.title,
-                detail: "\(profile.cadence). \(profile.note)",
+                detail: source.readerDescription,
                 symbolName: source.symbolName,
                 glow: profile.belief,
                 narrativeWeight: profile.narrativeWeight
@@ -2726,13 +2747,24 @@ struct ContentView: View {
                                 readerRole: ReaderRoleRegistry.currentRole(from: callbacks.view.selfFacts),
                                 storySoFarTitle: StorySoFarPageSourceAdapter.menuTitle(now: Date()),
                                 shelf: publications.shelf,
-                                holdsBoundYear: callbacks.view.vault.data.boundYear?.isCurrent == true
+                                holdsBoundYear: callbacks.view.vault.data.boundYear?.isCurrent == true,
+                                lessonGuide: callbacks.view.beliefLessonGuide,
+                                lessonGuideFinished: callbacks.view.beliefLessonGuideFinished
                             )
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                             .ignoresSafeArea()
                             // The scrim only fades. The card itself emerges from
                             // the measured Book frame inside `GlowCommandMenu`.
                             .transition(.opacity)
+                        }
+
+                        // Spend Some Belief: the Pixie comes into the menu to
+                        // show which name to tap. Otherwise she stays out of it.
+                        if callbacks.view.isGlowMenuPresented,
+                           callbacks.view.canRenderGlowMenu,
+                           callbacks.view.beliefLessonGuide != nil {
+                            BookPixieLayer(bookRect: bookRect, isPaused: false, allowsPoke: false)
+                                .transition(.opacity)
                         }
                     }
                 }
@@ -2780,6 +2812,11 @@ struct ContentView: View {
                         callbacks.view.braidingQuipIndex = (callbacks.view.braidingQuipIndex + 1) % BraidingQuips.lines.count
                     }
                 }
+            }
+            .task(id: callbacks.view.missedBraidTaskID) {
+                guard callbacks.view.scenePhase == .active else { return }
+                await callbacks.view.waitForLaunchStateHydration()
+                await callbacks.view.finishMissedNightIfNeeded()
             }
             .task(id: callbacks.view.automaticBraidTaskID) {
                 await callbacks.view.runAutomaticBraidClock()
@@ -3377,8 +3414,16 @@ struct ContentView: View {
         let callbacks = ClosureContext(self)
         return AnyView(
             BookRootLayer { callbacks.view.presentationReadingRoot }
-            .sheet(isPresented: callbacks.view.$isPlainPagePresented) {
-                PlainPageSheet(autoRecord: callbacks.view.plainPageAutoRecord) { text, media in
+            .sheet(isPresented: callbacks.view.$isPlainPagePresented, onDismiss: {
+                callbacks.view.plainPageLessonID = nil
+            }) {
+                PlainPageSheet(
+                    autoRecord: callbacks.view.plainPageAutoRecord,
+                    placeholder: callbacks.view.plainPageLesson?.payload.metadata["lessonWriting"]
+                        ?? (callbacks.view.firstMissionAwaitsItsCatch
+                            ? "The one real thing you caught out there. One sentence."
+                            : "…")
+                ) { text, media in
                     callbacks.view.keepPlainPage(text: text, media: media)
                 }
                 .presentationDetents([.medium, .large])
@@ -5228,6 +5273,16 @@ struct ContentView: View {
         let daysWithPages = days.filter { !$0.pages.isEmpty }.count
         let keptPages = days.reduce(0) { $0 + $1.pages.count }
         guard daysWithPages >= 2, keptPages >= 5 else { return }
+        // Never in the middle of learning the Book. Apple's sheet over a
+        // lesson reads as part of the lesson, so it waits until the first
+        // week's lessons are all done (or their window has closed). Nothing
+        // is marked asked, so a later keep tries again.
+        guard beliefLessonGuide == nil,
+              !surfacedPages.contains(where: FirstRunPageSequence.isInscriptionGuidance),
+              FirstRunPageSequence.pendingLessons(
+                for: today, context: CuratorContext.make(for: today), inputs: sourceInputs, now: Date()
+              ).isEmpty
+        else { return }
         didRequestInscriptionAppReview = true
         #if canImport(StoreKit)
         requestReview()
@@ -6036,7 +6091,12 @@ struct ContentView: View {
                 limit: request.surfaceLimit
             )
         } else {
-            surfaces = feed
+            // The loop takes the front: a way out, their ink coming back, and
+            // the binding when it's ready. Then a new reader is eased into the
+            // Academy, a little more each day, around it.
+            surfaces = DeskLoop.spine(feed, inputs: inputs, today: request.today, now: request.now,
+                                     preferences: request.preferences)
+            surfaces = AcademyEnvelopment.envelop(surfaces, inputs: inputs, today: request.today, now: request.now)
         }
         if surfaces.isEmpty {
             surfaces = BookEvergreenPlayReserve.pages(
@@ -6619,6 +6679,47 @@ struct ContentView: View {
         )
     }
 
+    /// Capture glows on the edge from the moment the First Mission is read
+    /// until the reader keeps their first catch through it. Only a new Book
+    /// pays for the scan.
+    /// The Belief lessons point at the Belief tab. It glows while one is on
+    /// the desk, until the reader has given some Belief away.
+    var isBeliefTabBeckoning: Bool {
+        !hasGivenBeliefAway && surfacedPages.contains { $0.payload.metadata["beliefLesson"] != nil }
+    }
+
+    var isCaptureSealBeckoning: Bool {
+        guard days.count <= 14,
+              (vault.data.firstRunEngaged ?? []).contains("source:\(FirstRunPageSequence.firstMissionSourceID)")
+        else { return false }
+        return !days.contains { day in
+            day.pages.contains { $0.origin == .userAuthored && ($0.type == .plainPage || $0.hasReaderPhotograph) }
+        }
+    }
+
+    /// The First Mission has been read and nothing's been caught for it yet.
+    var firstMissionAwaitsItsCatch: Bool {
+        (vault.data.firstRunEngaged ?? []).contains("source:\(FirstRunPageSequence.firstMissionSourceID)")
+            && !days.contains { $0.pages.contains { $0.type == .plainPage && $0.origin == .userAuthored } }
+    }
+
+    /// A lesson on a leaf the reader had open has been had, whether or not
+    /// they tapped anything. Cheap when nothing new: called on every turn.
+    /// The Cast named on an open leaf have been met, too.
+    func markGuidanceSighted(_ surfaces: [SurfacePage]) {
+        guard didCompleteStoryOnboarding, !surfaces.isEmpty else { return }
+        let guidance = surfaces.filter {
+            FirstRunPageSequence.isInscriptionGuidance($0) || FirstCatchReturn.isReturn($0)
+        }
+        let progress = vault.data.firstRunEngaged ?? []
+        let sighted = Set(FirstRunPageSequence.recordingShownGuidance(in: progress, history: [:], pages: guidance))
+            .union(AcademyEnvelopment.metKeys(for: surfaces))
+            .sorted()
+        guard Set(sighted) != Set(progress) else { return }
+        vault.data.firstRunEngaged = sighted
+        vault.save()
+    }
+
     /// Opening, keeping, or dismissing the Welcome advances the ceremony. Extended
     /// guidance also records interactions here, but already retires on sight.
     /// The calendar introduction has its own marker instead of `firstRunStep`.
@@ -6730,11 +6831,11 @@ struct ContentView: View {
         excludedIntentionIDs: Set<String> = []
     ) {
         let history = vault.data.surfaceHistory ?? [:]
+        // Serving a lesson no longer counts as seeing it: the folio reports
+        // leaves the reader actually had open (`markGuidanceSighted`).
         let firstRunProgress = vault.data.firstRunEngaged ?? []
-        let recordedGuidance = didCompleteStoryOnboarding
-            ? FirstRunPageSequence.recordingShownGuidance(in: firstRunProgress, history: history, pages: pages)
-            : firstRunProgress
-        let guidanceChanged = recordedGuidance != firstRunProgress
+        let recordedGuidance = firstRunProgress
+        let guidanceChanged = false
         let servedKeys = pages
             .filter { $0.type != .bookOfYou }
             .flatMap(\.curatorServedHistoryKeys)
@@ -7418,11 +7519,78 @@ struct ContentView: View {
     }
 
     func openGlowFromBook() {
+        // Spend Some Belief is on the desk: the tab does what its button does.
+        if !hasGivenBeliefAway, surfacedPages.contains(where: { $0.payload.metadata["beliefLesson"] == "spend" }) {
+            openBeliefLesson()
+            return
+        }
         presentGlowMenu(initialSectionID: nil)
     }
 
     func openPagesIndex() {
         presentGlowMenu(initialSectionID: "pages")
+    }
+
+    /// Spend Some Belief opens the Belief menu on the Cast, with a line at the
+    /// top saying what to tap. The lesson has already said what Belief is, so
+    /// the menu's own first-touch note stays quiet rather than saying it again.
+    func openBeliefLesson() {
+        var seen = MarginTutorLedger.seenIDs(from: marginTutorSeenData)
+        seen.insert("glow-menu")
+        marginTutorSeenData = MarginTutorLedger.encode(seen)
+        presentGlowMenu(initialSectionID: "belief")
+        guard isGlowMenuPresented else { return }
+        beliefLessonGuideFinished = false
+        beliefLessonGuide = "Pick someone from the Cast below. Tap their name, then tap Give Belief."
+    }
+
+    /// The Belief lessons stay out until they're done, so the ledger hears when.
+    func recordBeliefLessonDone(_ key: String) {
+        var engaged = vault.data.firstRunEngaged ?? []
+        guard !engaged.contains(key) else { return }
+        engaged.append(key)
+        vault.data.firstRunEngaged = engaged.sorted()
+        vault.save()
+    }
+
+    /// Keeping Get Some Belief's sentence puts Spend Some Belief on the same
+    /// leaf at once, so the loop is walked in one go.
+    func showBeliefSpendLesson(replacing lessonID: String) {
+        guard surfacedPages.contains(where: { $0.id == lessonID }),
+              let spend = InscriptionApprenticeshipPageSourceAdapter().lessonSurface(
+                index: FirstRunPageSequence.beliefSpendPracticeIndex,
+                for: today,
+                context: CuratorContext.make(for: today),
+                inputs: sourceInputs
+              ) else {
+            retireFirstMissionAfterCapture(lessonID: lessonID)
+            return
+        }
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            surfacedPages = surfacedPages.map { $0.id == lessonID ? spend : $0 }
+        }
+        // Today's lesson now, so a desk rebuilt later today keeps it.
+        recordServedSurfaces([spend])
+    }
+
+    /// The first Belief given away finishes Spend Some Belief: the menu says
+    /// what the gift did and the whole loop, and the lesson leaves the desk.
+    func finishBeliefLesson(after line: String, then next: String) {
+        let lesson = surfacedPages.first { $0.payload.metadata["beliefLesson"] == "spend" }
+        let firstGift = !hasGivenBeliefAway
+        hasGivenBeliefAway = true
+        recordBeliefLessonDone(FirstRunPageSequence.beliefGivenKey)
+        statusMessage = line
+        guard firstGift || lesson != nil || beliefLessonGuide != nil else { return }
+        withAnimation(BookMotion.reveal(reduceMotion)) {
+            beliefLessonGuideFinished = true
+            beliefLessonGuide = "\(line) \(next)\n\nKeep a bit of your day and you earn Belief. Give it away and you change what turns up in mine."
+        }
+        if let lesson {
+            retireFirstMissionAfterCapture(lessonID: lesson.id)
+        }
     }
 
     private func presentGlowMenu(initialSectionID: String?) {
@@ -7474,6 +7642,8 @@ struct ContentView: View {
             isGlowMenuPresented = false
         }
         glowMenuInitialSectionID = nil
+        beliefLessonGuide = nil
+        beliefLessonGuideFinished = false
     }
 
     /// Let the command card finish returning to the Book before another sheet,
@@ -7702,7 +7872,7 @@ struct ContentView: View {
         let record = CastMemberLivingRecord(
             entity: entity,
             cast: cast,
-            memories: entityMemories,
+            memories: CastCorrespondence.memories(entityMemories, days: recordDays),
             days: recordDays,
             movements: vault.data.castAgency?.recentMovements ?? [],
             authoredRelationships: NarrativePackRegistry.knownRelationships,
@@ -7826,9 +7996,12 @@ struct ContentView: View {
         }
         adjustEntityBelief(entity, delta: spend, kind: .beliefInvested, playerBeliefDelta: -spend)
         BookFeedback.beliefTransferred(amount: spend, recipientGlow: entity.glow + spend)
-        statusMessage = spend == 3
-            ? "You put 3 Belief into \(entity.name)."
-            : "You put your last \(spend) Belief into \(entity.name)."
+        finishBeliefLesson(
+            after: spend == 3
+                ? "You put 3 Belief into \(entity.name)."
+                : "You put your last \(spend) Belief into \(entity.name).",
+            then: "Now \(entity.name) will come round more."
+        )
     }
 
     func givePageBelief(to page: GlowPageMenuItem) {
@@ -7846,7 +8019,7 @@ struct ContentView: View {
             beliefScore = max(0, beliefScore - applied)
         }
         BookFeedback.beliefTransferred(amount: applied, recipientGlow: page.glow + applied)
-        statusMessage = "You put \(applied) Belief into \(page.title)."
+        finishBeliefLesson(after: "You put \(applied) Belief into \(page.title).", then: "Now I'll make more of those.")
     }
 
     func takePageBelief(from page: GlowPageMenuItem) {
@@ -9090,7 +9263,8 @@ struct ContentView: View {
         let details = BraidPageDetails.details(for: page)
         let shareText = "\(surface.prompt)\n\n\(surface.payload.body)"
         let isToday = Calendar.current.isDateInToday(page.createdAt)
-        let title = isToday ? "Tonight's Book of You is illuminated" : "Last night's Book of You is waiting"
+        let night = page.createdAt.formatted(.dateTime.weekday(.wide).month().day())
+        let title = isToday ? "Tonight's Book of You is illuminated" : "I finished \(night). Come and see."
         let subtitle = "Share from Apple's sheet, bind a private PDF, or open the full page."
         let wordCount = details.body.split { !$0.isLetter && !$0.isNumber }.count
         let pressedURL = latestBraidSharePageID == page.id
@@ -9422,9 +9596,12 @@ struct ContentView: View {
         let braidDetails = page.type == .bookOfYou ? BraidPageDetails.details(for: page) : nil
         let title = braidDetails?.title ?? page.type.title
         let displayBody = braidDetails?.body ?? body
-        let prompt = page.promptText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            ? title
-            : page.promptText
+        let prompt: String
+        if page.type == .bookOfYou, MissedBraid.completedAt(page) != nil {
+            prompt = "\(page.createdAt.formatted(.dateTime.weekday(.wide).month().day())) · \(title)"
+        } else {
+            prompt = page.promptText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? title : page.promptText
+        }
 
         var metadata = [
             "source": source.id,
@@ -10367,6 +10544,7 @@ struct ContentView: View {
     /// Assembling `sourceInputs` walks the whole source graph, so build it once
     /// per rebuild and project the edition from that snapshot.
     struct BookTodayReading {
+        var visit: ReEnchantedWidgetVisit?
         var edition: BookTodayEdition
     }
 
@@ -10374,6 +10552,8 @@ struct ContentView: View {
         let inputs = sourceInputs
         let relationship = BookRelationshipLedger.snapshot(inputs: inputs)
         return BookTodayReading(
+            visit: DistressSignals.evaluate(day: today).isActive ? nil :
+                inputs.bookWorkings.visitStory(in: inputs.days, now: Date()),
             edition: BookTodayProjector.edition(
                 for: today,
                 inputs: inputs,
@@ -10545,6 +10725,23 @@ struct ContentView: View {
             .modifier(BookNightShadow(color: BookPalette.lampGold.opacity(0.18), radius: 10, y: 3))
 
             .frame(maxWidth: .infinity, alignment: .leading)
+
+            if let visit = reading.visit {
+                TimelineView(.explicit([Date(), visit.startsAt, visit.endsAt, visit.fadesAt].sorted())) { tick in
+                    if let line = visit.message(at: tick.date) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(visit.title)
+                                .font(.system(.caption, design: .serif, weight: .bold))
+                                .foregroundStyle(MaterialInk.gilt)
+                            Text(line)
+                                .font(.system(.callout, design: .serif).italic())
+                                .foregroundStyle(MaterialInk.text.opacity(0.9))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
 
             if let keepsake = edition.keepsake {
                 bookTodayKeepsake(keepsake)
@@ -10995,9 +11192,7 @@ struct ContentView: View {
             )
         }
         var rooms = [
-            // The reader's own sheet leads the Contents, the way front matter
-            // leads a book: Belief, role, the fight, ribbons and Inventory on
-            // one Page, opened fresh every time.
+            // The Reader's Sheet opens fresh every time.
             PagesRisingContentsEntry(
                 id: "readers-sheet",
                 title: "The Reader's Sheet",
@@ -11153,8 +11348,8 @@ struct ContentView: View {
         ]
         for index in rooms.indices {
             switch rooms[index].id {
-            case "pages-rising", "book-today": rooms[index].section = "Opening Leaves"
-            case "book-of-you", "margins", "returned": rooms[index].section = "The Living Pages"
+            case "pages-rising", "book-today", "book-of-you", "readers-sheet": rooms[index].section = "Opening Leaves"
+            case "margins", "returned": rooms[index].section = "The Living Pages"
             case "cast": rooms[index].section = "The Cast"
             case "correspondences", "bestiary", "kitchen", "gazetteer", "atlas", "labyrinth-map":
                 rooms[index].section = "Maps and Field Guides"
@@ -11178,8 +11373,9 @@ struct ContentView: View {
         return sections.flatMap { section in
             let sectionEntries = entries.filter { $0.section == section }
             if section == "Opening Leaves" {
-                let openingOrder = ["flyleaf", "book-today", "story-so-far", "pages-rising"]
-                return openingOrder.compactMap { id in sectionEntries.first { $0.id == id } }
+                let openingOrder = ["playful-mission", "book-of-you", "flyleaf", "book-today", "story-so-far", "pages-rising"]
+                let front = openingOrder.compactMap { id in sectionEntries.first { $0.id == id } }
+                return front + sectionEntries.filter { !openingOrder.contains($0.id) }
             }
             if section == "The Bookshop" {
                 let shopOrder = ["bookshop", "subscriptions", "bindery", "print-studio"]
@@ -11243,11 +11439,19 @@ struct ContentView: View {
             )
         }
 
+        let flyleafLedger = FlyleafLedger(
+            day: today, electives: electives, bookJump: vault.data.bookJump ?? BookJumpState(),
+            faeState: vault.data.fae ?? FaePlayerState(), pactWar: vault.data.pactWar ?? PactWarState(),
+            now: Date()
+        )
         var entries = [
-            destination("flyleaf", "The Flyleaf", "The unfinished things are tugging at this corner.", "bookmark.fill",
+            destination("flyleaf", "The Flyleaf",
+                        flyleafLedger.openThreadCount == 0
+                            ? "Nothing's waiting. I've left the corner free."
+                            : "The unfinished things are tugging at this corner.", "bookmark.fill",
                         section: "Opening Leaves", action: .openFlyleaf),
             destination("playful-mission", "Playful Mission", "Take a little mischief out with you.", "figure.play",
-                        section: "Pages", action: .openPlayfulMission),
+                        section: "Opening Leaves", action: .openPlayfulMission),
             destination("pact-map", "The Pact Map", "The Talismans have left fingerprints. Look.", "map",
                         section: "Pages", action: .openPactMap)
         ]
@@ -11478,6 +11682,7 @@ struct ContentView: View {
                 wax: Color(red: 0.20, green: 0.34, blue: 0.48),
                 seed: 29,
                 isBusy: busySealID == "camera",
+                isRevealing: isCaptureSealBeckoning && !shouldPauseAmbientMotion,
                 action: { presentInputChoices() }
             ),
             PagesRisingSealTab(
@@ -11736,6 +11941,7 @@ struct ContentView: View {
             grimoireResidue: vault.data.grimoire?.quietLeafResidue,
             onGrimoireResidueSeen: { callbacks.view.releaseGrimoireResidue($0) },
             onOpenInterleafSource: { callbacks.view.openPagesRisingInterleafSource($0) },
+            onLeavesSighted: { callbacks.view.markGuidanceSighted($0) },
             placeLeaves: Gazetteer.quietLeaves(
                 anchors: anchorLedger, days: days, now: Date(), dayID: today.id
             ),
@@ -11753,7 +11959,7 @@ struct ContentView: View {
             savedRibbons: vault.data.ribbons,
             showsGlow: shouldShowGlowPill,
             glowScore: beliefScore,
-            isGlowRevealing: isGlowPillRevealing && !shouldPauseAmbientMotion,
+            isGlowRevealing: (isGlowPillRevealing || isBeliefTabBeckoning) && !shouldPauseAmbientMotion,
             isAmbientMotionPaused: shouldPauseDeskAmbientMotion,
             isBusy: { surface in
                 callbacks.view.workBlockingState.surfaceBusyIndicator(for: surface.type)
@@ -11829,6 +12035,15 @@ struct ContentView: View {
     }
 
     func openDeskSurface(_ surface: SurfacePage) {
+        // A cached leaf can outlive an edit or a seal while the desk refreshes.
+        // Only a draft still in the drawer may be opened for the first time.
+        if let id = surface.payload.metadata["heldWritingID"], surface.payload.metadata["keptPageID"] == nil {
+            let desk = vault.data.writingDesk ?? WritingDesk()
+            guard WritingDeskPlanner.release(desk, days: days, now: Date()).ready.contains(where: { $0.id == id }) else {
+                surfaceRefreshDate = Date()
+                return
+            }
+        }
         BookFeedback.play(surface.type == .bookOfYou ? .tap : .openPage)
 
         // A prepared paper normally bypasses generation entirely. Its
@@ -11911,6 +12126,24 @@ struct ContentView: View {
             } else if surface.payload.metadata["opensBookShop"] == "true" {
                 currentStall = buildGoblinStall()
                 isBookShopPresented = true
+            } else if surface.payload.metadata["opensCapture"] == "true" {
+                // The First Mission shows where Capture lives by opening it.
+                presentInputChoices()
+            } else if surface.payload.metadata["opensBeliefMenu"] == "true" {
+                openBeliefLesson()
+            } else if surface.payload.metadata["lessonWriting"] != nil {
+                // A guided lesson that asks for a sentence opens the Page for it.
+                plainPageLessonID = surface.id
+                plainPageAutoRecord = false
+                isPlainPagePresented = true
+            } else if surface.payload.metadata["opensLetsChat"] == "true" {
+                Task { await openManualPage(.askTheBook) }
+            } else if surface.payload.metadata["opensColophon"] == "true" {
+                openBookDivision(.colophon)
+            } else if let sectionID = surface.payload.metadata["opensWonderCompassSection"] {
+                // The lesson hands over the book it came out of.
+                pagesRisingSheetGenerationParent = surface
+                selectedSurface = readingSurface(forWonderCompassSectionID: sectionID)
             } else if surface.payload.metadata["opensPagewright"] == "true" {
                 pagewrightInitialPageIDs = surface.payload.metadata["pagewrightPageIDs"]?
                     .split(separator: ",")
@@ -14414,7 +14647,8 @@ struct ContentView: View {
         // or festival gift.
         var semanticUpgradeEligible = false
         var storyAsideID: String?
-        let afterglowLine = BookAfterglow.line(for: readerKeptInput, pageType: page.type, pageID: page.id)
+        let afterglow = BookAfterglow.reply(to: page, input: readerKeptInput)
+        let canEcho = KeepEcho.mayRecall(page) && !readerKeptInput.isEmpty
         if readerKeptInput.isEmpty, !page.readerFictionChoices.isEmpty {
             keepNote = KeepMarginalia.fictionChoiceNote(for: page.readerFictionChoices)
         } else if priorKeeps < 2 {
@@ -14438,7 +14672,7 @@ struct ContentView: View {
                 keepNote = KeepMarginalia.sparkNote
             } else if let celebration, isFirstKeepToday, !keepReactionInput.isEmpty {
                 keepNote = KeepMarginalia.festivalNote(celebrationID: celebration.id, commonName: celebration.commonName)
-            } else if !readerKeptInput.isEmpty,
+            } else if canEcho,
                       let echo = KeepEcho.find(for: readerKeptInput, pageID: page.id, in: days) {
                 keepNote = KeepEcho.note(from: echo)
                 semanticUpgradeEligible = true
@@ -14510,15 +14744,35 @@ struct ContentView: View {
         }
         if var note = keepNote {
             note.rippleLine = rippleLine
-            note.carryOutLine = afterglowLine
+            note.carryOutLine = afterglow.invitation
             let keptEarlierToday = day.capturedPages.filter { $0.id != page.id }.count
             note.braidThreadLine = KeepMarginalia.braidGatheringLine(
                 keptEarlierToday: keptEarlierToday,
                 currentInput: readerKeptInput
             )
+            // The First Mission asked for one real thing from outside. The
+            // first capture after it is the job done, and gets said so.
+            let missionKey = "source:\(FirstRunPageSequence.firstMissionSourceID)"
+            let earlierCaptures = (days.filter { $0.id != day.id }.flatMap(\.pages) + day.pages).filter {
+                $0.id != page.id && $0.type == .plainPage && $0.origin == .userAuthored
+            }
+            if let lessonLine = page.metadata?["lessonDoneLine"]?.nonEmpty {
+                // A guided lesson's sentence is that lesson done, and said so.
+                note.findingLine = lessonLine
+            } else if page.type == .plainPage, page.origin == .userAuthored, earlierCaptures.isEmpty,
+               (vault.data.firstRunEngaged ?? []).contains(missionKey) {
+                note.findingLine = "First job done. You caught me one. Hold still a second. I think it's moving."
+            }
             keepArtifactQuote = quoteWorthKeeping(keptInput) ? keptInput : nil
             keepArtifactPageType = surface.type
             keepNote = note
+            // Whoever writes in the margin has been met.
+            if AcademyEnvelopment.faces.contains(where: { $0.id == note.castSlug }) {
+                let key = AcademyEnvelopment.metKey(note.castSlug)
+                if !(vault.data.firstRunEngaged ?? []).contains(key) {
+                    vault.data.firstRunEngaged = ((vault.data.firstRunEngaged ?? []) + [key]).sorted()
+                }
+            }
         }
         if let receipt = livingReactionReceipt,
            let pageIndex = day.pages.firstIndex(where: { $0.id == page.id }) {
@@ -14562,23 +14816,22 @@ struct ContentView: View {
             )
             keepNote = note
 
-            if semanticUpgradeEligible {
+            if semanticUpgradeEligible && canEcho {
                 let echoDays = days
                 let echoPageID = page.id
                 let echoPageType = page.type
                 presentKeepMarginNote(note) {
-                    guard !readerKeptInput.isEmpty,
-                          let echo = SemanticKeepEcho.find(
+                    guard let echo = SemanticKeepEcho.find(
                         for: readerKeptInput,
                         pageType: echoPageType,
                         pageID: echoPageID,
                         in: echoDays,
                         scorer: SemanticKeepEcho.keepTimeScorer
                     ) else { return nil }
-                    await MainActor.run {
+                    let stillAllowed = await MainActor.run {
                         recordSemanticEcho(echo, onPageID: echoPageID)
                     }
-                    return SemanticKeepEcho.note(from: echo)
+                    return stillAllowed ? SemanticKeepEcho.note(from: echo) : nil
                 }
             } else {
                 presentKeepMarginNote(note)
@@ -14594,8 +14847,8 @@ struct ContentView: View {
         let keptMessage: String
         if keepNote == nil {
             // No Cast voice this time, so the Book's slip is the whole reply.
-            let baseKeptMessage = returnLine ?? BookAfterglow.keptLine(pageID: surface.id)
-            keptMessage = "\(baseKeptMessage) \(afterglowLine)"
+            let baseKeptMessage = returnLine ?? afterglow.acknowledgment
+            keptMessage = [baseKeptMessage, afterglow.invitation].compactMap { $0 }.joined(separator: " ")
         } else {
             // The Cast member is the reply. The ordinary "tucked" slip only
             // repeated it underneath, so a Keep clears the slip instead; a
@@ -14682,12 +14935,18 @@ struct ContentView: View {
         vault.data.worldEventLifecycle = ledger
     }
 
-    func recordSemanticEcho(_ echo: SemanticKeepEcho.Echo, onPageID pageID: String) {
+    func recordSemanticEcho(_ echo: SemanticKeepEcho.Echo, onPageID pageID: String) -> Bool {
+        // Matching runs on an earlier snapshot. A seal or deletion while
+        // it was running must also stop the note from appearing.
         guard let dayIndex = days.firstIndex(where: { day in
             day.pages.contains { $0.id == pageID }
         }),
-              let pageIndex = days[dayIndex].pages.firstIndex(where: { $0.id == pageID }) else {
-            return
+              let pageIndex = days[dayIndex].pages.firstIndex(where: { $0.id == pageID }),
+              KeepEcho.mayRecall(days[dayIndex].pages[pageIndex]),
+              days.contains(where: { day in
+                  day.pages.contains { $0.id == echo.sourcePageID && KeepEcho.mayRecall($0) }
+              }) else {
+            return false
         }
 
         var day = days[dayIndex]
@@ -14696,17 +14955,24 @@ struct ContentView: View {
         let before = tags
         tags = Set(tags.filter { !KeepMarginalia.ReactionReceipt.isArchiveTag($0) })
         tags.formUnion(SemanticKeepEcho.tags(for: echo))
-        guard tags != before else { return }
+        guard tags != before else { return true }
 
         page.tags = tags.sorted()
         day.pages[pageIndex] = page
         // The upgraded margin note is already saying so.
         persist(day: day, message: "I found a deeper echo for that page.", announces: false)
+        return true
     }
 
     /// The Input Seal asks nothing on the way in, but what the reader gives it
     /// is a full Keep. From here it follows the same memory, narrative, Cast,
     /// braid, issue, and binding lifecycle as every other kept Page.
+    /// The lesson leaf a plain Page is being written for, looked up on the
+    /// desk so ContentView only carries its id.
+    var plainPageLesson: SurfacePage? {
+        plainPageLessonID.flatMap { id in surfacedPages.first { $0.id == id } }
+    }
+
     func keepPlainPage(text: String, media: [BookPageMediaAsset]) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty || !media.isEmpty else { return }
@@ -14735,6 +15001,22 @@ struct ContentView: View {
             title = "Voice Note"
         }
         let source = BookPageSourceRegistry.source(for: .plainPage)
+        // Written for a guided lesson: it keeps the lesson's question, and the
+        // keep's reply says the lesson's done.
+        let lesson = plainPageLesson
+        plainPageLessonID = nil
+        if lesson != nil { tags.append("first-week-practice") }
+        var metadata = [
+            "source": source.id,
+            "tags": tags.joined(separator: ","),
+            "readerOpened": "true"
+        ]
+        if let lesson {
+            metadata["lessonDoneLine"] = lesson.payload.metadata["lessonDoneLine"]
+            metadata["firstWeekLessonID"] = lesson.payload.metadata["firstDoorApprenticeshipDay"].map { "first-door-apprenticeship:\($0)" }
+                ?? lesson.sourceID
+        }
+        let lessonTitle = lesson.map(\.payload.headline)
         let surface = SurfacePage(
             id: "plain-page-\(today.id)-\(UUID().uuidString)",
             type: .plainPage,
@@ -14742,21 +15024,28 @@ struct ContentView: View {
             intent: .capture,
             renderStyle: .promptCard,
             score: 60,
-            reason: "The reader opened a Page and gave the Book something without being asked.",
-            prompt: title,
-            detail: "An unprompted Page kept by the reader.",
+            reason: lesson == nil
+                ? "The reader opened a Page and gave the Book something without being asked."
+                : "The reader wrote this for a First Week lesson.",
+            prompt: lesson?.payload.metadata["lessonWriting"] ?? title,
+            detail: lesson == nil ? "An unprompted Page kept by the reader." : "Written for a First Week lesson.",
             payload: BookPagePayload(
-                headline: title,
-                body: "The reader opened this Page directly from the Input Seal.",
-                metadata: [
-                    "source": source.id,
-                    "tags": tags.joined(separator: ","),
-                    "readerOpened": "true"
-                ]
+                headline: lessonTitle ?? title,
+                body: lesson == nil
+                    ? "The reader opened this Page directly from the Input Seal."
+                    : (lesson?.payload.metadata["lessonWriting"] ?? ""),
+                metadata: metadata
             )
         )
         savePage(surface: surface, input: trimmed, tags: tags, extraMedia: media)
-        retireFirstMissionAfterCapture()
+        if let lesson, lesson.payload.metadata["beliefLesson"] == "earn" {
+            // Got some Belief: spending it comes straight after, on the same leaf.
+            recordBeliefLessonDone(FirstRunPageSequence.beliefEarnedKey)
+            retireFirstMissionAfterCapture()
+            showBeliefSpendLesson(replacing: lesson.id)
+        } else {
+            retireFirstMissionAfterCapture(lessonID: lesson?.id)
+        }
     }
 
     /// Waits (at most 25 seconds) for a Keep's own replies to leave the page:
@@ -14791,14 +15080,15 @@ struct ContentView: View {
     /// The reading arc, with week one's rule on top: the first leaf is a move,
     /// never a door. Applied last, so no re-sort can put a door back in front.
     func arrangedDesk(_ candidates: [SurfacePage], limit: Int = BookDeskRound.reserveCapacity) -> [SurfacePage] {
+        // Whatever the arc does, the loop keeps the front of the desk.
         guard let doorsToday = firstWeekDoorsShownToday() else {
-            return BookCurator.readingArc(Array(candidates.prefix(limit)))
+            return DeskLoop.arranged(BookCurator.readingArc(Array(candidates.prefix(limit))))
         }
         // Doors that must wait are taken out of the whole bench first, so the
         // desk still fills to capacity from the Pages behind them.
         let allowed = FirstWeek.oneDoor(candidates, doorsShownToday: doorsToday)
         let arc = BookCurator.readingArc(Array(allowed.prefix(limit)))
-        return FirstWeek.ordered(arc, doorsShownToday: doorsToday)
+        return DeskLoop.arranged(FirstWeek.ordered(arc, doorsShownToday: doorsToday))
     }
 
     /// Nil outside the reader's first week; otherwise the doors already shown today.
@@ -14820,8 +15110,18 @@ struct ContentView: View {
 
     /// The First Mission asks for exactly one caught thing. Once the reader
     /// has brought one, the leaf must not go on asking for it.
-    private func retireFirstMissionAfterCapture() {
+    private func retireFirstMissionAfterCapture(lessonID: String? = nil) {
         let missionID = FirstRunPageSequence.firstMissionSourceID
+        // A guided lesson whose sentence is kept is done too, and leaves the same way.
+        if let lessonID, surfacedPages.contains(where: { $0.id == lessonID }) {
+            var transaction = Transaction(animation: nil)
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
+                let onDesk = Set(surfacedPages.map(\.id))
+                let replacement = curatedSurfaceBench.first { !onDesk.contains($0.id) && $0.id != lessonID }
+                surfacedPages = surfacedPages.compactMap { $0.id == lessonID ? replacement : $0 }
+            }
+        }
         guard surfacedPages.contains(where: { $0.sourceID == missionID }) else { return }
         var transaction = Transaction(animation: nil)
         transaction.disablesAnimations = true
@@ -15517,7 +15817,7 @@ struct ContentView: View {
         // Every kept Page, copied and sorted — and read from the Capture
         // sheet's argument list, so it was rebuilt on every pass of the sheet's
         // body rather than once per version of the archive.
-        ArchiveMemo.value("inventory.kept-sorted", days: days) {
+        ArchiveMemo.value("inventory.kept-sorted", days: days, salt: String(bookPersistenceRevision)) {
             days.flatMap(\.pages).sorted { $0.createdAt > $1.createdAt }
         }
     }
@@ -16503,7 +16803,7 @@ struct ContentView: View {
     /// the per-sender memory packet (StoryEngine.memoryPacket).
     func recordPenPalReplyMemory(for page: BookPage, surface: SurfacePage) {
         let reply = page.playerReply.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !reply.isEmpty,
+        guard page.type == .letter, WritingDeskPlanner.canWriteFrom(page), !reply.isEmpty,
               let senderID = surface.payload.metadata["senderID"]?.nonEmpty else { return }
         let senderName = surface.payload.metadata["senderName"]?.nonEmpty ?? "They"
         let memory = NarrativeEntityMemory(
@@ -16526,7 +16826,7 @@ struct ContentView: View {
 
     func recordStudentNoteReplyMemory(for page: BookPage, surface: SurfacePage) {
         let reply = page.playerReply.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard surface.type == .note,
+        guard surface.type == .note, WritingDeskPlanner.canWriteFrom(page),
               !reply.isEmpty,
               let senderID = surface.payload.metadata["senderID"]?.nonEmpty else { return }
         let senderName = surface.payload.metadata["senderName"]?.nonEmpty ?? "They"
@@ -21040,7 +21340,7 @@ struct ContentView: View {
                 )
             }.value
             braidContext.pulseWorldEvents = braidWorld.pulseOnly
-            braidContext.authoredStoryReceipts = authoredMatter
+            braidContext.authoredStoryReceipts = MonthlyIssueBraidMatter.forTelling(authoredMatter, on: braidMoment)
             braidContext.trashedScenes = BookSulk.trashed(from: vault.data.authoredContentReceipts ?? .empty, now: braidMoment)
             braidContext.radioNarrativeEcho = RadioStationRegistry.narrativeEcho(
                 receipt: vault.data.lastRadioTrackPlay,
@@ -21054,7 +21354,7 @@ struct ContentView: View {
                 braid = try await braider.braid(day: weavableDay, context: braidContext)
             }
             try Task.checkCancellation()
-            braid = MonthlyIssueBraidMatter.binding(authoredMatter, into: braid)
+            braid = MonthlyIssueBraidMatter.binding(authoredMatter, into: braid, on: braidMoment)
             // The night is over: settle what opened, what moved, and what has
             // gone long enough untouched to rest. Reconciliation runs from the
             // day's evidence, never from the braid's prose.
@@ -21136,22 +21436,107 @@ struct ContentView: View {
         }
     }
 
+    /// One foreground opportunity, with no permission prompt, GPS, live Radio,
+    /// today's Cast business, surprise sheet or competing generation job.
+    @MainActor
+    func finishMissedNightIfNeeded() async {
+        guard !Task.isCancelled, scenePhase == .active, modelReport.state == .ready,
+              today.bookOfYou == nil else { return }
+        let now = Date()
+        // An active night with its own Pages takes precedence over catch-up.
+        if BookSchedule.shouldAutoBraid(now) {
+            // The evening clock owns a ready night. Only rescue an otherwise
+            // empty first night, where the midnight floor hid the earlier keep.
+            guard NightlyBraidWindow.pendingPages(for: today, previousDays: days, now: now).isEmpty,
+                  MonthlyIssueBraidMatter.pending(ledger: vault.data.authoredContentReceipts ?? .empty,
+                    days: days, replacing: nil, now: now).isEmpty else { return }
+        }
+        let inputs = sourceInputs
+        let story = vault.data.readerStory ?? .empty
+        guard let missed = MissedBraid.next(days: inputs.days, ledger: inputs.authoredContentReceipts,
+                                            readerStory: story, now: now) else { return }
+        // A short launch job may already own the local model.
+        while !workBlockingState.canStartBraid || generation.isBraiding {
+            guard !Task.isCancelled, scenePhase == .active else { return }
+            try? await Task.sleep(for: .seconds(2))
+        }
+        guard !Task.isCancelled, scenePhase == .active, modelReport.state == .ready,
+              today.bookOfYou == nil else { return }
+        generation.isBraiding = true
+        generation.braidingStartedAt = Date()
+        defer {
+            generation.braidingStartedAt = nil
+            generation.isBraiding = false
+        }
+        let archive = inputs.days.filter { $0.date <= missed.through }
+        let offsets = entityBeliefLedger
+        let boundaries = inputs.bookReadingBoundaries
+        let stillCurrent = {
+            let live = self.sourceInputs
+            return self.today.bookOfYou == nil && (self.vault.data.readerStory ?? .empty) == story
+                && live.bookReadingBoundaries == boundaries
+                && live.days.filter { $0.date <= missed.through } == archive
+                && MissedBraid.next(days: live.days, ledger: live.authoredContentReceipts,
+                                    readerStory: story, now: Date()) == missed
+        }
+        guard stillCurrent() else { return }
+        var context = await Task.detached(priority: .utility) {
+            LocalModelManager.braidContext(for: missed.reading, days: archive, entityBeliefOffsets: offsets,
+                bookReadingBoundaries: boundaries, readerStory: story, now: missed.through)
+        }.value
+        context.authoredStoryReceipts = MonthlyIssueBraidMatter.forTelling(missed.passages, on: missed.through)
+        do {
+            try Task.checkCancellation()
+            guard stillCurrent() else { return }
+            let draft = try await braider.braid(day: missed.reading, context: context)
+            try Task.checkCancellation()
+            guard scenePhase == .active, stillCurrent(),
+                  let original = days.first(where: { $0.id == missed.reading.id }),
+                  original.bookOfYou == nil else { return }
+            var braid = missed.finishing(draft, at: Date())
+            braid = BraidPageDetails.annotated(braid, context: context)
+            braid.attentionFingerprint = AttentionFingerprint.make(from: braid)
+            braid.sensoryFolio = SensoryFolioProjector.structuredFolio(from: braid)
+            let updated = BraidRecoveryState.dayByMarkingCapturedPagesUsed(original, braid: braid,
+                usedPageIDs: Set(missed.reading.capturedPages.map(\.id)))
+            // Publish the used flags and the story together only after the
+            // archive writer accepts them. A newer Keep owns any later revision.
+            let revision = max(bookPersistenceRevision &+ 1, DispatchTime.now().uptimeNanoseconds)
+            bookPersistenceRevision = revision
+            let background = BookPersistenceBackgroundTask()
+            defer { background.finish() }
+            guard let saved = try await BookPersistenceWriter.shared.persist(
+                revision: revision, day: updated, fallbackDays: BookStore.upsert(updated, in: days)
+            ), saved.revision == bookPersistenceRevision else { return }
+            days = saved.days
+            PippaReadingDesk.shared.prepare(days: days)
+            storeReport = saved.storeReport
+            databaseReport = saved.databaseReport
+            resurfacedPages = saved.resurfacedPages
+            returnedStackCards = saved.returnedStackCards
+            continuityCacheSignature = ""
+            surfaceRefreshDate = Date()
+            scheduleSurfaceCacheRebuildAfterPersistence()
+            scheduleWidgetSnapshotWrite()
+        } catch {
+            // No completion marker on an interrupted night. The next foreground
+            // can try again without charging a Keep or taking tonight's slot.
+            if !Task.isCancelled { localBrainTelemetry.recordError("missed braid: \(error.localizedDescription)") }
+        }
+    }
+
+    private func automaticNightIsWaiting(_ now: Date) -> Bool {
+        guard BookSchedule.shouldAutoBraid(now), generation.didAutoBraidTodayID != today.id,
+              today.bookOfYou == nil else { return false }
+        return BookOfYouPageSourceAdapter.mayShowBraid(for: today, previousDays: days, now: now,
+            authoredContentReceipts: vault.data.authoredContentReceipts ?? .empty,
+            readerStory: vault.data.readerStory ?? .empty)
+    }
+
     @MainActor
     func autoBraidIfNeeded(now: Date = Date()) async {
-        let pendingPages = NightlyBraidWindow.pendingPages(
-            for: today,
-            previousDays: days,
-            now: now
-        )
-        guard BookSchedule.shouldAutoBraid(now),
-              generation.didAutoBraidTodayID != today.id,
-              today.bookOfYou == nil,
-              !pendingPages.isEmpty || !MonthlyIssueBraidMatter.pending(ledger: vault.data.authoredContentReceipts ?? .empty,
-                  days: days, replacing: nil, now: now).isEmpty,
-              !generation.isBraiding,
-              workBlockingState.canStartBraid else {
-            return
-        }
+        guard automaticNightIsWaiting(now), !generation.isBraiding,
+              workBlockingState.canStartBraid else { return }
 
         let attemptedDayID = today.id
         generation.didAutoBraidTodayID = attemptedDayID
@@ -21178,15 +21563,7 @@ struct ContentView: View {
             // failure is tonight's answer: a craft miss must not commission the
             // same page again every five minutes. Genuine failures already
             // expose the reader-owned Try again action.
-            let shouldAwaitFirstAttemptTonight = BookSchedule.shouldAutoBraid(now)
-                && generation.didAutoBraidTodayID != today.id
-                && today.bookOfYou == nil
-                && (!NightlyBraidWindow.pendingPages(
-                    for: today,
-                    previousDays: days,
-                    now: now
-                ).isEmpty || !MonthlyIssueBraidMatter.pending(ledger: vault.data.authoredContentReceipts ?? .empty,
-                    days: days, replacing: nil, now: now).isEmpty)
+            let shouldAwaitFirstAttemptTonight = automaticNightIsWaiting(now)
             let nextWake = shouldAwaitFirstAttemptTonight
                 ? now.addingTimeInterval(5 * 60)
                 : BookSchedule.nextAutoBraidDate(after: now)
@@ -22158,7 +22535,7 @@ struct ContentView: View {
                         // One voice per Keep: the Cast's answer and any lesson
                         // queued behind it finish before the Book asks.
                         await waitForKeepRepliesToFinish()
-                        guard await KeepPlaceAsk.offer() else { return }
+                        guard await KeepPlaceAsk.offer(unprompted: true) else { return }
                         await enrichKeptPagesWithFreshLocation(
                             pageIDs: newlyKeptPageIDs,
                             dayID: day.id,
@@ -22590,6 +22967,10 @@ struct ContentView: View {
         // This write is current; a coalesced one still waiting would say the same.
         WidgetSnapshotSchedule.ticket &+= 1
         let inputs = sourceInputs
+        let distressed = DistressSignals.evaluate(day: today).isActive
+        if inputs.bookWorkings.current?.visit != nil {
+            withdrawInvalidVisit(days: inputs.days, distressed: distressed, now: Date())
+        }
         ReEnchantedWidgetSnapshotWriter.write(
             today: today,
             surfaces: surfaces,
@@ -22601,6 +22982,7 @@ struct ContentView: View {
             activeWorldEvents: inputs.resolvingWorldEvents(for: today, now: Date()).activeWorldEvents,
             bookInterior: inputs.bookInterior,
             bookWorking: inputs.bookWorkings.current,
+            visit: distressed ? nil : vault.data.bookWorkings?.visitStory(in: inputs.days, now: Date(), forWidget: true),
             curseFight: {
                 let now = Date()
                 let score = inputs.attentionProbes.score(on: now)
@@ -23009,6 +23391,15 @@ struct ContentView: View {
                 healthKitMessage = "Health stopped answering before I finished listening. Tap once more."
             }
             return false
+        } catch HealthKitBodyReader.ReaderError.deniedOrEmpty {
+            didRequestHealthKitBodySignal = true
+            // A locked phone reads as empty too, so a background refresh keeps
+            // what it had rather than blanking the Body Page.
+            if isUserInitiated {
+                bodySignal = nil
+                healthKitMessage = "Health didn't hand me anything. If you said no, that's yours to say. The Settings app can change it, or you can just tell me how you are."
+            }
+            return false
         } catch {
             didRequestHealthKitBodySignal = true
             if isUserInitiated {
@@ -23179,6 +23570,14 @@ enum LocalBrainAsks {
 
     static var isStopped: Bool { UserDefaults.standard.bool(forKey: stoppedKey) }
     static func stop() { UserDefaults.standard.set(true, forKey: stoppedKey) }
+
+    /// The reader answered "not yet" to the brain in How We Met. The first
+    /// desk Page then acknowledges it instead of asking again in the same words.
+    private static let putOffKey = "localBrainPutOffInOnboarding"
+    static var wasPutOffInOnboarding: Bool {
+        get { UserDefaults.standard.bool(forKey: putOffKey) }
+        set { UserDefaults.standard.set(newValue, forKey: putOffKey) }
+    }
 
     static var lastSeenOnWiFi: Bool {
         get { UserDefaults.standard.bool(forKey: wifiKey) }

@@ -399,6 +399,9 @@ struct PagesRisingFolio: View {
     var grimoireResidue: String? = nil
     var onGrimoireResidueSeen: (String) -> Void = { _ in }
     var onOpenInterleafSource: (String) -> Void = { _ in }
+    /// The Pages on the leaf (or spread) the reader has open, each time it
+    /// changes. A lesson is had when it's been on an open leaf.
+    var onLeavesSighted: ([SurfacePage]) -> Void = { _ in }
     /// A place worth putting on the paper between two Pages, if there is one.
     var placeLeaves: [GazetteerLeaf] = []
     let cover: PagesRisingMonthlyCover
@@ -462,6 +465,11 @@ struct PagesRisingFolio: View {
     /// The ribbon's bookmark, drawn up out of the Book and laid over the Page.
     @State private var isBookmarkOpen = false
     @State private var preferredDocumentIndex = 0
+    /// The Pages this folio last laid out, so a reader waiting on the ending
+    /// leaf can be shown a Page that arrives ahead of it.
+    @State private var knownDocumentIDs: Set<String> = []
+    /// The Page this folio moved a waiting reader to, until they move on.
+    @State private var arrivalDocumentID: String?
     @State private var coverTurn: CGFloat = 1
     @State private var isBookTransitioning = false
     @State private var riffleProgress: CGFloat = 0
@@ -1141,6 +1149,7 @@ struct PagesRisingFolio: View {
                     currentLeafID = target.id
                     rememberPosition(for: target.id, in: leaves)
                     self.requestedDocumentID = nil
+                    knownDocumentIDs = Set(leaves.lazy.filter { !$0.isInterstitial && !$0.isEnding }.map(\.documentID))
                 } else {
                     synchronizeCurrentLeaf(in: leaves)
                 }
@@ -1206,11 +1215,14 @@ struct PagesRisingFolio: View {
            let index = leaves.firstIndex(where: { $0.id == currentLeafID }) {
             let start = isSpread ? index - index % 2 : index
             let end = min(leaves.count, start + (isSpread ? 2 : 1))
-            DeskLeafSightings.shared.record(
-                leaves[start..<end]
-                    .filter { $0.interstitialKind == nil && !$0.isEnding }
-                    .map(\.surface.id)
-            )
+            let sighted = leaves[start..<end].filter { $0.interstitialKind == nil && !$0.isEnding }
+            DeskLeafSightings.shared.record(sighted.map(\.surface.id))
+            // The quote may fill the first leaf. Keep the return available
+            // across launches until its ending has been in front of the reader.
+            onLeavesSighted(sighted.compactMap { leaf in
+                if FirstCatchReturn.isReturn(leaf.surface) && !leaf.isLastDocumentLeaf { return nil }
+                return leaf.surface
+            })
         }
         guard isOnReadingLeaves, !isBookClosed, !isBookTransitioning, !isAmbientMotionPaused,
               let index = leaves.firstIndex(where: { $0.id == currentLeafID }) else { return }
@@ -1617,7 +1629,33 @@ struct PagesRisingFolio: View {
             return
         }
 
-        if let currentLeafID, leaves.contains(where: { $0.id == currentLeafID }) {
+        let previouslyKnown = knownDocumentIDs
+        knownDocumentIDs = Set(leaves.lazy.filter { !$0.isInterstitial && !$0.isEnding }.map(\.documentID))
+        if let currentLeafID, let current = leaves.first(where: { $0.id == currentLeafID }) {
+            // "That's all I set out tonight" must not stand in front of a Page
+            // that has just been set out. A Keep sends the reader to the ending
+            // leaf before the desk refills; the next guided card (the First
+            // Mission, on night one) then landed behind them, was recorded as
+            // shown, and was never seen.
+            //
+            // The desk refills in two steps: a stand-in desk while curation
+            // runs, then the curated one. A reader still on the first leaf of
+            // the Page they were moved to follows a new Page that now leads.
+            if current.documentID != arrivalDocumentID { arrivalDocumentID = nil }
+            let waiting = current.isEnding
+                || (arrivalDocumentID != nil && current.isFirstDocumentLeaf)
+            let lead = leaves.first(where: { !$0.isInterstitial && !$0.isEnding })
+            let arrival: FolioLeaf? = current.isEnding
+                ? leaves.first(where: {
+                    !$0.isInterstitial && !$0.isEnding && !previouslyKnown.contains($0.documentID)
+                })
+                : lead.flatMap { $0.documentID != current.documentID && !previouslyKnown.contains($0.documentID) ? $0 : nil }
+            if !previouslyKnown.isEmpty, waiting, let arrival {
+                self.currentLeafID = arrival.id
+                arrivalDocumentID = arrival.documentID
+                rememberPosition(for: arrival.id, in: leaves)
+                return
+            }
             rememberPosition(for: currentLeafID, in: leaves)
             return
         }
@@ -2506,14 +2544,14 @@ private struct FolioSealLeaf: View {
                 Text(kind.runningHead)
                     .font(.system(size: 12, weight: .black, design: .serif))
                     .tracking(3.2)
-                    .foregroundStyle(BookPalette.lampGold)
+                    .foregroundStyle(LeafInk.gold)
                 Text(kind.title)
                     .font(.system(.title3, design: .serif).weight(.black))
                     .foregroundStyle(BookPalette.ink)
                 Text(kind.aside)
                     .font(.system(size: 12, design: .serif))
                     .italic()
-                    .foregroundStyle(BookPalette.ink.opacity(0.56))
+                    .foregroundStyle(BookPalette.ink.opacity(0.80))
             }
             Spacer(minLength: 8)
             JournalFieldDrawing(motif: kind.motif)
@@ -2796,7 +2834,7 @@ private struct FolioContentsLeaf: View {
         } else {
             Text(section)
                 .font(.system(size: 11, weight: .bold, design: .serif))
-                .foregroundStyle(BookPalette.lampGold)
+                .foregroundStyle(LeafInk.gold)
                 .padding(.leading, 34)
                 .padding(.top, 16)
                 .padding(.bottom, 4)
@@ -2809,12 +2847,12 @@ private struct FolioContentsLeaf: View {
             Text("CONTENTS")
                 .font(.system(size: 12, weight: .black, design: .serif))
                 .tracking(3.2)
-                .foregroundStyle(BookPalette.lampGold)
+                .foregroundStyle(LeafInk.gold)
 
             Text("What this Book is currently made of.")
                 .font(.system(size: 12, design: .serif))
                 .italic()
-                .foregroundStyle(BookPalette.ink.opacity(0.56))
+                .foregroundStyle(BookPalette.ink.opacity(0.76))
         }
         .padding(.leading, 34)
         .padding(.bottom, 11)
@@ -2838,7 +2876,7 @@ private struct FolioContentsLeaf: View {
                         Text("Back to the open leaf")
                             .font(.system(size: 11, weight: .semibold, design: .serif))
                     }
-                    .foregroundStyle(BookPalette.ink.opacity(0.62))
+                    .foregroundStyle(BookPalette.ink.opacity(0.82))
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -2916,7 +2954,7 @@ private struct FolioContentsSpread: View {
     }
 
     private var pages: [[Line]] {
-        let capacity = max(160, pageSize.height - 32 - 52 - 40)
+        let capacity = max(160, pageSize.height - 32 - 52 - 44)
         var pages: [[Line]] = [[]]
         var used: CGFloat = 0
         for line in lines {
@@ -3005,11 +3043,11 @@ private struct FolioContentsSpread: View {
             Text(isFirst ? "CONTENTS" : "CONTENTS, CONTINUED")
                 .font(.system(size: 12, weight: .black, design: .serif))
                 .tracking(3.2)
-                .foregroundStyle(BookPalette.lampGold)
+                .foregroundStyle(LeafInk.gold)
             Text(isFirst ? "What this Book is currently made of." : (isEmpty ? "That's the lot of me." : "And the rest of me."))
                 .font(.system(size: 12, design: .serif))
                 .italic()
-                .foregroundStyle(BookPalette.ink.opacity(0.56))
+                .foregroundStyle(BookPalette.ink.opacity(0.76))
         }
         .padding(.leading, 34)
         .padding(.bottom, 11)
@@ -3060,7 +3098,7 @@ private struct FolioContentsSpread: View {
         } else {
             Text(section)
                 .font(.system(size: 11, weight: .bold, design: .serif))
-                .foregroundStyle(BookPalette.lampGold)
+                .foregroundStyle(LeafInk.gold)
                 .padding(.leading, 34)
                 .padding(.top, 16)
                 .padding(.bottom, 4)
@@ -3084,7 +3122,7 @@ private struct FolioContentsSpread: View {
                             Text("Back to the open leaf")
                                 .font(.system(size: 11, weight: .semibold, design: .serif))
                         }
-                        .foregroundStyle(BookPalette.ink.opacity(0.62))
+                        .foregroundStyle(BookPalette.ink.opacity(0.82))
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -3100,7 +3138,7 @@ private struct FolioContentsSpread: View {
         .padding(.top, 10)
         // The clasp hangs at the foot of the left-hand page's spine side.
         .padding(.leading, isVerso ? 56 : 34)
-        .frame(height: 34)
+        .frame(height: 44)
     }
 
     private func turnMark(forward: Bool, action: @escaping () -> Void) -> some View {
@@ -3112,18 +3150,18 @@ private struct FolioContentsSpread: View {
                 if !forward {
                     Image(systemName: "chevron.left")
                         .font(.system(size: 11, weight: .black))
-                        .foregroundStyle(BookPalette.lampGold)
+                        .foregroundStyle(LeafInk.gold)
                 }
                 Text(forward ? "Turn over" : "Turn back")
                     .font(.system(size: 11, weight: .semibold, design: .serif))
-                    .foregroundStyle(BookPalette.ink.opacity(0.62))
+                    .foregroundStyle(BookPalette.ink.opacity(0.82))
                 if forward {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .black))
-                        .foregroundStyle(BookPalette.lampGold)
+                        .foregroundStyle(LeafInk.gold)
                 }
             }
-            .frame(height: 30)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -3181,7 +3219,7 @@ private struct FolioContentsRow: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Image(systemName: entry.systemImage)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(BookPalette.lampGold.opacity(entry.wear.isUncut ? 0.42 : 0.86))
+                .foregroundStyle(LeafInk.gold.opacity(entry.wear.isUncut ? 0.80 : 1))
                 .frame(width: 24, alignment: .leading)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -3195,7 +3233,7 @@ private struct FolioContentsRow: View {
                 if !entry.detail.isEmpty {
                     Text(entry.detail)
                         .font(.system(size: 11, design: .serif))
-                        .foregroundStyle(BookPalette.ink.opacity(entry.wear.isUncut ? 0.40 : 0.54))
+                        .foregroundStyle(BookPalette.ink.opacity(entry.wear.isUncut ? 0.76 : 0.83))
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -3215,7 +3253,7 @@ private struct FolioContentsRow: View {
 
             Image(systemName: entry.shareURL != nil ? "square.and.arrow.up" : entry.wear.isUncut ? "scissors" : "chevron.right")
                 .font(.system(size: entry.wear.isUncut ? 10 : 9, weight: .black))
-                .foregroundStyle(BookPalette.ink.opacity(entry.wear.isUncut ? 0.26 : 0.34))
+                .foregroundStyle(BookPalette.ink.opacity(entry.wear.isUncut ? 0.70 : 0.80))
         }
         .padding(.vertical, 10)
         .contentShape(Rectangle())
@@ -3239,7 +3277,7 @@ private struct FolioContentsRow: View {
     }
 
     private var titleInk: Double {
-        entry.wear.isUncut ? 0.62 : 0.90 + entry.wear.soiling * 0.06
+        entry.wear.isUncut ? 0.82 : 0.94 + entry.wear.soiling * 0.06
     }
 
     /// Wear is said out loud rather than drawn only, because a smudge on paper
@@ -4247,6 +4285,7 @@ private struct FolioSealBookmarkButton: View {
     var body: some View {
         Button {
             guard !tab.isBusy else { return }
+            if tab.isRevealing { PixieGuidePerch.shared.pressed() }
             tab.action()
         } label: {
             ZStack(alignment: .trailing) {
@@ -4375,6 +4414,11 @@ private struct FolioSealBookmarkButton: View {
         .onAppear {
             // Slow on purpose. This is a lamp the reader sits beside, not an
             // indicator asking to be looked at.
+            if tab.isRevealing, !reduceMotion {
+                withAnimation(.easeOut(duration: 1.1).repeatForever(autoreverses: false)) {
+                    revealBloom = true
+                }
+            }
             guard !tab.isLampBreathPaused else { return }
             startBreathing()
         }
@@ -4394,6 +4438,13 @@ private struct FolioSealBookmarkButton: View {
         // bloom suppressed for reduced motion.
         .offset(x: tab.isRevealing ? 7 : 0)
         .animation(.spring(response: 0.5, dampingFraction: 0.7), value: tab.isRevealing)
+        // A glowing bookmark is a lesson's next step: the Pixie lands on it.
+        // It glows already, so it only needs her.
+        .background {
+            PixieGuideProbe(isActive: tab.isRevealing && !tab.isBusy, priority: 1, activate: tab.action)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
         .onChange(of: tab.isRevealing) { _, revealing in
             guard revealing, !reduceMotion else {
                 revealBloom = false
@@ -8323,10 +8374,8 @@ private enum PagesRisingFolioPaginator {
             }
         }
 
-        if let privacy = surface.payload.metadata["privacy"]?
-            .trimmingCharacters(in: .whitespacesAndNewlines),
-           !privacy.isEmpty {
-            appendText(privacy.capitalized, role: .privacy, key: "privacy")
+        if let privacy = surface.payload.metadata["privacy"]?.readerFacingPrivacyLabel {
+            appendText(privacy, role: .privacy, key: "privacy")
         }
 
         return blocks
@@ -8928,7 +8977,14 @@ private struct FolioLeafPage: View {
                 accent: leaf.surface.payload.metadata["accent"] ?? ""
             )
         }
-        return PageVisualStyle.style(for: leaf.surface.type)
+        var style = PageVisualStyle.style(for: leaf.surface.type)
+        // Gossip's warm paper needs a darker printing ink. The old copper
+        // accent was too close to the parchment, especially in the header.
+        if leaf.surface.type == .gossip {
+            style.accent = LeafInk.gold
+            style.symbolColor = LeafInk.gold
+        }
+        return style
     }
 
     private var surfaceLabel: String {
@@ -9610,7 +9666,8 @@ private struct FolioLeafPage: View {
     }
 
     private var leafFooter: some View {
-        VStack(spacing: 8) {
+        // Two 46pt actions and a 44pt turn strip fit the existing 146pt footer.
+        VStack(spacing: 5) {
             if leaf.isLastDocumentLeaf {
                 leafOpenAction
                 finalLeafActions
@@ -9788,10 +9845,19 @@ private struct FolioLeafPage: View {
         onUnfoldControls(leaf.surface.unfoldingFromLeaf(draft: preparedResponse, media: media))
     }
 
+    /// A first-week lesson's button is its next step: the Pixie lands on it.
+    private var isGuidedLessonButton: Bool {
+        (leaf.surface.payload.metadata["lessonButton"] != nil || FirstRunPageSequence.isInscriptionGuidance(leaf.surface))
+            && !isBusy && !controlSubmission.isBusy
+    }
+
     @ViewBuilder
     private var leafOpenAction: some View {
         if let invitation = openInvitation {
-            Button(action: unfoldPage) {
+            Button {
+                if isGuidedLessonButton { PixieGuidePerch.shared.pressed() }
+                unfoldPage()
+            } label: {
                 Label(invitation, systemImage: openInvitationSymbol)
                     .lineLimit(2)
                     .minimumScaleFactor(0.76)
@@ -9805,6 +9871,7 @@ private struct FolioLeafPage: View {
             .background(visualStyle.accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             .disabled(isBusy || controlSubmission.isBusy)
             .opacity(isBusy || controlSubmission.isBusy ? 0.5 : 1)
+            .pixieGuideTarget(isGuidedLessonButton, priority: 2, activate: unfoldPage)
             .accessibilityHint("Unfolds the Page, where this one's own controls are")
         }
     }
@@ -9897,9 +9964,11 @@ private struct FolioLeafPage: View {
 
             Button { onNavigate(-1) } label: {
                 Image(systemName: "chevron.left")
-                    .frame(width: 25, height: 25)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.bookPress())
+            .foregroundStyle(LeafInk.gold)
             .disabled(!canGoBackward)
             .opacity(canGoBackward ? 1 : 0.24)
             .accessibilityLabel("Previous leaf")
@@ -9911,16 +9980,18 @@ private struct FolioLeafPage: View {
 
             Button { onNavigate(1) } label: {
                 Image(systemName: "chevron.right")
-                    .frame(width: 25, height: 25)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.bookPress())
+            .foregroundStyle(LeafInk.gold)
             .disabled(!canGoForward)
             .opacity(canGoForward ? 1 : 0.24)
             .accessibilityLabel("Next leaf")
 
             Spacer(minLength: 0)
         }
-        .frame(height: 34)
+        .frame(height: 44)
     }
 
     private func keepWithSinkingInk() {
@@ -10886,8 +10957,8 @@ private struct FolioGenerationRequestLeaf: View {
                 .foregroundStyle(BookPalette.ink.opacity(0.70))
                 .fixedSize(horizontal: false, vertical: true)
 
-            if let privacy = surface.payload.metadata["privacy"]?.nonEmpty {
-                Label(privacy.capitalized, systemImage: "lock.shield")
+            if let privacy = surface.payload.metadata["privacy"]?.readerFacingPrivacyLabel {
+                Label(privacy, systemImage: "lock.shield")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(accent)
             }
@@ -14617,5 +14688,17 @@ extension SurfacePage {
         guard !pagesRisingNeedsUserInitiatedGeneration,
               leafPresentation == .activityPreview else { return pagesRisingReadingBody }
         return leafActivityPreview(from: pagesRisingReadingBody)
+    }
+}
+
+
+extension String {
+    /// A privacy badge worth printing on a leaf. "Public reference" is the
+    /// curator's bookkeeping for lore the Book carries, not something a
+    /// reader needs warning about, so it never prints.
+    var readerFacingPrivacyLabel: String? {
+        let trimmed = trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.lowercased() != "public reference" else { return nil }
+        return trimmed.capitalized
     }
 }

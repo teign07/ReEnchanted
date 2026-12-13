@@ -225,6 +225,11 @@ struct BookSourceInputs: Equatable {
     var themes: [BookTheme] = []
     var clusters: [BookMotifCluster] = []
     var bleedIssueNumber: Int = 1
+    /// This start of the app. The desk reshuffles on every start, and a live
+    /// monthly story scene claims a chair again each time, until it is kept,
+    /// ripped out, or the next beat takes over. Nil keeps the six-hour slot
+    /// alone (tests, previews, extensions).
+    var launchID: String? = nil
     var bleedPrintHistory: [BleedPrintRecord] = []
     /// A year of the paper's front pages, for Book Today's tally.
     var bleedFrontPages: [BleedFrontPageRecord] = []
@@ -258,6 +263,8 @@ struct BookSourceInputs: Equatable {
     /// The reader already said yes (usually in onboarding) and the brain is on
     /// its way, so the first pages shouldn't ask for it again.
     var localBrainIsFetching = false
+    /// The reader said "not yet" to the brain in How We Met.
+    var localBrainWasPutOff = false
     /// The reader left the first questions by the free-Book exit. The Welcome
     /// mustn't then congratulate them on getting through all of them.
     var readerSkippedFirstQuestions = false
@@ -2928,42 +2935,32 @@ struct BookOfYouPageSourceAdapter: BookPageSourceAdapter {
     /// after this one waits for the evening rhythm.
     static let firstBraidPageThreshold = 3
 
-    /// The braid always surfaces once its hour comes.
-    ///
-    /// This used to also require pending pages - anything kept since the last
-    /// braid - so a night the reader kept nothing offered no braid at all. That
-    /// contradicts the closed-day page the writer already knows how to make:
-    /// the plan has `quietDayBeats`, the floor has a line for the day the Book
-    /// stayed shut and a colophon to close it, and the whole point was that a
-    /// reader flipping back to a day they never opened should still find the
-    /// Book had one. A gate above that machinery meant it could never be
-    /// reached.
-    ///
-    /// Pending pages still decide the *first* braid, which fires early in the
-    /// first session rather than waiting for evening, and there a threshold is
-    /// the right test: that braid exists to close the write-and-read-back loop,
-    /// so it needs something written to read back.
-    static func mayShowBraid(for day: BookDay, previousDays: [BookDay], now: Date) -> Bool {
-        guard day.bookOfYou == nil else { return false }
-        if BookSchedule.isBraidSurfaceTime(now) { return true }
-        let pendingPages = NightlyBraidWindow.pendingPages(
-            for: day,
-            previousDays: previousDays,
-            now: now
-        )
-        let everBraided = (previousDays + [day]).contains { $0.bookOfYou != nil }
-        return !everBraided && pendingPages.count >= firstBraidPageThreshold
+    /// Nil means no offer. Zero is a real night made of protected passages alone.
+    private static func offeredPageCount(for day: BookDay, previousDays: [BookDay], now: Date,
+                                         ledger: AuthoredContentReceiptLedger, readerStory: ReaderStory) -> Int? {
+        guard day.bookOfYou == nil else { return nil }
+        let evening = BookSchedule.isBraidSurfaceTime(now)
+        guard evening || !previousDays.contains(where: { $0.bookOfYou != nil }) else { return nil }
+        let pending = NightlyBraidWindow.readingDay(for: day, previousDays: previousDays, now: now)
+        let count = BraidPromptBuilder.weavableDay(pending, readerStory: readerStory).capturedPages.count
+        if !evening { return count >= firstBraidPageThreshold ? count : nil }
+        if count > 0 { return count }
+        let passages = MonthlyIssueBraidMatter.pending(ledger: ledger, days: previousDays + [day],
+                                                        replacing: nil, now: now)
+        return passages.isEmpty ? nil : 0
+    }
+
+    static func mayShowBraid(for day: BookDay, previousDays: [BookDay], now: Date,
+                             authoredContentReceipts: AuthoredContentReceiptLedger = .empty,
+                             readerStory: ReaderStory = .empty) -> Bool {
+        offeredPageCount(for: day, previousDays: previousDays, now: now,
+                         ledger: authoredContentReceipts, readerStory: readerStory) != nil
     }
 
     func candidates(for day: BookDay, context: CuratorContext, inputs: BookSourceInputs, now: Date) -> [SurfacePage] {
-        guard Self.mayShowBraid(for: day, previousDays: inputs.days, now: now) else {
-            return []
-        }
-        let pendingPageCount = NightlyBraidWindow.pendingPages(
-            for: day,
-            previousDays: inputs.days,
-            now: now
-        ).count
+        guard let pendingPageCount = Self.offeredPageCount(for: day, previousDays: inputs.days, now: now,
+            ledger: inputs.authoredContentReceipts, readerStory: inputs.readerStory) else { return [] }
+        let storyOnly = pendingPageCount == 0
         let title = WonderTitleRegistry.earnedTitle(from: inputs.selfFacts)
         var metadata = [
             "source": source.id,
@@ -2979,31 +2976,18 @@ struct BookOfYouPageSourceAdapter: BookPageSourceAdapter {
                 sourceID: source.id,
                 intent: .braid,
                 renderStyle: .loreLetter,
-                score: pendingPageCount >= 3 ? 90 : (pendingPageCount == 0 ? 68 : 74),
-                // A night with nothing kept must not be told that a few little
-                // bits have been waiting. The Book claiming something untrue is
-                // its own bug class, and this page is exactly the one where the
-                // reader can check.
-                reason: {
-                    if pendingPageCount >= 3 {
-                        return "There are enough loose little bits now to braid something really strong."
-                    }
-                    if pendingPageCount == 0 {
-                        return "You kept nothing loose today. I had the day anyway."
-                    }
-                    return "A few little bits have been waiting since the last braid."
-                }(),
-                prompt: pendingPageCount == 0
-                    ? "I want to write today down even though you gave me nothing."
+                score: pendingPageCount >= 3 ? 90 : 74,
+                reason: storyOnly ? "A passage from the monthly story is waiting."
+                    : "I've got \(pendingPageCount == 1 ? "one loose Page" : "\(pendingPageCount) loose Pages").",
+                prompt: storyOnly ? "There's a bit of the story I haven't put away."
                     : (title.map { "I want to braid what's loose into a \($0.name) page." } ?? "I want to braid what's loose."),
-                detail: pendingPageCount == 0
-                    ? "Nothing of yours came in today. The page is mine to fill.\(titleLine)"
-                    : "Gather the loose bits since the last braid into one page worth keeping.\(titleLine)",
+                detail: storyOnly ? "It keeps poking out.\(titleLine)"
+                    : "Gather the loose bits into one page worth keeping.\(titleLine)",
                 payload: BookPagePayload(
                     headline: "Book of You",
-                    body: pendingPageCount == 0
-                        ? "Nothing of yours to braid tonight. I'll write what the day did without you."
-                        : (title.map { "Gather the loose fragments into one \($0.name) page worth keeping.\n\n\($0.compassLine)" } ?? "Gather the loose fragments into one page worth keeping."),
+                    body: storyOnly ? "I've got a passage from the monthly story. I know just where it goes."
+                        : (title.map { "Gather the loose fragments into one \($0.name) page worth keeping.\n\n\($0.compassLine)" }
+                            ?? "Gather the loose fragments into one page worth keeping."),
                     metadata: metadata
                 )
             )
@@ -3409,6 +3393,13 @@ struct BookRememberedPageSourceAdapter: BookPageSourceAdapter {
             inputs: inputs,
             now: now
         )
+        // Only the return the Book already owes can carry an incident.
+        // Resolve it after memoization so a seal or a correction takes effect now.
+        func returned(_ visit: BookRememberedVisitation) -> SurfacePage {
+            let ordinary = visit.surface(source: source, day: day, now: now)
+            guard visit.page.id == owedEvidence?.id else { return ordinary }
+            return InsideTheBook.returning(ordinary, page: visit.page, inputs: inputs, today: day, now: now)
+        }
         // Choosing which kept Page to return scores the whole archive, and the
         // answer cannot change until the archive does or the day turns. The
         // cadence slot is in the key so the choice still moves through the day
@@ -3425,7 +3416,7 @@ struct BookRememberedPageSourceAdapter: BookPageSourceAdapter {
                 from: inputs.resurfacingCandidates.filter { !restingPageIDs.contains($0.id) },
                 day: day, inputs: inputs, now: now, priorityPageID: owedEvidence?.id,
                 limit: Int.max
-            ).map { $0.surface(source: source, day: day, now: now) }
+            ).map(returned)
         }
         guard let visitation = ArchiveMemo.value(
             "remembered.visitation", days: archive, salt: visitationSalt, compute: {
@@ -3440,7 +3431,7 @@ struct BookRememberedPageSourceAdapter: BookPageSourceAdapter {
         ) else {
             return []
         }
-        return [visitation.surface(source: source, day: day, now: now)]
+        return [returned(visitation)]
     }
 
     private func didRememberToday(_ day: BookDay) -> Bool {
@@ -6414,6 +6405,7 @@ enum BookRememberedEngine {
     private static func isEligible(_ page: BookPage, day: BookDay, now: Date, calendar: Calendar) -> Bool {
         guard page.createdAt < calendar.startOfDay(for: now) else { return false }
         guard page.type != .bookOfYou, page.type != .bookRemembered else { return false }
+        guard ReaderShelf.isWeavable(page), !page.tags.contains("weaving-forbidden") else { return false }
         // `userInput` carries the Book's own prose as well as the reader's, so
         // testing it for emptiness let a Page the Book wrote qualify as "a Page
         // you wrote" and come back as a memory — which is how the Welcome's
@@ -6725,7 +6717,7 @@ struct BodyPageSourceAdapter: BookPageSourceAdapter {
                         "source": source.id,
                         "status": body.status,
                         "uses": "translated health, fuel, mood",
-                        "privacy": "name response, not source",
+                        "privacy": "only you see this",
                         "bodyGlyph": fieldReport.glyph,
                         "vellumReading": fieldReport.vellumReading,
                         "crossThread": fieldReport.crossThread,
@@ -6761,14 +6753,14 @@ struct BodyPageSourceAdapter: BookPageSourceAdapter {
         let crossThread = crossThreadLine(day: day, inputs: inputs, now: now)
         let experiment = bodyExperiment(for: body, context: context, inputs: inputs)
         let prompt: String
-        if context.distress.isActive || body.score <= 35 {
+        if context.distress.isActive || (body.score > 0 && body.score <= 35) {
             prompt = "Your body's having a hard one. It wants to tell you something."
         } else if body.score >= 70 {
             prompt = "The Body Page has found a current."
         } else {
             prompt = "The Body Page is drawing a private weather map."
         }
-        let detail = "A private field report from Vellum's chart: body signals, fuel, and inner weather braided into one humane next move."
+        let detail = "Dr. Vellum's chart, read for you: your body, what you ate and your inner weather, folded into one small thing to try. Nobody else sees it."
         let text = [
             "\(glyph) \(body.phrase)",
             "",
@@ -7860,7 +7852,10 @@ struct LabyrinthWelcomePageSourceAdapter: BookPageSourceAdapter {
 
     func candidates(for day: BookDay, context: CuratorContext, inputs: BookSourceInputs, now: Date) -> [SurfacePage] {
         guard source.isActive else { return [] }
-        guard !FirstRunPageSequence.hasSeenGuidance("source:\(source.id)", inputs: inputs) else { return [] }
+        // The Welcome belongs to the first-run ceremony. Once it has been on
+        // any desk, ordinary curation never offers it again.
+        guard !FirstRunPageSequence.hasSeenGuidance("source:\(source.id)", inputs: inputs),
+              inputs.surfaceHistory["source:\(source.id)"] == nil else { return [] }
         guard !day.pages.contains(where: { $0.type == .welcome || $0.tags.contains("welcome-labyrinth") }) else { return [] }
 
         return [
@@ -7901,14 +7896,18 @@ struct LabyrinthWelcomePageSourceAdapter: BookPageSourceAdapter {
 
     /// Where the brain is when the Welcome is written. A reader who said yes in
     /// onboarding mustn't be told it's asleep and handed the button again.
+    /// A reader who said "not yet" there is told it's fine, not asked again
+    /// in the same words.
     enum WelcomeBrain {
-        case asleep, coming, awake
+        case asleep, putOff, coming, awake
 
         init(inputs: BookSourceInputs) {
             if inputs.localBrainIsReady {
                 self = .awake
             } else if inputs.localBrainIsFetching {
                 self = .coming
+            } else if inputs.localBrainWasPutOff {
+                self = .putOff
             } else {
                 self = .asleep
             }
@@ -7926,11 +7925,20 @@ struct LabyrinthWelcomePageSourceAdapter: BookPageSourceAdapter {
             brainPassage = """
             One problem. I can't think very hard yet. My brain's asleep. Its name is Gemma. I didn't pick that. I'd have picked Thunder.
 
-            Unfold this Page and tap Wake my brain. Then Gemma comes to live inside this \(BookDevice.noun), right next to your words. It does all its thinking here. Your Pages don't get sent anywhere.
+            Turn to my last leaf, unfold me, and tap Wake my brain. Then Gemma comes to live inside this \(BookDevice.noun), right next to your words. It does all its thinking here. Your Pages don't get sent anywhere.
 
             It's big: \(downloadLabel). Wi-Fi's best. Keep me open while it comes. When it lands, I'll test it. I'll make it read something and write something. If it passes, I'll tell you. If it doesn't, I'll tell you that too, and we'll try again.
 
             Don't want it yet? Skip it. I'll still keep everything you give me. I just won't be very clever about it.
+            """
+        case .putOff:
+            detail = "Open me first."
+            brainPassage = """
+            One problem. I can't think very hard yet. My brain's asleep. Its name is Gemma. I didn't pick that. I'd have picked Thunder.
+
+            You said not yet, and not yet is fine. I'll still keep everything you give me. I just won't be very clever about it.
+
+            If you change your mind, it's \(downloadLabel), and it lives on this \(BookDevice.noun) and nowhere else. Turn to my last leaf and unfold me. The button's there.
             """
         case .coming:
             detail = "Open me first. My brain's on its way."
@@ -7975,7 +7983,6 @@ struct LabyrinthWelcomePageSourceAdapter: BookPageSourceAdapter {
                     "welcomePage": "true",
                     "firstRunStep": "first-door-welcome",
                     "playerName": name,
-                    "privacy": "public reference",
                     "symbol": source.symbolName,
                     "tags": "welcome,welcome-labyrinth,first-run,labyrinth,local-brain,colophon,how-to-play"
                 ]
@@ -8267,7 +8274,7 @@ private struct InscriptionApprenticeshipEntry {
 }
 
 private enum InscriptionApprenticeshipCatalog {
-    static func entry(for dayIndex: Int, profile: InscriptionReaderProfile) -> InscriptionApprenticeshipEntry? {
+    static func entry(for dayIndex: Int, profile: InscriptionReaderProfile, beliefScore: Int? = nil) -> InscriptionApprenticeshipEntry? {
         let dayZeroOpening = profile.name.map { "\($0), the page is hungry, but only for one sentence." }
             ?? "The page is hungry, but only for one sentence."
         let dayZeroSensoryExample = profile.snack.map { "or the smell of \($0)" }
@@ -8298,9 +8305,19 @@ private enum InscriptionApprenticeshipCatalog {
             """
         }
 
+        // Guided: the leaf's button opens a one-sentence Page with this prompt,
+        // and keeping it gets said back.
+        let dayTwoMetadata = [
+            "lessonButton": "Test it",
+            "lessonButtonSymbol": "pencil.line",
+            "lessonWriting": profile.belief.map { "One thing today that made it easier to believe \($0.trimmingCharacters(in: CharacterSet(charactersIn: ". ")))." }
+                ?? "One thing today that made something good easier to believe.",
+            "lessonDoneLine": "Good. Now I know one time today it was true. I'm going to look for more."
+        ]
+
         let dayFourDetail: String
         let dayFourBody: String
-        var dayFourMetadata = ["opensColophon": "true"]
+        var dayFourMetadata = ["opensColophon": "true", "lessonButton": "Check the bell", "lessonButtonSymbol": "bell"]
         if let whisperCadence = profile.whisperCadence {
             let whispers = displayTitle(for: whisperCadence).lowercased()
             dayFourDetail = "The brass bell wants to know if it's been polite."
@@ -8332,7 +8349,57 @@ private enum InscriptionApprenticeshipCatalog {
         } else {
             dayFiveEdge = "Just ask. If my answer's too sharp or too soft, tell me, and I'll change how I talk to you."
         }
+        let beliefNow = beliefScore.map { " You've got \(BeliefLexicon.clamped($0)) right now." } ?? ""
         let entries = [
+            // The Belief loop, walked rather than read: the reader earns some,
+            // then spends some, each with a button that starts it.
+            InscriptionApprenticeshipEntry(
+                id: "belief-earn",
+                dayIndex: FirstRunPageSequence.beliefEarnPracticeIndex,
+                title: "Get Some Belief",
+                prompt: "Keep one sentence and get Belief for it.",
+                detail: "The gold tab on my edge says Belief. It's glowing. That's yours.",
+                body: """
+                I can make up a whole forest. I can't make up what was outside your window this morning.
+
+                You notice something real. You write one sentence about it. You keep it. That's how a bit of your world gets into mine.
+
+                You earn Belief for that. See the gold tab on my edge?\(beliefNow)
+
+                Try it. What did you notice today that I couldn't possibly guess?
+                """,
+                tags: ["first-door", "apprenticeship", "belief-loop", "belief-earn"],
+                metadata: [
+                    "beliefLesson": "earn",
+                    "lessonButton": "Write one sentence",
+                    "lessonButtonSymbol": "pencil.line",
+                    "lessonWriting": "Something you noticed today. One sentence.",
+                    "lessonDoneLine": "There. That's how you get Belief. Come and see what it can do."
+                ]
+            ),
+            InscriptionApprenticeshipEntry(
+                id: "belief-spend",
+                dayIndex: FirstRunPageSequence.beliefSpendPracticeIndex,
+                title: "Spend Some Belief",
+                prompt: "Give some Belief to someone in the Cast.",
+                detail: "You've got Belief. Here's what it's for.",
+                body: """
+                There's somebody you'd like to see again, isn't there?
+
+                Give them a bit of Belief. Whoever you give it to comes round more. Works on a kind of Page too. You can take it back later.
+
+                Stories cost Belief. I use a little when I write you a new Vignette, Letter or Note.
+
+                Pick someone you like. I'll open the Cast.
+                """,
+                tags: ["first-door", "apprenticeship", "belief-loop", "belief-spend"],
+                metadata: [
+                    "beliefLesson": "spend",
+                    "opensBeliefMenu": "true",
+                    "lessonButton": "Give some Belief",
+                    "lessonButtonSymbol": "sparkles"
+                ]
+            ),
             InscriptionApprenticeshipEntry(
                 id: "day-0",
                 dayIndex: 0,
@@ -8371,7 +8438,8 @@ private enum InscriptionApprenticeshipCatalog {
                 prompt: "Pick one thing you'd like to believe more, and try it out today.",
                 detail: dayTwoDetail,
                 body: dayTwoBody,
-                tags: ["first-door", "apprenticeship", "day-2", "belief"]
+                tags: ["first-door", "apprenticeship", "day-2", "belief"],
+                metadata: dayTwoMetadata
             ),
             InscriptionApprenticeshipEntry(
                 id: "day-3",
@@ -8387,7 +8455,8 @@ private enum InscriptionApprenticeshipCatalog {
                 Open the Colophon and see if it's ready. Wake it up nicely. Brains get cranky if you just poke them.
                 """,
                 tags: ["first-door", "apprenticeship", "day-3", "local-brain", "colophon"],
-                metadata: ["opensColophon": "true", "localBrainSetup": "true"]
+                metadata: ["opensColophon": "true", "localBrainSetup": "true",
+                           "lessonButton": "Open the Colophon", "lessonButtonSymbol": "brain"]
             ),
             InscriptionApprenticeshipEntry(
                 id: "day-4",
@@ -8412,7 +8481,8 @@ private enum InscriptionApprenticeshipCatalog {
 
                 \(dayFiveEdge) Bring me anything. I like a question with a handle, but I like gossip better.
                 """,
-                tags: ["first-door", "apprenticeship", "day-5", "ask-the-book"]
+                tags: ["first-door", "apprenticeship", "day-5", "ask-the-book"],
+                metadata: ["opensLetsChat": "true", "lessonButton": "Say hello", "lessonButtonSymbol": "bubble.left.and.text.bubble.right"]
             ),
             InscriptionApprenticeshipEntry(
                 id: "day-6",
@@ -8430,7 +8500,13 @@ private enum InscriptionApprenticeshipCatalog {
                 That's the whole habit: notice something, keep it or let it wait, then see what comes back. Seven days done. Keep telling me what to change until I've earned my spot on your shelf.
                 """,
                 tags: ["first-door", "apprenticeship", "day-6", "reread", "wonder-habit"],
-                metadata: ["wonderHabitCheckpoint": "7"]
+                metadata: [
+                    "wonderHabitCheckpoint": "7",
+                    "lessonButton": "Name the thread",
+                    "lessonButtonSymbol": "pencil.line",
+                    "lessonWriting": "The one thing that kept turning up this week. One sentence.",
+                    "lessonDoneLine": "So that's what your week was about. I didn't spot it. You did."
+                ]
             )
         ]
         return entries.first { $0.dayIndex == dayIndex }
@@ -8461,62 +8537,64 @@ struct InscriptionApprenticeshipPageSourceAdapter: BookPageSourceAdapter {
 
     func manualSurface(for day: BookDay, context: CuratorContext, inputs: BookSourceInputs, now: Date) -> SurfacePage {
         let profile = InscriptionReaderProfile.from(inputs) ?? InscriptionReaderProfile()
-        let dayIndex = apprenticeshipDay(for: profile, now: now) ?? 0
-        let entry = InscriptionApprenticeshipCatalog.entry(for: dayIndex, profile: profile)
+        // The practice the reader met most recently, or the first one ahead.
+        let met = FirstRunPageSequence.practiceLessonOrder.last {
+            inputs.firstRunEngagedKeys.contains("first-door-apprenticeship:\($0)")
+        }
+        let index = met ?? FirstRunPageSequence.practiceLessonOrder.first ?? 0
+        let entry = InscriptionApprenticeshipCatalog.entry(for: index, profile: profile)
             ?? InscriptionApprenticeshipCatalog.entry(for: 0, profile: profile)!
-        return surface(for: entry, day: day, context: context, score: 70, reason: "Here's today's page from our first week again.")
+        return surface(for: entry, day: day, context: context, score: 70, reason: "Here's a page from our first week again.")
     }
 
+    /// The First Week practices are lessons now. `FirstRunPageSequence`'s
+    /// guided track hands them out one a day, between the introductions, so
+    /// the two never compete for the same chair. Ordinary curation never
+    /// offers them: it used to, and lost every time, to the guided rider on
+    /// door days and to the `.helpTips` type rest on the others.
     func candidates(for day: BookDay, context: CuratorContext, inputs: BookSourceInputs, now: Date) -> [SurfacePage] {
-        guard source.isActive else { return [] }
-        guard let profile = InscriptionReaderProfile.from(inputs),
-              let dayIndex = apprenticeshipDay(for: profile, now: now),
-              let entry = InscriptionApprenticeshipCatalog.entry(for: dayIndex, profile: profile) else {
-            return []
-        }
-        // Onboarding may already have kept the reader's first true sentence.
-        // Do not greet that gift with day zero's request for another sentence;
-        // the apprenticeship can begin with tomorrow's genuinely new practice.
-        if dayIndex == 0, hasOnboardingSouvenir(day: day, inputs: inputs) {
-            return []
-        }
-        guard !FirstRunPageSequence.hasSeenGuidance("first-door-apprenticeship:\(dayIndex)", inputs: inputs) else { return [] }
-        guard !day.pages.contains(where: { $0.tags.contains("first-door-apprenticeship-\(dayIndex)") }) else { return [] }
-        return [
-            surface(
-                for: entry,
-                day: day,
-                context: context,
-                score: context.distress.isActive ? 74 : 88,
-                reason: "It's our first week. I've got one small thing for us to try today."
-            )
-        ]
+        []
     }
 
-    private func hasOnboardingSouvenir(day: BookDay, inputs: BookSourceInputs) -> Bool {
-        if inputs.selfFacts.contains(where: {
-            $0.questionID == "onboarding-first-souvenir"
-                && $0.usePermission != .doNotUse
-                && $0.answer.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty != nil
-        }) {
-            return true
+    /// One practice as the day's lesson. A reader who skipped How We Met
+    /// still gets it, addressed without their answers.
+    func lessonSurface(index: Int, for day: BookDay, context: CuratorContext, inputs: BookSourceInputs) -> SurfacePage? {
+        guard source.isActive else { return nil }
+        let profile = InscriptionReaderProfile.from(inputs) ?? InscriptionReaderProfile()
+        guard var entry = InscriptionApprenticeshipCatalog.entry(
+            for: index, profile: profile, beliefScore: inputs.readerBeliefScore
+        ) else { return nil }
+        if index == FirstRunPageSequence.weekBackPracticeIndex {
+            entry.body += Self.weekInTheirOwnWords(inputs: inputs, today: day)
         }
-        return (inputs.days + [day]).flatMap(\.pages).contains { page in
-            page.tags.contains("first-run-souvenir")
-                || page.tags.contains("onboarding-first-souvenir")
-        }
+        return surface(
+            for: entry,
+            day: day,
+            context: context,
+            score: context.distress.isActive ? 74 : 88,
+            reason: "It's our first stretch together. I've got one small thing for us to try today."
+        )
     }
 
-    private func apprenticeshipDay(for profile: InscriptionReaderProfile, now: Date) -> Int? {
-        guard let startedAt = profile.startedAt else { return nil }
-        let calendar = Calendar.current
-        let start = calendar.startOfDay(for: startedAt)
-        let current = calendar.startOfDay(for: now)
-        guard let day = calendar.dateComponents([.day], from: start, to: current).day,
-              (0...6).contains(day) else {
-            return nil
+    /// The week back, read back: one sentence of theirs from each day that
+    /// has one, oldest first, so the thread can be found on the leaf itself.
+    static func weekInTheirOwnWords(inputs: BookSourceInputs, today: BookDay) -> String {
+        let weekAgo = today.date.addingTimeInterval(-7 * 86_400)
+        // Only the reader's own hand: never a Page's printed words, never a private one.
+        func words(_ page: BookPage) -> String? {
+            guard page.privacy != .localSensitive, ReaderShelf.isWeavable(page) else { return nil }
+            return page.readerAuthoredTextForAnalysis?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty
         }
-        return day
+        let byDay = Dictionary(grouping: FirstWeek.keptPages(inputs: inputs, today: today).filter {
+            $0.createdAt >= weekAgo && words($0) != nil
+        }) { BookDay.id(for: $0.createdAt) }
+        let lines = byDay.keys.sorted().compactMap { id -> String? in
+            guard let page = byDay[id]?.max(by: { (words($0)?.count ?? 0) < (words($1)?.count ?? 0) }),
+                  let text = words(page) else { return nil }
+            return "· " + (text.count > 160 ? String(text.prefix(157)) + "…" : text)
+        }
+        guard !lines.isEmpty else { return "" }
+        return "\n\nYour week, in your own words:\n\n" + lines.joined(separator: "\n")
     }
 
     private func surface(
@@ -12476,10 +12554,6 @@ struct BookJumpPageSourceAdapter: BookPageSourceAdapter {
 /// They still come in week one, one a day, never in the first leaf.
 enum FirstWeek {
     static let length = 7
-    /// Kept Pages before the Academy's own business (gossip, Belief moving
-    /// between characters, relationships changing shape) reaches the reader.
-    /// Evidence, not the calendar: an eager reader gets there sooner.
-    static let academyKeepThreshold = 8
 
     /// When this Book began: its first answers, or its first kept Page for a
     /// reader who skipped the questions. Nil for a Book with neither yet.
@@ -12513,36 +12587,9 @@ enum FirstWeek {
     static func keptPages(inputs: BookSourceInputs, today: BookDay?) -> [BookPage] {
         var days = inputs.days
         if let today, !days.contains(where: { $0.id == today.id }) { days.append(today) }
-        return KeepMarginalia.eligiblePages(in: days)
+        // A bound edition is filed, not kept.
+        return KeepMarginalia.eligiblePages(in: days).filter { $0.type != .bindery }
     }
-
-    /// Whether the Academy's own business has reached this reader yet. It opens
-    /// on evidence (enough kept Pages), or after the first week whatever the
-    /// count, so a quiet reader isn't shut out for good. A Book that began
-    /// before this rule existed (no beginning in its first week) is open.
-    static func academyIsOpen(inputs: BookSourceInputs, today: BookDay?, now: Date = Date()) -> Bool {
-        if keptPages(inputs: inputs, today: today).count >= academyKeepThreshold { return true }
-        guard let started = began(inputs: inputs, today: today) else { return true }
-        return now.timeIntervalSince(started) >= Double(length) * 86_400
-    }
-
-    /// When the Academy noticed the reader: the eighth kept Page, or the end
-    /// of the first week, whichever came first. Nil while it hasn't.
-    static func academyOpenedAt(inputs: BookSourceInputs, today: BookDay?, now: Date) -> Date? {
-        let kept = keptPages(inputs: inputs, today: today)
-        let byKeeps = kept.count >= academyKeepThreshold ? kept[academyKeepThreshold - 1].createdAt : nil
-        let byWeek = began(inputs: inputs, today: today).map { $0.addingTimeInterval(Double(length) * 86_400) }
-        let opened = [byKeeps, byWeek].compactMap { $0 }.min()
-        return opened.flatMap { $0 <= now ? $0 : nil }
-    }
-
-    /// The doors opened within the last two days: the day the Academy noticed.
-    static func academyJustOpened(inputs: BookSourceInputs, today: BookDay?, now: Date) -> Bool {
-        guard let opened = academyOpenedAt(inputs: inputs, today: today, now: now) else { return false }
-        return now.timeIntervalSince(opened) < 2 * 86_400
-    }
-
-    static let academyOpeningLine = "The Academy's noticed you. I kept the doors shut as long as I could. They're open now, and they talk."
 
     static let doorSourceIDs: Set<String> = [
         FirstRunPageSequence.pagewrightIntroSourceID,
@@ -12610,6 +12657,629 @@ enum FirstWeek {
     }
 }
 
+/// A new reader is eased into the Academy, not kept out of it and not
+/// dropped into it. Week one's desk starts mostly the reader's own life, with
+/// a Cast member or two; each day, and each kept Page, lets a little more of
+/// the Academy in. Nobody arrives unintroduced: the first Page that brings a
+/// new face tells the reader who that is, and the Pact War waits until it can
+/// arrive with a sentence saying what it is.
+///
+/// Books that began long ago (or before this existed) are fully enveloped.
+enum AcademyEnvelopment {
+    struct Stage: Equatable {
+        /// New Cast members one desk may bring. Nil: no limit.
+        var newFaces: Int?
+        /// Pages of Academy life on one desk. Nil: no limit.
+        var academyPages: Int?
+        /// The Pact War and its Talismans may reach the reader.
+        var warIsOpen: Bool
+    }
+
+    /// How long a Book keeps introducing the Cast members it hasn't met yet.
+    /// The limits lift within a week or so; the introductions outlast them,
+    /// because a quiet reader can go a month before meeting everyone.
+    static let introductionWindowDays = 45
+
+    /// The pace of envelopment: days since the Book began, plus a third of a
+    /// day for every kept Page, so an eager reader is drawn in sooner.
+    static func progress(inputs: BookSourceInputs, today: BookDay?, now: Date, calendar: Calendar = .current) -> Double? {
+        guard let began = FirstWeek.began(inputs: inputs, today: today) else { return nil }
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: began), to: calendar.startOfDay(for: now)).day ?? 0
+        guard days < introductionWindowDays else { return nil }
+        let kept = FirstWeek.keptPages(inputs: inputs, today: today).count
+        return Double(days) + Double(kept) / 3
+    }
+
+    static func stage(inputs: BookSourceInputs, today: BookDay?, now: Date) -> Stage? {
+        guard let progress = progress(inputs: inputs, today: today, now: now) else { return nil }
+        switch progress {
+        case ..<1: return Stage(newFaces: 1, academyPages: 2, warIsOpen: false)
+        case ..<3: return Stage(newFaces: 1, academyPages: 3, warIsOpen: false)
+        case ..<5: return Stage(newFaces: 2, academyPages: 4, warIsOpen: false)
+        case ..<7: return Stage(newFaces: 2, academyPages: 6, warIsOpen: true)
+        // Wholly in: no limits, but a stranger is still introduced.
+        default: return Stage(newFaces: nil, academyPages: nil, warIsOpen: true)
+        }
+    }
+
+    /// Whether Book Today may carry the Academy's own news and numbers.
+    static func allowsAcademyNews(inputs: BookSourceInputs, today: BookDay?, now: Date) -> Bool {
+        stage(inputs: inputs, today: today, now: now)?.warIsOpen ?? true
+    }
+
+    struct Face {
+        var id: String
+        /// Ways a Page may name them. Case-sensitive, whole words.
+        var names: [String]
+        var introduction: String
+    }
+
+    /// The Academy's people, each with a line that says who they are. Lines
+    /// keep to what any reader may know (no secrets, no allegiances).
+    static let faces: [Face] = [
+        Face(id: "penny-blackletter", names: ["Penny Blackletter", "Penny"],
+             introduction: "Penny Blackletter is a student who keeps the Academy's records. She files ridiculous evidence with a perfectly straight face."),
+        Face(id: "dr-inkrest", names: ["Dr. Selene Inkrest", "Dr. Inkrest", "Inkrest"],
+             introduction: "Dr. Selene Inkrest keeps office hours for difficult Pages, and puts the chairs out before the feelings arrive."),
+        Face(id: "dr-vellum", names: ["Dr. Elowen Vellum", "Dr. Vellum"],
+             introduction: "Dr. Elowen Vellum reads what your body's been up to like field notes, and never once tells it off."),
+        Face(id: "headmistress-thorne", names: ["Headmistress Seraphina Thorne", "Headmistress Thorne", "Seraphina Thorne", "the Headmistress"],
+             introduction: "Headmistress Seraphina Thorne runs the Academy. She talks as if the buildings are listening. They are."),
+        Face(id: "orion-blackthorn", names: ["Orion Blackthorn"],
+             introduction: "Orion Blackthorn is a student who turns every problem into a tower, then climbs it."),
+        Face(id: "zara-finch", names: ["Zara Finch", "Zara"],
+             introduction: "Zara Finch notices the exits before the introductions, and keeps practical magic in her pockets."),
+        Face(id: "wicker-eddies", names: ["Wicker Eddies", "Wicker"],
+             introduction: "Wicker Eddies attacks weak ideas for sport. Funny. Possibly dangerous. Definitely listening."),
+        Face(id: "serenity-brown", names: ["Serenity Brown"],
+             introduction: "Serenity Brown leaves before the serious plan is finished, and somehow makes the detour feel like a rescue."),
+        Face(id: "finn-bridges", names: ["Finn Bridges", "Finn"],
+             introduction: "Finn Bridges marks every challenge in red chalk and respects clean effort more than charm."),
+        Face(id: "lysander-mosswood", names: ["Lysander Mosswood", "Lysander", "Mosswood"],
+             introduction: "Lysander Mosswood is a student who answers with a route before an explanation, and keeps pressed leaves for punctuation."),
+        Face(id: "damien-nights", names: ["Damien Nights", "Damien"],
+             introduction: "Damien Nights watches you more than the room. I'm keeping an eye on that."),
+        Face(id: "melisande-blackwood", names: ["Melisande Blackwood", "Melisande"],
+             introduction: "Melisande Blackwood always knows the second version of a rumour."),
+        Face(id: "min-seo-kim", names: ["Min-seo Kim", "Min-seo"],
+             introduction: "Min-seo Kim is a student who asks plants before moving them, and notices who's been left out of the circle."),
+        Face(id: "gwendolyn-mythwright", names: ["Gwendolyn Mythwright", "Gwendolyn", "Mythwright"],
+             introduction: "Gwendolyn Mythwright files impossible animals like overdue forms and writes letters to fog."),
+        Face(id: "lydia-boggle", names: ["Professor Lydia Boggle", "Professor Boggle", "Boggle"],
+             introduction: "Professor Lydia Boggle teaches noticing, and can make a cup of tea sound like a rescue plan."),
+        Face(id: "ambrose-trencher", names: ["Ambrose Trencher", "Ambrose"],
+             introduction: "Ambrose Trencher keeps the Kitchens. Warm, blunt, unhurried, and always after one more cookbook."),
+        Face(id: "soren-ng", names: ["Soren Ng", "Soren"],
+             introduction: "Soren Ng leaves clues where only patient people look, and trusts a diagram over a speech."),
+        Face(id: "professor-kyle-momort", names: ["Professor Kyle Momort", "Professor Momort", "Momort"],
+             introduction: "Professor Kyle Momort lectures while walking, and finds the exits before the chairs."),
+        Face(id: "professor-eleanor-euphony", names: ["Professor Eleanor Euphony", "Professor Euphony", "Euphony"],
+             introduction: "Professor Eleanor Euphony tunes a room before she speaks in it, and hears feelings as music."),
+        Face(id: "professor-vivian-villanelle", names: ["Professor Vivian Villanelle", "Professor Villanelle", "Villanelle"],
+             introduction: "Professor Vivian Villanelle weighs sentences in her palm and crosses out beautiful words that aren't true."),
+        Face(id: "professor-cedric-stonebrook", names: ["Professor Cedric Stonebrook", "Professor Stonebrook", "Stonebrook"],
+             introduction: "Professor Cedric Stonebrook is slow on purpose. He carries trail markers in his coat, and the long silences in his lectures are the good part."),
+        Face(id: "professor-luna-wispwood", names: ["Professor Luna Wispwood", "Professor Wispwood", "Wispwood"],
+             introduction: "Professor Luna Wispwood arrives with sparks in her sleeves, and says sorry to objects before enchanting them."),
+        Face(id: "professor-permancer", names: ["Professor Permancer", "Permancer"],
+             introduction: "Professor Permancer checks every bookmark twice, and asks a door where it leads before touching the handle."),
+        Face(id: "professor-thaddeus-mook", names: ["Professor Thaddeus Mook", "Professor Mook", "Mook"],
+             introduction: "Professor Thaddeus Mook never uses one syllable where three will do, and writes formal decrees to words that won't behave."),
+        Face(id: "pippa-pilcrow", names: ["Pippa Pilcrow", "Pippa"],
+             introduction: "Pippa Pilcrow talks in one long breathless sentence and rides the interrobang like a broom.")
+    ]
+
+    static let warConcept = "concept:pact-war"
+    static let warIntroduction = "The Pact War, since it's your first time: every Chapter has a Talisman, and the Talismans fight over the shelves inside me. Whoever holds a shelf decides how its Pages sound."
+
+    static func metKey(_ faceID: String) -> String { "met:\(faceID)" }
+
+    /// The Cast a Page names, in the order a reader meets them in it.
+    static func faces(namedIn page: SurfacePage) -> [String] {
+        // A name in the reader's sentence isn't an introduction to the Cast.
+        if FirstCatchReturn.isReturn(page) { return [] }
+        let text = [page.payload.headline, page.prompt, page.detail, page.payload.body].joined(separator: "\n")
+        return faces.compactMap { face -> (String, String.Index)? in
+            let first = face.names.compactMap { name in wholeWordRange(of: name, in: text)?.lowerBound }.min()
+            return first.map { (face.id, $0) }
+        }
+        .sorted { $0.1 < $1.1 }
+        .map(\.0)
+    }
+
+    private static func wholeWordRange(of name: String, in text: String) -> Range<String.Index>? {
+        var searchStart = text.startIndex
+        while let range = text.range(of: name, range: searchStart..<text.endIndex) {
+            let before = range.lowerBound == text.startIndex ? nil : text[text.index(before: range.lowerBound)]
+            let after = range.upperBound == text.endIndex ? nil : text[range.upperBound]
+            let isBoundary: (Character?) -> Bool = { char in
+                guard let char else { return true }
+                return !(char.isLetter || char.isNumber || char == "-")
+            }
+            if isBoundary(before), isBoundary(after) { return range }
+            searchStart = range.upperBound
+        }
+        return nil
+    }
+
+    static let warTypes: Set<BookPageType> = [.pactDispatch, .pactVerdict, .pactErrand]
+    /// Academy life even without a name in it.
+    static let academyTypes: Set<BookPageType> = [
+        .academyClass, .elective, .letter, .note, .gossip, .castBond, .twoReadings, .narrativeOS, .theBleed
+    ]
+    /// The reader's own life with a Cast member as host. Daily by design: a
+    /// new face here is introduced, never held back.
+    static let hostedTypes: Set<BookPageType> = [.fuel, .mood, .body, .weather, .todaysSky]
+
+    static func met(inputs: BookSourceInputs) -> Set<String> {
+        var met = Set(inputs.firstRunEngagedKeys.filter { $0.hasPrefix("met:") || $0.hasPrefix("concept:") })
+        // How We Met is where Wicker throws the Inkbones.
+        if inputs.selfFacts.contains(where: { $0.questionID.hasPrefix("onboarding-wicker") }) {
+            met.insert(metKey("wicker-eddies"))
+        }
+        return met
+    }
+
+    /// The ledger entries a reader earns by having these Pages on an open leaf.
+    static func metKeys(for pages: [SurfacePage]) -> [String] {
+        pages.flatMap { page -> [String] in
+            faces(namedIn: page).map(metKey) + (warTypes.contains(page.type) ? [warConcept] : [])
+        }
+    }
+
+    /// The desk, eased: Academy Pages beyond today's share, new faces beyond
+    /// today's few, and the war before its time go back on the shelf. The
+    /// bench behind them fills the desk. Every Page that does bring someone
+    /// new opens by saying who they are.
+    static func envelop(_ bench: [SurfacePage], inputs: BookSourceInputs, today: BookDay?, now: Date) -> [SurfacePage] {
+        guard let stage = stage(inputs: inputs, today: today, now: now) else { return bench }
+        let met = met(inputs: inputs)
+        var warExplained = met.contains(warConcept)
+        var newFaces: [String] = []
+        var academyPages = 0
+        var desk: [SurfacePage] = []
+        for page in bench {
+            if FirstRunPageSequence.isInscriptionGuidance(page) || FirstRunPageSequence.isCeremonySurface(page) {
+                desk.append(page)
+                continue
+            }
+            let isWar = warTypes.contains(page.type)
+            if isWar, !stage.warIsOpen { continue }
+            let named = faces(namedIn: page)
+            let unmet = named.filter { !met.contains(metKey($0)) }
+            // A Page that holds its chair (the month's live story scene, a
+            // class, the paper, a timed bell) always comes, whoever is in it.
+            // A story scene introduces its people by showing them, as every
+            // monthly scene is written to; anything else gets its lines.
+            if BookCurator.holdsItsChair(page) || page.payload.metadata[DeskLoop.beatMetadataKey] != nil {
+                let arriving = unmet.filter { !newFaces.contains($0) }
+                newFaces += arriving
+                if page.isAuthoredStoryScenePage {
+                    warExplained = warExplained || isWar
+                    desk.append(page)
+                } else {
+                    let explainsWar = isWar && !warExplained
+                    warExplained = warExplained || isWar
+                    desk.append(introducing(page, faces: arriving, explainingWar: explainsWar))
+                }
+                continue
+            }
+            let hosted = hostedTypes.contains(page.type)
+            let isAcademy = !hosted && (isWar || !named.isEmpty || academyTypes.contains(page.type))
+            let arriving = unmet.filter { !newFaces.contains($0) }
+            if isAcademy {
+                if let cap = stage.academyPages, academyPages >= cap { continue }
+                if let cap = stage.newFaces, !arriving.isEmpty, newFaces.count + arriving.count > cap { continue }
+                academyPages += 1
+            }
+            newFaces += arriving
+            let explainsWar = isWar && !warExplained
+            warExplained = warExplained || isWar
+            desk.append(introducing(page, faces: arriving, explainingWar: explainsWar))
+        }
+        return desk
+    }
+
+    static func introducing(_ page: SurfacePage, faces arriving: [String], explainingWar: Bool) -> SurfacePage {
+        let lines = arriving.compactMap { id in faces.first { $0.id == id }?.introduction }
+            + (explainingWar ? [warIntroduction] : [])
+        guard !lines.isEmpty else { return page }
+        var payload = page.payload
+        payload.body = (lines + [payload.body]).joined(separator: "\n\n")
+        payload.metadata["castIntroductions"] = arriving.joined(separator: ",")
+        return SurfacePage(
+            id: page.id, type: page.type, sourceID: page.sourceID, intent: page.intent,
+            renderStyle: page.renderStyle, score: page.score, reason: page.reason,
+            prompt: page.prompt, detail: page.detail, payload: payload
+        )
+    }
+}
+
+/// A Reader can bring the same ordinary thing through the covers twice.
+/// The second scene belongs to the Book's copy of it. We never assume two
+/// real birds are one bird, or that a scene merely dealt was ever read.
+enum InsideTheBook {
+    struct Incident {
+        let word: String
+        let title: String
+        let first: String
+        let laterTitle: String
+        let later: String
+    }
+
+    static func incident(in line: String) -> Incident? {
+        // Only literal, lower-case words from the Reader. No inferred names.
+        let words = line.split { !$0.isLetter }.map(String.init)
+        for word in words {
+            switch word {
+            case "kettle", "teapot":
+                return Incident(word: word, title: "A saucer for the \(word)",
+                    first: "Your \(word)'s in the Academy kitchen. It wants a saucer.\n\nApparently it's been pouring for everybody else for years and nobody's ever poured for it.",
+                    laterTitle: "I poured.",
+                    later: "I filled the \(word)'s saucer right up to the brim. It put its spout in and blew bubbles till we were both wet.\n\nI've got a little brown tide halfway up my index. I'm keeping it.")
+            case "table":
+                return Incident(word: word, title: "Something under the table",
+                    first: "The table in the Great Hall's put down a root.\n\nI lay underneath with it for a bit. It remembers being a tree all the way up to the birds.",
+                    laterTitle: "One leaf",
+                    later: "A leaf's come out of the table, right through the cloth. Someone's set a tiny place for it.\n\nThe fork's got two prongs. I think it used to be a hairpin.")
+            case "window":
+                return Incident(word: word, title: "The window's turn",
+                    first: "I took a window out of the Stacks and carried it round the back.\n\nIt's had the same view for a hundred years. You should've heard the little noise the latch made when it saw the pond.",
+                    laterTitle: "The pond came too",
+                    later: "I've put the window back. The pond's still in the bottom left pane.\n\nIf I lean against the glass the ducks come over.")
+            case "bus", "train", "tram":
+                return Incident(word: word, title: "A stop for me",
+                    first: "The \(word)'s stopping at the Academy now. I put my ribbon out and it stopped for me.\n\nI hadn't thought any further than that.",
+                    laterTitle: "Half fare",
+                    later: "I went on the \(word). They charged me half because I sat on my own lap.\n\nI came back the long way. My ribbon was out of the window the WHOLE time.")
+            case "crow", "heron", "robin", "pigeon", "gull", "sparrow", "magpie", "raven", "duck":
+                if let cart = words.first(where: { $0 == "trolley" || $0 == "cart" }) {
+                    return Incident(word: word, title: "A \(word) with a \(cart)",
+                        first: "A \(word)'s turned up at the Academy with a \(cart). Nobody knows where it got the \(cart).\n\nThey've asked it to get out twice. It's put a foot on the brake.",
+                        laterTitle: "The brake's off",
+                        later: "The \(word)'s taken the brake off the \(cart). It went the whole length of the Great Hall with me in it.\n\nI made the wheel squeak. The wheel was perfectly all right.")
+                }
+                return Incident(word: word, title: "Who's here",
+                    first: "There's a \(word) at the Academy taking the register. It's put a tick beside its own name and pecked a hole beside mine.\n\nI was HERE.",
+                    laterTitle: "The hole beside my name",
+                    later: "The \(word)'s put a little brass rim round the hole it pecked.\n\nI can put the very tip of my ribbon through. Now when it calls my name I wave.")
+            default: continue
+            }
+        }
+        return nil
+    }
+
+    static func line(from page: BookPage) -> String? {
+        guard page.privacy == .privateLocal, ReaderShelf.isWeavable(page),
+              !page.tags.contains("weaving-forbidden"), ReaderShelf.of(page) == .light,
+              !BookTodayDoorstep.isHeavy(page),
+              let line = page.readerAuthoredTextForAnalysis?.trimmingCharacters(in: .whitespacesAndNewlines),
+              line.count <= 240, KeepMarginalia.isEligible(input: line, pageType: page.type),
+              !line.contains("://"), !line.contains("@") else { return nil }
+        let tender: Set<Substring> = ["dead", "death", "died", "dying", "suicide", "abuse", "buried", "hurt", "funeral", "grief"]
+        return line.lowercased().split(whereSeparator: { !$0.isLetter }).contains(where: tender.contains) ? nil : line
+    }
+
+    static func returning(_ ordinary: SurfacePage, page: BookPage, inputs: BookSourceInputs,
+                          today: BookDay, now: Date) -> SurfacePage {
+        guard page.type == .souvenir || page.type == .plainPage,
+              page.origin == .userAuthored, let line = Self.line(from: page),
+              line == ordinary.payload.metadata["rememberedText"],
+              let incident = incident(in: line),
+              !DistressSignals.evaluate(day: today).isActive,
+              let sourceDay = inputs.days.first(where: { $0.pages.contains { $0.id == page.id } }),
+              let current = sourceDay.pages.first(where: { $0.id == page.id }),
+              Self.line(from: current) == line,
+              !DistressSignals.evaluate(day: sourceDay).isActive,
+              let key = BookObservationLedger.key(for: ordinary),
+              BookObservationLedger.allows(ordinary, observations: inputs.bookObservations,
+                                           boundaries: inputs.bookReadingBoundaries) else { return ordinary }
+
+        // A kept leaf is the only receipt. Keep the original observation key
+        // stable even when the prose changes, so declining a reading sticks.
+        var metadata = ordinary.payload.metadata
+        var title = incident.title
+        var story = incident.first
+        var chapter = "1"
+        for day in inputs.days {
+            for leaf in day.pages where leaf.type == .bookRemembered && leaf.metadata?["insideWord"] == incident.word {
+                guard chapter == "1", leaf.metadata?["insideChapter"] == "1",
+                      leaf.createdAt < page.createdAt, now.timeIntervalSince(leaf.createdAt) >= 7 * 86_400,
+                      leaf.privacy == .privateLocal, ReaderShelf.isWeavable(leaf),
+                      !leaf.tags.contains("weaving-forbidden"), ReaderShelf.of(leaf) == .light,
+                      !DistressSignals.evaluate(day: day).isActive,
+                      let priorID = leaf.metadata?["rememberedPageID"], priorID != page.id,
+                      let priorDay = inputs.days.first(where: { $0.pages.contains { $0.id == priorID } }),
+                      !DistressSignals.evaluate(day: priorDay).isActive,
+                      let prior = priorDay.pages.first(where: { $0.id == priorID }),
+                      let earlier = Self.line(from: prior), earlier != line,
+                      earlier == leaf.metadata?["rememberedText"],
+                      let original = Self.incident(in: earlier), original.word == incident.word,
+                      let priorKey = leaf.metadata?["observationKey"],
+                      !inputs.bookReadingBoundaries.contains(where: { $0.id == priorKey }),
+                      !inputs.bookObservations.contains(where: { $0.id == priorKey && $0.status != .confirmed })
+                else { return ordinary }
+                chapter = "2"
+                title = original.laterTitle
+                story = original.later
+                metadata["insideEarlierLeafID"] = leaf.id
+                metadata["evidencePageIDs"] = [page.id, priorID, leaf.id].joined(separator: ",")
+            }
+        }
+        metadata["insideWord"] = incident.word
+        metadata["insideChapter"] = chapter
+        metadata["observationKey"] = key
+        metadata["rhymeReason"] = story
+        metadata["nowLine"] = story
+        metadata["todayConnectionLines"] = story
+        metadata.removeValue(forKey: "tinyAction")
+        let age = metadata["rememberedAgeLine"] ?? "Once"
+        let body = "\(age), you wrote this.\n\n“\(line)”\n\n\(story)"
+        return SurfacePage(id: ordinary.id, type: ordinary.type, sourceID: ordinary.sourceID,
+                           intent: ordinary.intent, renderStyle: ordinary.renderStyle, score: ordinary.score,
+                           reason: story, prompt: title, detail: "\(age), you wrote this.",
+                           payload: BookPagePayload(headline: title, body: body, metadata: metadata))
+    }
+}
+
+/// One morning in a young Book, something the reader kept gets loose in
+/// the Academy. Only the original line is a claim about their world. The
+/// rest happens inside the covers, even with the local model asleep.
+enum FirstCatchReturn {
+    static let seenKey = "first-catch:read"
+
+    static func isReturn(_ page: SurfacePage) -> Bool {
+        page.payload.metadata["firstCatchReturn"] == "true"
+    }
+
+    static func surface(inputs: BookSourceInputs, today: BookDay, now: Date,
+                        calendar: Calendar = .current) -> SurfacePage? {
+        guard !inputs.firstRunEngagedKeys.contains(seenKey),
+              let began = FirstWeek.began(inputs: inputs, today: today),
+              let end = calendar.date(byAdding: .day, value: FirstRunPageSequence.practiceWindowDays,
+                                      to: calendar.startOfDay(for: began)),
+              now < end, !calendar.isDate(began, inSameDayAs: now),
+              !DistressSignals.evaluate(day: today).isActive else { return nil }
+
+        let midnight = calendar.startOfDay(for: now)
+        let archive = inputs.days.filter { $0.id != today.id && !DistressSignals.evaluate(day: $0).isActive }
+        let candidates = archive.flatMap(\.capturedPages).filter { page in
+            guard page.createdAt < midnight, page.privacy == .privateLocal,
+                  ReaderShelf.isWeavable(page), !page.tags.contains("weaving-forbidden") else { return false }
+            if page.tags.contains("first-week-practice") {
+                return page.type == .plainPage && page.origin == .userAuthored &&
+                    page.metadata?["firstWeekLessonID"] == "first-door-apprenticeship:\(FirstRunPageSequence.beliefEarnPracticeIndex)"
+            }
+            if page.type == .plainPage || page.type == .souvenir { return page.origin == .userAuthored }
+            if page.type == .wickerDare {
+                guard let receipt = page.attributableLivedQuestReceipt else { return false }
+                return receipt.kind == .wickerDare && receipt.hasWrittenProof
+            }
+            return page.type == .wonderCompass && page.attributableLivedQuestReceipt?.kind == .playfulMission
+        }.sorted { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) }
+
+        for page in candidates {
+            guard let line = InsideTheBook.line(from: page) else { continue }
+            let source = BookPageSourceRegistry.source(for: .bookRemembered)
+            let visitor = InsideTheBook.incident(in: line)
+            let story = visitor?.first ?? incident(for: line)
+            let when = BookTodayDoorstep.label(for: page.createdAt, now: now, calendar: calendar)
+            let surface = SurfacePage(
+                id: "first-catch-\(page.id)", type: .bookRemembered, sourceID: source.id,
+                intent: .resurface, renderStyle: .archiveReturn, score: 90,
+                reason: story, prompt: "Something got into me.", detail: "\(when), you wrote this.",
+                payload: BookPagePayload(
+                    headline: "It Got In",
+                    body: "\(when), you wrote this.\n\n“\(line)”\n\n\(story)",
+                    metadata: [
+                        "source": source.id, "firstCatchReturn": "true", "noBeliefReward": "true",
+                        "observationKey": "first-catch:\(page.id)", "evidencePageIDs": page.id,
+                        "rememberedPageID": page.id, "rememberedPageType": page.type.rawValue,
+                        "rememberedAgeLine": when,
+                        "rememberedText": line, "rememberedTextOwner": BookPageOrigin.userAuthored.rawValue,
+                        "rememberedPageDate": ISO8601DateFormatter().string(from: page.createdAt),
+                        "rhymeReason": story, "tags": "book-remembered,archive-return,remembered-page:\(page.id)"
+                    ]
+                )
+            )
+            guard BookObservationLedger.allows(surface, observations: inputs.bookObservations,
+                                                 boundaries: inputs.bookReadingBoundaries) else { continue }
+            if let visitor {
+                return surface.withMetadata(["insideWord": visitor.word, "insideChapter": "1"])
+            }
+            return surface
+        }
+        return nil
+    }
+
+    static func incident(for line: String) -> String {
+        if let visitor = InsideTheBook.incident(in: line) { return visitor.first }
+        let words = line.split { !$0.isLetter }.map(String.init)
+        for word in words {
+            switch word {
+            case "rain", "snow", "fog", "mist":
+                return "Some of your \(word) got into the Academy library. It's settled between pages six and seven of the atlas.\n\nThe little people on the map have gone indoors."
+            case "cat", "dog", "fox", "rabbit", "squirrel":
+                return "There's a \(word) under the table in the Great Hall. I know how it got in.\n\nSee the gap between those two words? It was much wider last night."
+            case "moon", "sun", "sky":
+                return "A bit of your \(word) came off on my endpaper. I held it up to the Academy window.\n\nThe view on the other side moved over to make room."
+            default: continue
+            }
+        }
+        if let word = KeepMarginalia.featuredWord(in: line), words.contains(word), word == word.lowercased() {
+            return "I caught “\(word)” trying to get out through the keyhole of the Academy library.\n\nIt said you'd put it in here. I said I knew. I was the here."
+        }
+        return "I found your sentence under the Academy kitchen door. It'd gone flat to squeeze through.\n\nI slid a saucer of ink underneath. Look. All the letters have stood up again."
+    }
+}
+
+/// The loop, at the front of every desk.
+///
+///     Go out into the day and notice something. Write it down in one
+///     sentence. Meet it again, in the fiction and the braid. When enough has
+///     gathered, bind it into a book.
+///
+/// The Curator already composes for the loop, but by the time a desk reaches
+/// the reader a lesson has led it, the Academy has been eased in, and Pages
+/// that ask something of the reader have been thinned to one. Measured over a
+/// first week, the way out was gone on half the desks and the reader's own
+/// sentence came back on fewer than half. This runs last and puts the loop's
+/// beats on the first leaves the reader turns: one way out, one Page carrying
+/// their own ink back, and the binding whenever one is ready. On the first
+/// return, the Book gets to answer before it asks for another sentence.
+enum DeskLoop {
+    static let visibleLeaves = BookDeskRound.reserveCapacity
+    /// Stamped on the Pages the loop put at the front. The Academy's easing
+    /// introduces whoever is in them but never holds them back.
+    static let beatMetadataKey = "deskLoopBeat"
+    enum Beat: String { case out, back, bind }
+
+    /// The desk is re-sorted after it's built (the reading arc, and week
+    /// one's rule that a door never takes the first leaf). This puts the loop
+    /// back at the front afterwards: the way out, the day's lesson, the
+    /// reader's ink coming back, the binding. A lesson that is a move rather
+    /// than a door goes first.
+    static func arranged(_ pages: [SurfacePage]) -> [SurfacePage] {
+        func beat(_ kind: Beat) -> SurfacePage? { pages.first { $0.payload.metadata[beatMetadataKey] == kind.rawValue } }
+        let lesson = pages.first(where: FirstRunPageSequence.isInscriptionGuidance)
+        let out = beat(.out), back = beat(.back), bind = beat(.bind)
+        let front: [SurfacePage?]
+        if let back, FirstCatchReturn.isReturn(back) {
+            front = [back, lesson, out, bind]
+        } else {
+            front = lesson.map(FirstWeek.isDoor) == true
+                ? [out, lesson, back, bind]
+                : [lesson, out, back, bind]
+        }
+        let leading = front.compactMap { $0 }
+        let leadingIDs = Set(leading.map(\.id))
+        let ordered = leading + pages.filter { !leadingIDs.contains($0.id) }
+        guard !leading.isEmpty else { return ordered }
+        return spacingRequests(in: ordered, fixed: leadingIDs)
+    }
+
+    /// Reordering the folio can put a second request beside a mission.
+    /// Swap only with a later group that can take it without acquiring the
+    /// same problem. Leave the Reader's returns, lessons and dated Pages put.
+    private static func spacingRequests(in ordered: [SurfacePage], fixed: Set<String>) -> [SurfacePage] {
+        var pages = ordered
+        let width = BookDeskRound.openingCapacity
+        let end = min(pages.count, visibleLeaves)
+        func movable(_ page: SurfacePage) -> Bool {
+            !fixed.contains(page.id) && !BookCurator.holdsItsChair(page)
+                && !page.carriesEarnedReaderTrace && !leads(page)
+        }
+        func fits(_ page: SurfacePage, in group: Range<Int>, replacing slot: Int) -> Bool {
+            !group.contains { $0 != slot && (pages[$0].type == page.type || pages[$0].sourceID == page.sourceID) }
+        }
+        for start in stride(from: 0, to: end, by: width) {
+            let group = start..<min(start + width, end)
+            let asks = group.filter { pages[$0].spendsCuratorAskBudget }
+            guard asks.count > 1 else { continue }
+            let anchor = asks.first(where: { !movable(pages[$0]) }) ?? asks[0]
+            for extra in asks.reversed() where extra != anchor && movable(pages[extra]) {
+                for later in stride(from: group.upperBound, to: end, by: width) {
+                    let next = later..<min(later + width, end)
+                    guard !next.contains(where: { pages[$0].spendsCuratorAskBudget }),
+                          let slot = next.first(where: {
+                              movable(pages[$0]) && fits(pages[$0], in: group, replacing: extra)
+                                  && fits(pages[extra], in: next, replacing: $0)
+                          }) else { continue }
+                    pages.swapAt(extra, slot)
+                    break
+                }
+            }
+        }
+        return pages
+    }
+
+    /// A Page that sends the reader into their day and takes a sentence back.
+    static func goesOut(_ page: SurfacePage) -> Bool {
+        if page.payload.metadata["playfulMissionID"]?.nonEmpty != nil { return true }
+        switch page.payload.metadata["firstRunStep"] {
+        case "first-mission", "compass-run": return true
+        default: break
+        }
+        if page.type == .elective { return true }
+        return page.deskJob == .errand && page.type != .calendar && page.type != .location
+    }
+
+    /// A Page that hands the reader's own material back: the braid, a Story
+    /// Page, two readings, a notice, a map of their ink. The month's authored
+    /// scenes are the Academy's story rather than the reader's, and hold their
+    /// own chair anyway.
+    static func servesBack(_ page: SurfacePage) -> Bool {
+        page.deskJob == .reprise && page.type != .bindery && !page.isAuthoredStoryScenePage
+    }
+
+    /// A book ready to bind: the week's issue, the month, the season, the year.
+    static func binds(_ page: SurfacePage) -> Bool { page.type == .bindery }
+
+    private static func leads(_ page: SurfacePage) -> Bool {
+        FirstRunPageSequence.isInscriptionGuidance(page) || FirstRunPageSequence.isCeremonySurface(page)
+    }
+
+    static func spine(_ surfaces: [SurfacePage], inputs: BookSourceInputs, today: BookDay, now: Date,
+                      preferences: CuratorSurfacePreferences = .none) -> [SurfacePage] {
+        guard !surfaces.contains(where: FirstRunPageSequence.stepOwnsWholeDesk) else { return surfaces }
+        let leadCount = surfaces.prefix(while: leads).count
+        let lead = Array(surfaces.prefix(leadCount))
+        var rest = Array(surfaces.dropFirst(leadCount))
+        let window = max(0, visibleLeaves - leadCount)
+
+        func take(_ matches: (SurfacePage) -> Bool, preferring better: (SurfacePage) -> Int = { _ in 0 }) -> SurfacePage? {
+            // The best kind of beat wins, wherever it is; among equals, one
+            // already on the desk is moved forward before the bench is asked.
+            func rank(_ index: Int) -> (Int, Int, Int) { (better(rest[index]), index < window ? 1 : 0, -index) }
+            guard let index = rest.indices.filter({ matches(rest[$0]) }).max(by: { rank($0) < rank($1) })
+            else { return nil }
+            return rest.remove(at: index)
+        }
+
+        // The Pact War waits for the Academy to open it, loop or no loop.
+        let warIsOpen = AcademyEnvelopment.stage(inputs: inputs, today: today, now: now)?.warIsOpen ?? true
+        let goesOutNow: (SurfacePage) -> Bool = { goesOut($0) && (warIsOpen || !AcademyEnvelopment.warTypes.contains($0.type)) }
+        var beats: [SurfacePage] = []
+        // A photo enchantment can be done from the sofa; an errand can't.
+        if !lead.contains(where: goesOut), let out = take(goesOutNow, preferring: { $0.type == .enchantment ? 0 : 1 }) {
+            beats.append(out.withMetadata([beatMetadataKey: Beat.out.rawValue]))
+        }
+        let kept = FirstWeek.keptPages(inputs: inputs, today: today)
+        if !lead.contains(where: { $0.sourceID == FirstRunPageSequence.firstMissionSourceID }),
+           let first = FirstCatchReturn.surface(inputs: inputs, today: today, now: now),
+           preferences.allows(first) {
+            rest.removeAll { $0.type == .bookRemembered }
+            beats.append(first.withMetadata([beatMetadataKey: Beat.back.rawValue]))
+        } else if !kept.isEmpty {
+            let recent = Set(kept.sorted { $0.createdAt > $1.createdAt }.prefix(3).map(\.id))
+            let back = take(servesBack) { page in
+                // The braid first, then whatever cites what they just wrote,
+                // then their kept details told as a story.
+                if page.type == .bookOfYou { return 4 }
+                if page.carriesEarnedReaderTrace && !page.isReaderFacingAsk { return 3 }
+                if BookObservationLedger.evidencePageIDs(for: page).contains(where: recent.contains) { return 2 }
+                return page.type == .narrativeOS ? 1 : 0
+            }
+            if let back { beats.append(back.withMetadata([beatMetadataKey: Beat.back.rawValue])) }
+        }
+        if let binding = take(binds) { beats.append(binding.withMetadata([beatMetadataKey: Beat.bind.rawValue])) }
+        guard !beats.isEmpty else { return surfaces }
+
+        var desk = lead + beats + rest
+        // A Page that holds its chair keeps a place on the visible desk: the
+        // beats push an ordinary Page back onto the bench instead.
+        let fixed = leadCount + beats.count
+        while let stranded = desk.indices.first(where: { $0 >= visibleLeaves && BookCurator.holdsItsChair(desk[$0]) }),
+              let yielding = desk.indices.last(where: { $0 >= fixed && $0 < visibleLeaves && !BookCurator.holdsItsChair(desk[$0]) }) {
+            let page = desk.remove(at: stranded)
+            desk.insert(page, at: yielding)
+            let pushed = desk.remove(at: yielding + 1)
+            desk.insert(pushed, at: min(visibleLeaves, desk.count))
+        }
+        return desk
+    }
+}
+
 enum FirstRunPageSequence {
     /// The opening Welcome waits for an open, Keep, or deliberate dismissal.
     /// Extended introductions only get one automatic appearance.
@@ -12619,6 +13289,9 @@ enum FirstRunPageSequence {
 
     /// Keep from the folio is an engagement too; it need not pass through Open.
     static func recordingEngagement(in progress: [String], page: SurfacePage) -> [String] {
+        if FirstCatchReturn.isReturn(page) {
+            return Set(progress).union([FirstCatchReturn.seenKey]).sorted()
+        }
         guard page.payload.metadata["firstRunStep"] != nil
                 || page.payload.metadata["calendarDoorPreview"] == "true"
                 || page.sourceID == BookPageSourceRegistry.source(for: .welcome).id else {
@@ -12681,69 +13354,172 @@ enum FirstRunPageSequence {
             return firstMissionSurface(playerName: LabyrinthWelcomePageSourceAdapter.playerName(from: inputs))
         }
 
-        // Week one opens one new door a day. Once today's door has been shown,
-        // the rest of the introductions wait for tomorrow.
-        let doorWaits = FirstWeek.isActive(inputs: inputs, now: now)
-            && FirstWeek.openedADoorToday(inputs: inputs, now: now)
+        // After the mission, one queue of lessons: the introductions to the
+        // Book's tools and the First Week practices, in a single order. One
+        // new lesson a day, in week one and after it. A lesson stays today's
+        // lesson until the reader has actually had it on an open leaf (or
+        // opened, kept or dismissed it), so a launch nobody read loses nothing.
+        let lessons = pendingLessons(for: day, context: context, inputs: inputs, now: now)
+        guard let next = lessons.first else { return nil }
+        let calendar = Calendar.current
+        func shownToday(_ key: String) -> Bool {
+            inputs.surfaceHistory[key].map { calendar.isDate($0.lastShownAt, inSameDayAs: now) } ?? false
+        }
+        if shownToday(next.key) { return next.page }
+        let anotherLessonToday = lessonKeys.contains(where: shownToday)
+            || shownToday("source:\(BookPageSourceRegistry.source(for: .welcome).id)")
+            || shownToday("source:\(firstMissionSourceID)")
+        return anotherLessonToday ? nil : next.page
+    }
 
+    /// The practices in the order the guided track teaches them, by their
+    /// catalogue index: Get Some Belief, Spend Some Belief, Test One Belief,
+    /// Have a Chat With Me, Read the Week Back, Bind the Free Folio, Check the
+    /// Bell. Day zero's "Keep One Small Thing" is the First Mission's job;
+    /// "Give Me My Mind" is the Welcome's and the brain rider's.
+    static let practiceLessonOrder = [beliefEarnPracticeIndex, beliefSpendPracticeIndex, 2, 5, 6, 1, 4]
+    /// The Belief loop as two lessons the reader does: keep a sentence and
+    /// get Belief for it, then give some away. Not days of the old week;
+    /// lessons in the track. Keeping the first puts the second on the desk at
+    /// once, so most readers walk the whole loop in one sitting.
+    static let beliefEarnPracticeIndex = 7
+    static let beliefSpendPracticeIndex = 8
+    /// Written to the first-run ledger by the app when the reader keeps Get
+    /// Some Belief's sentence, and when they first give Belief away.
+    static let beliefEarnedKey = "belief-lesson:earned"
+    static let beliefGivenKey = "belief-lesson:given"
+
+    /// The Belief lessons ask the reader to do something, so seeing one isn't
+    /// having it. It stays the day's lesson, across launches, until it's done
+    /// or the day is over. A reader who skips it isn't asked again: it never
+    /// holds up the rest of the week.
+    static func beliefLessonIsOwed(_ index: Int, inputs: BookSourceInputs, now: Date) -> Bool? {
+        let doneKey: String
+        switch index {
+        case beliefEarnPracticeIndex: doneKey = beliefEarnedKey
+        case beliefSpendPracticeIndex: doneKey = beliefGivenKey
+        default: return nil
+        }
+        if inputs.firstRunEngagedKeys.contains(doneKey) { return false }
+        let key = "first-door-apprenticeship:\(index)"
+        guard hasSeenGuidance(key, inputs: inputs) else { return true }
+        return inputs.surfaceHistory[key].map { Calendar.current.isDate($0.lastShownAt, inSameDayAs: now) } ?? false
+    }
+    static let weekBackPracticeIndex = 6
+    /// Practices are for a young Book. A reader who began before they
+    /// existed, or long ago, is never sent back to the first week.
+    static let practiceWindowDays = 28
+
+    private static var lessonKeys: [String] {
+        [
+            "source:\(pagewrightIntroSourceID)",
+            "source:\(compassIntroductionSourceID)",
+            "source:\(compassRunIntroSourceID)",
+            "source:\(StorySoFarPageSourceAdapter.onboardingSourceID)",
+            "source:\(BookPageSourceRegistry.source(for: .calendar).id)",
+            "source:\(enchantmentIntroSourceID)"
+        ] + practiceLessonOrder.map { "first-door-apprenticeship:\($0)" }
+    }
+
+    struct Lesson {
+        var key: String
+        var page: SurfacePage
+    }
+
+    /// Every lesson still owed, in teaching order, with only the ones that
+    /// can be taught today. The caller takes the first.
+    static func pendingLessons(
+        for day: BookDay,
+        context: CuratorContext,
+        inputs: BookSourceInputs,
+        now: Date
+    ) -> [Lesson] {
+        let name = LabyrinthWelcomePageSourceAdapter.playerName(from: inputs)
         let combinedCompassShown = hasSeenGuidance("source:\(compassIntroductionSourceID)", inputs: inputs)
         let legacyCompassExplanationShown = [
             compassWhatSourceID,
             compassGiftSourceID,
             compassWhySourceID
         ].allSatisfy { hasSeenGuidance("source:\($0)", inputs: inputs) }
+        let compassMet = combinedCompassShown || legacyCompassExplanationShown
 
-        // The Pagewright moved out of How We Met and onto the desk, where the
-        // reader has a real kept Page to cut up. Like the mission, one knock
-        // is enough. Readers already past the compass met the Pagewright in
-        // the old onboarding, so it never reaches them.
-        let pagewrightIntroFinished = hasSeenGuidance("source:\(pagewrightIntroSourceID)", inputs: inputs)
-        if !pagewrightIntroFinished, !combinedCompassShown, !legacyCompassExplanationShown {
-            if doorWaits { return nil }
-            return pagewrightIntroSurface(
-                playerName: LabyrinthWelcomePageSourceAdapter.playerName(from: inputs),
-                inputs: inputs
-            )
+        let daysSinceBegan: Int? = FirstWeek.began(inputs: inputs, today: day).flatMap {
+            Calendar.current.dateComponents(
+                [.day],
+                from: Calendar.current.startOfDay(for: $0),
+                to: Calendar.current.startOfDay(for: now)
+            ).day
+        }
+        let practicesOpen = daysSinceBegan.map { $0 < practiceWindowDays } ?? false
+        let practices = InscriptionApprenticeshipPageSourceAdapter()
+        func practice(_ index: Int) -> Lesson? {
+            let key = "first-door-apprenticeship:\(index)"
+            guard practicesOpen,
+                  beliefLessonIsOwed(index, inputs: inputs, now: now) ?? !hasSeenGuidance(key, inputs: inputs)
+            else { return nil }
+            if index == weekBackPracticeIndex, (daysSinceBegan ?? 0) < 6 { return nil }
+            if index == 1, PackEntitlements.owns("margins-and-mysteries", in: inputs.ownedPackIDs) { return nil }
+            return practices.lessonSurface(index: index, for: day, context: context, inputs: inputs)
+                .map { Lesson(key: key, page: $0) }
+        }
+        func door(_ sourceID: String, _ page: () -> SurfacePage?) -> Lesson? {
+            let key = "source:\(sourceID)"
+            guard !hasSeenGuidance(key, inputs: inputs) else { return nil }
+            return page().map { Lesson(key: key, page: $0) }
         }
 
-        // The month's story has been running without this reader. One Page,
-        // once, tells it as it stands. Only when a run is live and the reader
-        // hasn't met any of it; otherwise the chain moves on.
-        if !hasSeenGuidance("source:\(StorySoFarPageSourceAdapter.onboardingSourceID)", inputs: inputs),
-           let story = StorySoFarPageSourceAdapter.onboardingSurface(for: day, inputs: inputs, now: now) {
-            if doorWaits { return nil }
-            return story
-        }
-
-        // Enchantment is the one guided beat that genuinely depends on the
-        // local brain. The rest of the Inscription keeps moving if the optional
-        // download is skipped.
+        // The week teaches the loop by walking it, a turn a day: out into the
+        // day, then what the Book does with what came back, then out again.
+        // The tools that aren't the loop wait until it's walked.
+        var queue: [Lesson?] = []
+        // The week ends on reading it back, on the day it ends, whatever else
+        // is still owed.
+        queue.append(practice(weekBackPracticeIndex))
+        // The First Mission taught notice, write one sentence, keep. This is
+        // the rest of it, done rather than read: keep a sentence and get
+        // Belief for it, then give some away. Next, before anything.
+        queue.append(practice(beliefEarnPracticeIndex))
+        queue.append(practice(beliefSpendPracticeIndex))
+        // Out: the Compass, and the book it came out of.
+        queue.append(compassMet ? nil : door(compassIntroductionSourceID) { compassIntroductionSurface() })
+        // Back: the Pagewright cuts up the reader's own first catch. Readers
+        // who met the Compass in the old onboarding met this there too.
+        let pagewrightMetInOnboarding = legacyCompassExplanationShown
+            || (combinedCompassShown && (daysSinceBegan.map { $0 >= practiceWindowDays } ?? false))
+        queue.append(pagewrightMetInOnboarding ? nil : door(pagewrightIntroSourceID) {
+            pagewrightIntroSurface(playerName: name, inputs: inputs)
+        })
+        // Enchantment is the one lesson that depends on the local brain. A
+        // reader who woke it gets photo spells early; nobody else waits on it.
         if inputs.localBrainIsReady,
            engaged("source:local-brain-awake", inputs: inputs),
-           !hasSeenGuidance("source:\(enchantmentIntroSourceID)", inputs: inputs),
            !day.pages.contains(where: { $0.tags.contains("first-run-enchantment-intro") }) {
-            if doorWaits { return nil }
-            return enchantmentIntroSurface(for: day, context: context, inputs: inputs, now: now)
+            queue.append(door(enchantmentIntroSourceID) {
+                enchantmentIntroSurface(for: day, context: context, inputs: inputs, now: now)
+            })
         }
-
-        let calendarAdapter = CalendarPageSourceAdapter()
-        let calendarDoor = calendarAdapter.previewSurface(for: day)
-        let calendarDoorShown = hasSeenGuidance("source:\(calendarDoor.sourceID)", inputs: inputs)
-        if !inputs.calendarIntegrationEnabled, !calendarDoorShown {
-            if doorWaits { return nil }
-            return calendarDoor
+        // Out again: the first real run.
+        if compassMet, shouldSurfaceFirstCompassRun(inputs: inputs, day: day) {
+            queue.append(Lesson(
+                key: "source:\(compassRunIntroSourceID)",
+                page: compassRunIntroSurface(for: day, context: context, inputs: inputs, now: now)
+            ))
         }
-
-        if !combinedCompassShown, !legacyCompassExplanationShown {
-            if doorWaits { return nil }
-            return compassIntroductionSurface()
+        // Back, in the fiction: the month's story has been running without
+        // this reader. One Page, once, tells it as it stands.
+        queue.append(door(StorySoFarPageSourceAdapter.onboardingSourceID) {
+            StorySoFarPageSourceAdapter.onboardingSurface(for: day, inputs: inputs, now: now)
+        })
+        queue.append(practice(2))
+        queue.append(practice(5))
+        // Not the loop; after it.
+        queue.append(practice(1))
+        let calendarDoor = CalendarPageSourceAdapter().previewSurface(for: day)
+        if !inputs.calendarIntegrationEnabled {
+            queue.append(door(calendarDoor.sourceID) { calendarDoor })
         }
-
-        if shouldSurfaceFirstCompassRun(inputs: inputs, day: day) {
-            return compassRunIntroSurface(for: day, context: context, inputs: inputs, now: now)
-        }
-
-        return nil
+        queue.append(practice(4))
+        return queue.compactMap { $0 }
     }
 
     /// One guided Inscription card leads, followed by real curated Pages. Any
@@ -12758,6 +13534,7 @@ enum FirstRunPageSequence {
         guard let rider else { return Array(feed.prefix(limit)) }
 
         var merged = [rider]
+        var keptAWayOut = false
         for page in feed {
             guard merged.count < limit else { break }
             guard !isInscriptionGuidance(page),
@@ -12765,8 +13542,11 @@ enum FirstRunPageSequence {
                   page.type != rider.type else {
                 continue
             }
+            // One ask at a time, except the way out: a lesson that keeps the
+            // reader indoors still leaves them one errand into their day.
             if rider.isReaderActionCommission, page.isReaderActionCommission {
-                continue
+                guard !keptAWayOut, !DeskLoop.goesOut(rider), DeskLoop.goesOut(page) else { continue }
+                keptAWayOut = true
             }
             guard !merged.contains(where: {
                 $0.id == page.id
@@ -12903,7 +13683,7 @@ enum FirstRunPageSequence {
         case .calendar:
             return CalendarPageSourceAdapter().previewSurface(for: day)
         case .compass:
-            return compassIntroductionSurface()
+            return compassIntroductionSurface(requested: true)
         case .compassRun:
             return compassRunIntroSurface(for: day, context: context, inputs: inputs, now: now)
         case .firstWeek:
@@ -12917,16 +13697,33 @@ enum FirstRunPageSequence {
     static var automaticGuidanceKeys: Set<String> {
         Set(stepEngagementKeys.filter {
             $0 != "source:\(BookPageSourceRegistry.source(for: .welcome).id)"
-        } + (0...6).map { "first-door-apprenticeship:\($0)" })
+        } + (0...beliefSpendPracticeIndex).map { "first-door-apprenticeship:\($0)" })
     }
 
+    /// Had on an open leaf, or opened, kept or dismissed. Being put on the
+    /// desk is not enough: a launch the reader never read used to retire a
+    /// lesson they never saw. Served history from before this rule was
+    /// promoted once, on load (`promotingLegacyServedGuidance`).
     static func hasSeenGuidance(_ key: String, inputs: BookSourceInputs) -> Bool {
-        inputs.firstRunEngagedKeys.contains(key) || inputs.surfaceHistory[key] != nil
+        inputs.firstRunEngagedKeys.contains(key)
     }
 
-    /// Call only for Pages admitted to the live desk, never a curation bench or
-    /// the hidden desk underneath onboarding. Old served records are promoted
-    /// too, even when this Book already has an engagement ledger.
+    /// Written into the progress ledger once served history has been
+    /// promoted, so later serves never count as seen again.
+    static let servedGuidanceMigrationKey = "migration:served-guidance-promoted"
+
+    /// Books from before the "had on an open leaf" rule advanced guidance on
+    /// serve alone. Promote that history once, then never again.
+    static func promotingLegacyServedGuidance(
+        in progress: [String],
+        history: [String: SurfaceHistoryRecord]
+    ) -> [String] {
+        guard !progress.contains(servedGuidanceMigrationKey) else { return progress }
+        return (recordingShownGuidance(in: progress, history: history) + [servedGuidanceMigrationKey]).sorted()
+    }
+
+    /// Pass the Pages the reader has had on an open leaf (`pages`); `history`
+    /// is only for the one-time legacy promotion.
     static func recordingShownGuidance(
         in progress: [String],
         history: [String: SurfaceHistoryRecord],
@@ -12935,7 +13732,9 @@ enum FirstRunPageSequence {
         let eligible = automaticGuidanceKeys
         let previouslyShown = eligible.filter { history[$0] != nil }
         let newlyShown = Set(pages.flatMap(\.curatorServedHistoryKeys)).intersection(eligible)
-        return Set(progress).union(previouslyShown).union(newlyShown).sorted()
+        var result = Set(progress).union(previouslyShown).union(newlyShown)
+        if pages.contains(where: FirstCatchReturn.isReturn) { result.insert(FirstCatchReturn.seenKey) }
+        return result.sorted()
     }
 
     static let firstMissionSourceID = "first-run-mission"
@@ -13070,7 +13869,7 @@ enum FirstRunPageSequence {
         return lead + [rider]
     }
 
-    private static func firstMissionSurface(playerName: String?) -> SurfacePage {
+    static func firstMissionSurface(playerName: String?) -> SurfacePage {
         let name = playerName?.nonEmpty ?? "Reader"
         return SurfacePage(
             id: "\(firstMissionSourceID)-first-waking",
@@ -13093,17 +13892,16 @@ enum FirstRunPageSequence {
 
                 I can't go myself. No legs. I tried the stairs once. Don't ask. So today, you're my legs.
 
-                When you've got something, tap the Capture seal on my edge. Write one sentence about it. Tap Keep. That's it. That's one thing the Curse didn't get.
+                When you've got something, tap Capture on my edge. It's the blue tab. I've made it glow so you can find it. Write one sentence about the thing. Tap Keep. That's it. That's one thing the Curse didn't get.
 
-                The rest of my edge, while you're out:
-
-                • The other wax seals make a Page from right where you are. Body asks how you feel. Place starts from where you're standing. Radio plays you something.
-                • The bookmark at the top shows your Belief. My useful things live there.
-                • Contents is everything in me, in order.
+                There are other tabs on my edge too. Open any of them. Each one tells you what it's for the first time you do.
 
                 Go on. Out. I'll be here, being a book.
                 """,
                 metadata: [
+                    "opensCapture": "true",
+                    "lessonButton": "Show me where",
+                    "lessonButtonSymbol": "hand.point.right",
                     "source": firstMissionSourceID,
                     "firstRunStep": "first-mission",
                     "surfaceLabel": "First Mission",
@@ -13186,8 +13984,22 @@ enum FirstRunPageSequence {
         )
     }
 
-    private static func compassIntroductionSurface() -> SurfacePage {
-        SurfacePage(
+    /// The first-week door points at The Wonder Compass and promises the run
+    /// later. Asked for by name, it offers the run now, on the next page.
+    private static func compassIntroductionSurface(requested: Bool = false) -> SurfacePage {
+        var metadata = [
+            "source": compassIntroductionSourceID,
+            "firstRunStep": "compass-introduction",
+            "surfaceLabel": "The Compass",
+            "privacy": "public reference",
+            "symbol": "safari",
+            "tags": "help-tips,first-run,wonder-compass,compass-onboarding,compass-introduction"
+        ]
+        if !requested { metadata["opensWonderCompassSection"] = "wonder-compass-read-this-first" }
+        let close = requested
+            ? "Turn the page. I'll show you one."
+            : "In a couple of days I'll send you out on your first real run. Until then, keep catching things."
+        return SurfacePage(
             id: "\(compassIntroductionSourceID)-first-door",
             type: .helpTips,
             sourceID: compassIntroductionSourceID,
@@ -13212,16 +14024,11 @@ enum FirstRunPageSequence {
 
                 Each run gives you one thing to do and tells you what to bring back: a sentence, an answer, or a photo. Stop whenever you like. The next bit waits for you.
 
-                Turn the page. I'll show you one.
+                The Compass came out of a book, and the book lives on my shelf. It's called The Wonder Compass, and it's a spellbook. It says why days stop being interesting and how to make them interesting again, and it has long lists of small adventures for when you can't think of one. It's yours. Start with Read This First. It's short, and the whole idea is in it. The rest is under Book whenever you want it.
+
+                \(close)
                 """,
-                metadata: [
-                    "source": compassIntroductionSourceID,
-                    "firstRunStep": "compass-introduction",
-                    "surfaceLabel": "The Compass",
-                    "privacy": "public reference",
-                    "symbol": "safari",
-                    "tags": "help-tips,first-run,wonder-compass,compass-onboarding,compass-introduction"
-                ]
+                metadata: metadata
             )
         )
     }
@@ -14253,6 +15060,8 @@ struct TodaysSkyPageSourceAdapter: BookPageSourceAdapter {
 // reader's recent pages differently. The preview is local; tapping it generates
 // the disagreement prose. Distress-gated, once per day.
 struct TwoReadingsPageSourceAdapter: BookPageSourceAdapter {
+    static let recordTypes: Set<BookPageType> = [.bindery, .welcome, .helpTips, .frontMatter, .inventory]
+
     let source = BookPageSourceRegistry.source(for: .twoReadings)
 
     func candidates(for day: BookDay, context: CuratorContext, inputs: BookSourceInputs, now: Date) -> [SurfacePage] {
@@ -14273,10 +15082,13 @@ struct TwoReadingsPageSourceAdapter: BookPageSourceAdapter {
         // Only the newest arguable page is wanted, and deciding whether a page
         // is arguable means reading it. Searching stops at the first one now,
         // instead of reading every page in the archive to throw the rest away.
+        // Records the Book filed for itself (a bound edition, the Welcome, a
+        // how-to) were never the reader's to argue over.
         let anchor = (inputs.days.flatMap(\.capturedPages) + day.capturedPages)
             .sorted { $0.createdAt > $1.createdAt }
             .first {
                 !used.contains($0.id)
+                    && !Self.recordTypes.contains($0.type)
                     && ($0.primaryReaderReadableEvidence != nil || $0.bookAuthoredText != nil)
             }
         guard let anchor else {
@@ -14949,7 +15761,7 @@ struct WeeklyIssuePageSourceAdapter: BookPageSourceAdapter {
 
         let issueLabel = "Issue No. \(issue.number)"
         let pageWord = issue.keptCount == 1 ? "page" : "pages"
-        let headline = issue.isFirstIssue ? "Your First Weekly Magazine" : "Your Week Became a Magazine"
+        let headline = issue.isFirstIssue ? "Bind Your First Week" : "Your Week Became a Magazine"
         let issueDays = Self.issueDays(
             from: inputs.days + [day],
             issue: issue,
@@ -14967,7 +15779,19 @@ struct WeeklyIssuePageSourceAdapter: BookPageSourceAdapter {
         let memoryBlock = Self.memoryBlock(coverStory: coverStory, refrain: refrain, memory: memory)
         let setAside = issue.setAsideLine.map { "\n\n\($0)" } ?? ""
         let scrapbook = Self.scrapbookLine(for: issue).map { "\n\n\($0)" } ?? ""
-        let body = """
+        // The first issue is week one's last lesson: it says plainly what
+        // binding is, because nothing else in the first week does.
+        let body = issue.isFirstIssue ? """
+        \(issueLabel): \(issue.dateRange)
+
+        A week ago you opened me for the first time. Since then you kept \(issue.keptCount) \(pageWord). They're all in here.
+
+        This is what binding is. Every seven days I take what you kept and put it together into an issue, with your own sentences in it, and the stories they turned into, and the things I noticed. You bind it, and it goes on my shelf as a book you can read again or share.\(memoryBlock)\(highlightBlock)\(scrapbook)\(setAside)
+
+        Each month gets bound too, once it's finished. The month's book is the one that can come to your door on paper.
+
+        Made with ReEnchanted · reenchanted.app
+        """ : """
         \(issueLabel): \(issue.dateRange)
 
         \(opener) \(issue.keptCount) \(pageWord) you kept, gathered into a week you can hold. I'll read the nightly braids together, find the things that returned, show you my receipts, and leave one honest thread loose.\(memoryBlock)\(highlightBlock)\(scrapbook)\(setAside)
@@ -15234,7 +16058,20 @@ struct StorySoFarPageSourceAdapter: BookPageSourceAdapter {
     enum Variant {
         case arriving
         case returning
+        /// Here, but not keeping: the story ran on while they were busy.
+        case catchingUp
         case asked
+    }
+
+    /// The reader opened the Book on one of the last few days, whether or
+    /// not they kept anything.
+    static func visitedRecently(inputs: BookSourceInputs, now: Date, calendar: Calendar = .current) -> Bool {
+        let today = calendar.startOfDay(for: now)
+        guard let lastVisit = inputs.surfaceHistory.values.map(\.lastShownAt).filter({ $0 < today }).max(),
+              let gone = calendar.dateComponents([.day], from: calendar.startOfDay(for: lastVisit), to: today).day else {
+            return false
+        }
+        return gone < awayDays
     }
 
     struct Standing: Equatable {
@@ -15314,7 +16151,8 @@ struct StorySoFarPageSourceAdapter: BookPageSourceAdapter {
               Self.isDueForReturn(inputs: inputs, now: now),
               let standing = Self.standing(now: now, ledger: inputs.worldEventLifecycle),
               standing.stage == .live else { return [] }
-        return [Self.surface(for: standing, variant: .returning, score: 68)]
+        let variant: Variant = Self.visitedRecently(inputs: inputs, now: now) ? .catchingUp : .returning
+        return [Self.surface(for: standing, variant: variant, score: 68)]
     }
 
     /// The Glow door: the same Page, whenever it's asked for.
@@ -15350,6 +16188,8 @@ struct StorySoFarPageSourceAdapter: BookPageSourceAdapter {
                 : "This month's story started before you got here. That's fine. Everyone walks in partway. Penny told me everything, so here's where we are."
         case .returning:
             lead = "You've been away a few days. The story didn't stop. Penny's been leaving me notes, so here's what you missed."
+        case .catchingUp:
+            lead = "The story kept going while you were busy with other leaves. Penny's been leaving me notes, so here's what you missed."
         case .asked:
             lead = "Here's where the month's story stands."
         }
@@ -16575,29 +17415,26 @@ struct BookWorkingReturnPageSourceAdapter: BookPageSourceAdapter {
         inputs: BookSourceInputs,
         now: Date
     ) -> [SurfacePage] {
-        guard source.isActive else { return [] }
-        let returnedIDs = Set(inputs.days.flatMap(\.pages).compactMap { page in
-            page.livedQuestReceipt?.kind == .bookWorking
-                ? page.livedQuestReceipt?.questID
-                : nil
-        })
+        // Take the most recent occasion first. Filtering down to unanswered
+        // errands first would resurrect an older ask when a visit ended.
+        guard source.isActive, !context.distress.isActive else { return [] }
+        if let current = inputs.bookWorkings.current, current.visit != nil, current.startsAt <= now { return [] }
         guard let working = inputs.bookWorkings.history
-            .filter({
-                $0.status == .elapsed
-                    && $0.returnedAt == nil
-                    && $0.endsAt <= now
-                    && !returnedIDs.contains($0.id)
-            })
-            .max(by: { $0.endsAt < $1.endsAt }) else {
-            return []
-        }
+            .filter({ $0.status != .cancelled && $0.endsAt <= now })
+            .max(by: { $0.endsAt < $1.endsAt }),
+              working.status == .elapsed, working.visit == nil, working.returnedAt == nil,
+              !inputs.days.contains(where: { archiveDay in
+                  archiveDay.pages.contains { page in
+                      page.livedQuestReceipt?.kind == .bookWorking && page.livedQuestReceipt?.questID == working.id
+                  }
+              }) else { return [] }
 
         let outsideMarks = working.effects.compactMap { effect -> String? in
             guard effect.status == .executed else { return nil }
             switch effect.kind {
             case .calendarOpening: return "an opening in the calendar"
-            case .notificationSummons: return "a summons placed in a governed whisper seat"
-            case .widgetMark: return "a mark beyond the open Book"
+            case .notificationSummons: return "a place saved for a whisper"
+            case .widgetMark: return "a mark ready for the widget"
             }
         }
         let receiptLine = outsideMarks.isEmpty
@@ -16609,11 +17446,11 @@ struct BookWorkingReturnPageSourceAdapter: BookPageSourceAdapter {
         let allPages = (inputs.days.filter { $0.id != day.id } + [day]).flatMap(\.pages)
         let groundingExcerpt = working.grounding?.excerpt(in: allPages)
         let groundingLine = groundingExcerpt.map {
-            "I chose the shape of this Working from a Page you trusted me with:\n\n\u{201C}\($0)\u{201D}"
+            "This is the bit of your Page that gave me the idea.\n\n\u{201C}\($0)\u{201D}"
         }
         let returnPrompt = groundingExcerpt == nil
             ? working.returnPrompt
-            : "What did the opening place beside that Page? Bring back one exact detail."
+            : "What did you find this time? Tell me one thing I couldn’t have guessed."
         let body = ([working.invitation] + [groundingLine].compactMap { $0 } + [receiptLine, returnPrompt])
             .joined(separator: "\n\n")
         var metadata = [
