@@ -69,6 +69,12 @@ convert to RGB, then `upload_screenshots.py`. Accepted sizes: iPhone 6.9"
   on iPad, the Book asks before iOS's location and calendar prompts).
 - **Version 1.0 (build 8) was submitted for App Review on 2026-11-14 by bj.**
   Release is MANUAL: approval does not publish it; bj presses Release.
+- **Apple rejected it on 2026-12-01** under Guideline 5.2.3 (evidence of rights
+  for the radio). On 2026-12-02 bj's reply was posted, song receipts attached
+  and a radio note added in App Review Information. bj resubmitted build 8 the same
+  evening (waiting for review). Say "songs", not "all
+  music", when naming Suno: Overhead plays instrument notes. Working files are
+  in `output/app-review-5.2.3/` (git-ignored).
 - External TestFlight group "Early Readers" (public link on, capped at 1,000;
   the link is in App Store Connect, kept out of this public repo). Build 8 was
   submitted to Beta App Review on 2026-11-14 with the same contact and notes;
@@ -79,7 +85,9 @@ convert to RGB, then `upload_screenshots.py`. Accepted sizes: iPhone 6.9"
   `docs/AppStoreReviewPacket.md`).
 - Listing text, keywords, category and age rating are in; source of truth is
   `docs/app-store-listing.md`. Screenshots: 10 iPhone + 5 iPad, all COMPLETE.
-- Availability: free in all 175 territories, EU included. Paper (printed books)
+- Availability: free in 174 of 175 territories, EU included. China mainland was
+  turned off on 2026-12-02: Apple wants a Security Assessment and an AI-content
+  (AIGC) declaration there, and blocked resubmission without them. Paper (printed books)
   is sold to US-region phones only, in-app (`PaperOrdering` /
   `PhysicalBookShippingPolicy.ordersOpen(inRegion:)`).
 - Privacy: 12 collected data types declared per `docs/AppPrivacyInventory.md`;
