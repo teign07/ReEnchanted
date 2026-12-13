@@ -131,6 +131,65 @@ final class RoleTenureTests: XCTestCase {
         )
     }
 
+    private func fact(_ questionID: String, _ answer: String, tags: [String] = []) -> SelfFact {
+        SelfFact(
+            id: "onboarding:\(questionID)", questionID: questionID, question: questionID,
+            answer: answer, bookTranslation: "", sensitivity: .identity,
+            usePermission: .privateContext, tags: tags, createdAt: start, updatedAt: start
+        )
+    }
+
+    /// Keeping "You Have Outgrown It" stored the reader's margin note as the
+    /// role. No role has that name, so the onboarding answers won and the
+    /// original name came back.
+    func testAcceptingAnOutgrownRoleSticks() {
+        let named = fact(ReaderRoleRegistry.roleFactID, "The Maker", tags: ["reader-role", "identity", "role:maker"])
+        let onboarding = [fact("onboarding-most-alive", "Making something", tags: ["alive-context:making"]), named]
+        XCTAssertEqual(ReaderRoleRegistry.currentRole(from: onboarding)?.role.id, "maker")
+
+        let later = calendar.date(byAdding: .day, value: 40, to: start)!
+        let adopted = ReaderRoleRegistry.adoptingOutgrownRole(
+            pageMetadata: ["readerRoleOutgrown": "true", "outgrownFromRoleID": "maker", "outgrownToRoleID": "lookout"],
+            existing: named,
+            now: later
+        )
+        XCTAssertEqual(adopted?.id, named.id, "replaces the naming, never sits beside it")
+        XCTAssertEqual(adopted?.answer, "The Lookout")
+        XCTAssertEqual(adopted?.createdAt, later, "the outgrowing clock restarts at the new name")
+        XCTAssertTrue(adopted?.tags.contains("role:lookout") == true)
+        XCTAssertFalse(adopted?.tags.contains("role:maker") == true)
+        XCTAssertTrue(adopted?.tags.contains("role-outgrown:lookout") == true, "the offer is not made again")
+
+        let after = onboarding.filter { $0.id != named.id } + [adopted!]
+        XCTAssertEqual(ReaderRoleRegistry.currentRole(from: after)?.role.id, "lookout")
+    }
+
+    /// Readers who already kept the page have their note saved as the role.
+    /// The page's tag still says which name they took.
+    func testANoteSavedAsTheRoleStillReadsAsTheNameTheyTook() {
+        let broken = fact(ReaderRoleRegistry.roleFactID, "ha, fair",
+                          tags: ["reader-role", "role-outgrown", "role-outgrown:lookout"])
+        let facts = [fact("onboarding-most-alive", "Making something", tags: ["alive-context:making"]), broken]
+        XCTAssertEqual(ReaderRoleRegistry.currentRole(from: facts)?.role.id, "lookout")
+    }
+
+    func testOnlyTheOutgrownPageAdoptsARole() {
+        XCTAssertNil(ReaderRoleRegistry.adoptingOutgrownRole(
+            pageMetadata: ["outgrownToRoleID": "lookout"], existing: nil, now: start))
+        XCTAssertNil(ReaderRoleRegistry.adoptingOutgrownRole(
+            pageMetadata: ["readerRoleOutgrown": "true", "outgrownToRoleID": "ha, fair"], existing: nil, now: start))
+    }
+
+    func testAdoptingARoleClosesTheCurrentTenureOnce() {
+        let later = calendar.date(byAdding: .day, value: 40, to: start)!
+        let first = [RoleTenure(roleID: "maker", namedAt: start)]
+        let moved = ReaderRoleRegistry.tenures(first, adopting: "lookout", at: later)
+        XCTAssertEqual(moved.count, 2)
+        XCTAssertEqual(moved[0].supersededAt, later)
+        XCTAssertEqual(moved.filter(\.isCurrent).map(\.roleID), ["lookout"])
+        XCTAssertEqual(ReaderRoleRegistry.tenures(moved, adopting: "lookout", at: later), moved)
+    }
+
     func testTheFloorsAreEvidenceDenominated() {
         XCTAssertGreaterThanOrEqual(ReaderRoleRegistry.outgrowMinimumKeptPages, 20)
         XCTAssertGreaterThanOrEqual(ReaderRoleRegistry.outgrowMinimumDays, 14)

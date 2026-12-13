@@ -7350,6 +7350,7 @@ enum OvernightScribe {
 
         let prepared: (
             story: SurfacePage,
+            writer: MLXStoryPageWriter,
             connections: [OvernightConnectionCandidate],
             ingredients: [BookInterpretationIngredient],
             strategyPacket: ReenchantmentStrategyPacket?
@@ -7360,6 +7361,7 @@ enum OvernightScribe {
             let vault = PlayerVault.shared.data
             var inputs = BookSourceInputs.from(insideCover: InsideCoverStore.load())
             inputs.days = days
+            inputs.customCastMembers = (try? BookDatabase.customCastMembers(limit: 200)) ?? []
             inputs.selfFacts = (try? BookDatabase.selfFacts()) ?? []
             let events = (try? BookDatabase.narrativeEvents(limit: 160)) ?? []
             let memories = (try? BookDatabase.entityMemories(limit: 240)) ?? []
@@ -7393,6 +7395,7 @@ enum OvernightScribe {
             ) ? packet : nil
             return (
                 NarrativeOSPageSourceAdapter.draftCandidate(for: day, inputs: inputs, now: now),
+                MLXStoryPageWriter(days: days, customCast: inputs.customCastMembers),
                 connections,
                 OvernightConnectionReview.ingredients(inputs: inputs),
                 strategyPacket
@@ -7401,7 +7404,7 @@ enum OvernightScribe {
 
         var wroteSomething = false
         do {
-            let prose = try await MLXStoryPageWriter().write(surface: prepared.story)
+            let prose = try await prepared.writer.write(surface: prepared.story)
             let story = prepared.story.preparedStoryPageCopy(
                 prose: prose,
                 slotID: SurfaceCadence.slotID(for: now, hours: 4)

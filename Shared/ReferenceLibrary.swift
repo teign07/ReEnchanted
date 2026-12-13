@@ -1735,7 +1735,7 @@ extension ReaderRoleRegistry {
     static func currentRole(from facts: [SelfFact]) -> ComposedRole? {
         let axes = axes(from: facts)
         if let stored = facts.last(where: { $0.questionID == roleFactID })
-            .flatMap({ role(named: $0.answer) }) {
+            .flatMap({ storedRole(in: $0) }) {
             return compose(role: stored, axes: axes)
         }
         // Pre-role installs, and the legacy earned label, still resolve.
@@ -1745,6 +1745,21 @@ extension ReaderRoleRegistry {
         }
         guard !axes.isEmpty else { return nil }
         return compose(axes: axes)
+    }
+
+    /// The role a naming fact records. Keeping "You Have Outgrown It" once
+    /// saved the reader's margin note as the answer, with the page's
+    /// `role-outgrown:<id>` tag beside it; that tag is the name they took, so
+    /// it wins over falling back to the onboarding reading.
+    static func storedRole(in fact: SelfFact) -> ReaderRole? {
+        if let named = role(named: fact.answer) { return named }
+        for prefix in ["role-outgrown:", "role:"] {
+            if let tag = fact.tags.last(where: { $0.hasPrefix(prefix) }),
+               let tagged = role(named: String(tag.dropFirst(prefix.count))) {
+                return tagged
+            }
+        }
+        return nil
     }
 
     static func scoreBoost(for page: SurfacePage, role: ComposedRole?) -> Int {
@@ -1849,6 +1864,57 @@ extension ReaderRoleRegistry {
             }
         guard let challenger, challenger.value >= bar else { return nil }
         return role(id: challenger.key)
+    }
+
+    /// The reader kept "You Have Outgrown It": the new name is theirs now.
+    ///
+    /// The kept page used to go through the ordinary About You save, which
+    /// stored the reader's margin note as the role. No role is called "ha,
+    /// fair", so `currentRole` fell back to the onboarding answers and the
+    /// original name came straight back. The name comes from the page, never
+    /// from what they wrote beside it.
+    ///
+    /// The naming date restarts, because outgrowing is measured from when a
+    /// name was given, and this one was given today.
+    static func adoptingOutgrownRole(
+        pageMetadata metadata: [String: String],
+        existing: SelfFact?,
+        now: Date
+    ) -> SelfFact? {
+        guard metadata["readerRoleOutgrown"] == "true",
+              let next = metadata["outgrownToRoleID"].flatMap({ role(named: $0) }) else { return nil }
+        let previous = metadata["outgrownFromRoleID"].flatMap { role(named: $0) }
+        var tags = (existing?.tags ?? ["reader-role", "identity"])
+            .filter { !$0.hasPrefix("role:") && !$0.hasPrefix("outgrown:") }
+        tags.append("role:\(next.id)")
+        if let previous { tags.append("outgrown:\(previous.id)") }
+        tags.append("role-outgrown:\(next.id)")
+        let outgrewLine = previous.map { "The reader outgrew \($0.name) and took \(next.name) instead. " }
+            ?? "The reader took \(next.name). "
+        return SelfFact(
+            id: existing?.id ?? "onboarding:\(roleFactID)",
+            questionID: roleFactID,
+            question: existing?.question ?? "What the Book named you.",
+            answer: next.name,
+            bookTranslation: outgrewLine + "\(next.gloss) Use the new name. The old one wasn't a mistake: it was true, and then it stopped being. Their patron in the Labyrinth is \(next.patronName).",
+            sensitivity: existing?.sensitivity ?? .identity,
+            usePermission: existing?.usePermission ?? .privateContext,
+            tags: tags,
+            createdAt: now,
+            updatedAt: now
+        )
+    }
+
+    /// Closes the current stretch and opens one under `roleID`. A no-op when
+    /// that role is already current, so it is safe to call on every pass.
+    static func tenures(_ tenures: [RoleTenure], adopting roleID: String, at now: Date) -> [RoleTenure] {
+        if tenures.contains(where: { $0.isCurrent && $0.roleID == roleID }) { return tenures }
+        var updated = tenures
+        for index in updated.indices where updated[index].isCurrent {
+            updated[index].supersededAt = now
+        }
+        updated.append(RoleTenure(roleID: roleID, namedAt: now))
+        return updated
     }
 }
 

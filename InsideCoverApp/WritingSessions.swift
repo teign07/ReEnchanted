@@ -27,6 +27,7 @@ extension ContentView {
     @MainActor
     func runWritingSession() async {
         let started = Date()
+        let availableCast = NarrativePackRegistry.entities + customCastMembers.map(\.entity)
         guard !localBrainTelemetry.isWorking, !WritingSessionForeground.isLeaving else {
             statusMessage = "I'm already writing something. Ask me again in a bit."
             return
@@ -34,7 +35,7 @@ extension ContentView {
         // Edition leaves are only worked out here, not on every desk build:
         // finding a month's edition reads the archive.
         var desk = WritingDeskPlanner.refreshed(vault.data.writingDesk ?? WritingDesk(), days: days,
-                                               now: started, belief: entityBeliefLedger)
+                                               now: started, belief: entityBeliefLedger, availableCast: availableCast)
         if let period = editionLeavesDuePeriod(now: started),
            !(desk.finishedSubjects ?? []).contains(period.rawValue),
            !desk.wants.contains(where: { $0.subject == period.rawValue }) {
@@ -110,8 +111,10 @@ extension ContentView {
     private func saveDesk(_ change: (inout WritingDesk) -> Void) {
         let archive = days
         let belief = entityBeliefLedger
+        let availableCast = NarrativePackRegistry.entities + customCastMembers.map(\.entity)
         vault.mutate { data in
-            var desk = WritingDeskPlanner.refreshed(data.writingDesk ?? WritingDesk(), days: archive, now: Date(), belief: belief)
+            var desk = WritingDeskPlanner.refreshed(data.writingDesk ?? WritingDesk(), days: archive, now: Date(),
+                                                   belief: belief, availableCast: availableCast)
             change(&desk)
             data.writingDesk = desk
         }
@@ -120,7 +123,11 @@ extension ContentView {
 
     @MainActor
     private func writeCastThought(_ want: WritingWant) async -> String? {
-        guard let speaker = NarrativePackRegistry.entities.first(where: { $0.id == want.speakerID }),
+        func currentSpeaker() -> NarrativeWorldEntity? {
+            (NarrativePackRegistry.entities + customCastMembers.map(\.entity))
+                .first { $0.id == want.speakerID && $0.kind == .character }
+        }
+        guard let speaker = currentSpeaker(),
               let souvenir = days.lazy.flatMap(\.pages).first(where: { $0.id == want.sourcePageIDs.first }),
               WritingDeskPlanner.canWriteFrom(souvenir) else {
             return nil
@@ -135,6 +142,7 @@ extension ContentView {
             subjectPage: souvenir
         )
         guard let prose = await StudentNoteWriter().writeHeld(surface: draft),
+              currentSpeaker() == speaker,
               signature == WritingDeskPlanner.evidenceSignature(want.sourcePageIDs, days: days) else { return nil }
         let held = WritingDeskPlanner.held(
             want: want,
@@ -154,16 +162,18 @@ extension ContentView {
     @MainActor
     private func writeCastReply(_ want: WritingWant) async -> String? {
         let active = sourceInputs
-        let desk = WritingDeskPlanner.settled(active.writingDesk, days: active.days, now: Date())
-        guard let exchange = CastCorrespondence.next(desk: desk, days: active.days, now: Date()),
+        let availableCast = NarrativePackRegistry.entities + active.customCastMembers.map(\.entity)
+        let desk = WritingDeskPlanner.settled(active.writingDesk, days: active.days, now: Date(), availableCast: availableCast)
+        guard let exchange = CastCorrespondence.next(desk: desk, days: active.days, now: Date(), availableCast: availableCast),
               exchange.want.id == want.id, exchange.want.speakerID == want.speakerID else { return nil }
         let draft = exchange.draft()
         guard let prose = await StudentNoteWriter().writeHeld(surface: draft),
               let prepared = exchange.finishedNote(prose) else { return nil }
         let live = sourceInputs
+        let liveCast = NarrativePackRegistry.entities + live.customCastMembers.map(\.entity)
         guard let current = CastCorrespondence.next(
-            desk: WritingDeskPlanner.settled(live.writingDesk, days: live.days, now: Date()),
-            days: live.days, now: Date()
+            desk: WritingDeskPlanner.settled(live.writingDesk, days: live.days, now: Date(), availableCast: liveCast),
+            days: live.days, now: Date(), availableCast: liveCast
         ), current.want == exchange.want, current.signature == exchange.signature else { return nil }
         let held = WritingDeskPlanner.held(
             want: exchange.want, speakerName: exchange.sender.name, surface: prepared,

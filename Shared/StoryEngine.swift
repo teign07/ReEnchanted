@@ -3441,7 +3441,11 @@ enum StoryScenePacketBuilder {
                 text: "Story Spark from One-Sentence Souvenir: \"\(sentence)\""
             )
         }
-        let pages = day.capturedPages + inputs.days.flatMap(\.capturedPages)
+        // The final recipe can change who is in the room. Do not hand one
+        // person's mail to a stranger as an ordinary grounding passage.
+        let pages = (day.capturedPages + inputs.days.flatMap(\.capturedPages)).filter {
+            !CastCorrespondence.isMail($0)
+        }
         if let selected = MeaningfulPassageSelector.select(
             pages: pages,
             query: storyQuery,
@@ -4201,7 +4205,11 @@ enum StoryScenePacketBuilder {
     ) -> [NarrativeEntityMemory] {
         let entityIDs = Set(entities.map(\.id))
         let candidates = (inputs.narrative?.entityMemories ?? [])
-            .filter { entityIDs.contains($0.entityID) }
+            // Mail is resolved from live Pages for the finished cast. A
+            // summary here would also be copied into the shared canon packet.
+            .filter { entityIDs.contains($0.entityID)
+                && !$0.id.hasPrefix("pen-pal-reply-") && !$0.id.hasPrefix("student-note-reply-")
+                && !$0.id.hasPrefix("cast-answer:") }
 
         // Blend recency tiers so a character can mention both this morning
         // and two weeks ago: fresh memories get a boost, but mid-range ones
@@ -4345,7 +4353,7 @@ enum StoryScenePacketBuilder {
         if let body = inputs.body {
             signals.append("Body Page: \(body.status.lowercased())")
         }
-        for page in day.capturedPages.suffix(3) {
+        for page in day.capturedPages.suffix(3) where !CastCorrespondence.isMail(page) {
             let text = page.userInput.isEmpty ? page.promptText : page.userInput
             signals.append("\(page.type.shortTitle): \(text)")
         }
@@ -6503,7 +6511,7 @@ enum StudentNotePageGenerator {
         let timeLine = timeOfDayLine(now: now)
         let classLine = classLine(inputs: inputs, day: day)
         let keptPages = (inputs.days + [day]).flatMap(\.capturedPages).filter {
-            CastCorrespondence.senderID(of: $0).map { $0 == entity.id } ?? true
+            !CastCorrespondence.isMail($0) || CastCorrespondence.senderID(of: $0) == entity.id
         }
         let noteKind = noteKind(
             for: entity,
@@ -6852,7 +6860,7 @@ enum CharacterLetterPageGenerator {
             ?? (inputs.semanticPassageSelectionEnabled ? SemanticKeepEcho.keepTimeScorer : nil)
         let selectedPassage = isFirstLetterFromSender ? nil : MeaningfulPassageSelector.select(
             pages: (inputs.days + [day]).flatMap(\.capturedPages).filter {
-                CastCorrespondence.senderID(of: $0).map { $0 == entity.id } ?? true
+                !CastCorrespondence.isMail($0) || CastCorrespondence.senderID(of: $0) == entity.id
             },
             query: passageQuery,
             inputs: inputs,
@@ -7030,7 +7038,7 @@ enum CharacterLetterPageGenerator {
         var lines: [String] = []
 
         let priorLetters = keptPages
-            .filter { $0.type == .letter && $0.tags.contains("sender:\(entity.id)") }
+            .filter { $0.type == .letter && CastCorrespondence.senderID(of: $0) == entity.id }
             .sorted { $0.createdAt < $1.createdAt }
         if let last = priorLetters.last {
             let ageDays = max(0, calendar.dateComponents([.day], from: calendar.startOfDay(for: last.createdAt), to: calendar.startOfDay(for: now)).day ?? 0)
@@ -7167,7 +7175,7 @@ enum CharacterLetterPageGenerator {
     private static func hasPriorLetter(from entity: NarrativeWorldEntity, day: BookDay, inputs: BookSourceInputs) -> Bool {
         (inputs.days + [day])
             .flatMap(\.pages)
-            .contains { $0.type == .letter && $0.tags.contains("sender:\(entity.id)") }
+            .contains { $0.type == .letter && CastCorrespondence.senderID(of: $0) == entity.id }
     }
 
     private static func memoryPacket(

@@ -253,7 +253,7 @@ final class BraidMonthLabTests: XCTestCase {
     if let wonder {
       let scrub = BraidTellingScrub.scrubbed(
         wonder.prose, readerMaterial: ([scenePlan.title()] + scenePlan.readerDayNarration).joined(separator: " "),
-        isHardNight: scenePlan.isHardNight, verbatim: WonderBraid.keptThingLines(plan: scenePlan, day: day))
+        isHardNight: scenePlan.isHardNight, verbatim: WonderBraid.verbatimLines(plan: scenePlan, day: day))
       scrubbed = !scrub.dropped.isEmpty
       prose = scrub.text
     } else {
@@ -264,7 +264,8 @@ final class BraidMonthLabTests: XCTestCase {
       let pov = BraidPointOfView.returningTheReadersActions(in: finished, readerDay: scenePlan.readerDayNarration)
       let scrub = BraidTellingScrub.scrubbed(
         pov.text, readerMaterial: ([scenePlan.title()] + scenePlan.readerDayNarration).joined(separator: " "),
-        isHardNight: scenePlan.isHardNight)
+        isHardNight: scenePlan.isHardNight,
+        verbatim: scenePlan.readerDayNarration.filter { $0.contains(SceneEvidence.writtenQuote) })
       scrubbed = !scrub.dropped.isEmpty
       prose = scrub.text
     }

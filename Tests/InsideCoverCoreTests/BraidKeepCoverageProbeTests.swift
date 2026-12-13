@@ -43,7 +43,14 @@ final class BraidKeepCoverageProbeTests: XCTestCase {
       let draft = (details + keptLines + bookLines + [turn?.text].compactMap { $0 }).joined(separator: "\n\n")
       let scrub = BraidTellingScrub.scrubbed(
         draft, readerMaterial: ([plan.title()] + details).joined(separator: " "),
-        isHardNight: plan.isHardNight, verbatim: keptLines)
+        isHardNight: plan.isHardNight, verbatim: WonderBraid.verbatimLines(plan: plan, day: day))
+      // The sender's opening alone used to satisfy Page coverage even when
+      // the answer had disappeared. Check both voices in the October fixture.
+      for page in eligible where seated.contains(page.id) && !page.playerReply.isEmpty {
+        let answer = "You wrote back, «\(page.playerReply)»"
+        XCTAssertEqual(scrub.text.components(separatedBy: answer).count, 2, day.id)
+        XCTAssertFalse(details.joined().contains(page.playerReply), day.id)
+      }
       for line in keptLines {
         XCTAssertTrue(scrub.text.contains(line), "\(day.id): the scrub altered a kept line: \(line)")
       }

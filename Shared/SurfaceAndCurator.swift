@@ -3363,6 +3363,10 @@ extension SurfacePage {
             // Whoever's asking gets a line or two; the ask always prints whole.
             let lead = paragraphs.prefix { $0 != ask }.map { Self.leafExcerpt([$0], wordBudget: 32) }
             excerpt = (lead + [ask]).filter { !$0.isEmpty }.joined(separator: "\n\n")
+        } else if type == .twoReadings {
+            // Only the scene-setting opener. The first speech printed alone
+            // reads like the whole argument and pushes the choice off the leaf.
+            excerpt = Self.leafExcerpt(Array(paragraphs.prefix(1)), wordBudget: 24)
         } else {
             excerpt = Self.leafExcerpt(paragraphs, wordBudget: 56)
         }
@@ -3464,7 +3468,16 @@ extension SurfacePage {
                 ? "Go and do it. Then unfold this and tell me what you found."
                 : "The steps are folded inside. Start when you want."
         case .tarot: return "The cards are face down inside. Somebody has to turn them over."
-        case .twoReadings, .castBond: return "Both sides are folded in here. You'll have to pick one."
+        case .twoReadings:
+            // The leaf only sets the scene. Say who is arguing, so one voice
+            // on the paper doesn't pass for the whole argument.
+            let a = payload.metadata["entityAName"]?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty
+            let b = payload.metadata["entityBName"]?.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty
+            if let a, let b {
+                return "\(a) and \(b) don't agree, and both of them are folded inside. Hear them out. Then pick a side."
+            }
+            return "Two of them don't agree, and both are folded inside. Hear them out. Then pick a side."
+        case .castBond: return "Both sides are folded in here. You'll have to pick one."
         case .recipe: return "The ingredients and the steps are folded inside, and a space for how it turned out."
         case .marginsAtlas: return "The map's folded up in here. It's bigger than this page."
         case .radio: return "There's a radio folded in here. It's already on."

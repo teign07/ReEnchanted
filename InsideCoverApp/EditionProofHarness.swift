@@ -817,8 +817,13 @@ enum EditionProofHarness {
                         .flatMap { BleedPDFWriter.halftone($0, aspect: 1.6) }
                     let render: () -> Data? = {
                         MainActor.assumeIsolated {
+                            // Contests show their entry boxes, open and empty, as a Reader first sees them.
+                            let contests = BleedContestBox.slots(
+                                in: BleedPrintRecord.decode(pressed.payload.metadata[BleedPrintRecord.metadataKey]),
+                                history: printed, entries: [], now: now)
                             let renderer = ImageRenderer(content: BleedNewspaperView(paper: paper, plate: front, screened: screened,
-                                                                           onTakeAssignment: kind == .morning ? {} : nil)
+                                                                           onTakeAssignment: kind == .morning ? {} : nil,
+                                                                           contests: contests, onEnterContest: { _, _ in })
                                 .frame(width: 390).padding(12).background(Color(white: 0.2)))
                             renderer.scale = 2
                             return renderer.uiImage?.pngData()
@@ -827,6 +832,27 @@ enum EditionProofHarness {
                     let png = Thread.isMainThread ? render() : DispatchQueue.main.sync(execute: render)
                     if let png {
                         try png.write(to: directory.appendingPathComponent("bleed-\(label)-leaf.png"))
+                    }
+                    // A whole paper can be too tall to render; the contests, with their entry boxes, on their own.
+                    let contestSlots = BleedContestBox.slots(
+                        in: BleedPrintRecord.decode(pressed.payload.metadata[BleedPrintRecord.metadataKey]),
+                        history: printed, entries: [], now: now)
+                    let contestTitles = Set([BleedCaptionDesk.title, BleedWeekendDesk.pollTitle].map { $0.lowercased() })
+                    var contestPaper = paper
+                    contestPaper.articles = paper.articles.filter { contestTitles.contains($0.title.lowercased()) }
+                    if !contestSlots.isEmpty, !contestPaper.articles.isEmpty {
+                        let renderContests: () -> Data? = {
+                            MainActor.assumeIsolated {
+                                let renderer = ImageRenderer(content: BleedNewspaperView(paper: contestPaper, plate: nil,
+                                                                               contests: contestSlots, onEnterContest: { _, _ in })
+                                    .frame(width: 390).padding(12).background(Color(white: 0.2)))
+                                renderer.scale = 2
+                                return renderer.uiImage?.pngData()
+                            }
+                        }
+                        if let contestsPNG = Thread.isMainThread ? renderContests() : DispatchQueue.main.sync(execute: renderContests) {
+                            try contestsPNG.write(to: directory.appendingPathComponent("bleed-\(label)-contests.png"))
+                        }
                     }
                 }
                 lines.append("\(label): \(columns.map(\.brief.id).joined(separator: ","))")

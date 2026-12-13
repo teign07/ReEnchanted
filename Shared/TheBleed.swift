@@ -92,6 +92,9 @@ struct BleedColumnBrief: Codable, Equatable {
     /// The Cast the paper asked about an argument: one small job each, whose words
     /// fill the packet's `{{VOICES}}` (their leans, if a job comes back empty).
     var voiceJobs: [BleedVoices.Job]? = nil
+    /// An opinion column's parts, one sentence each in the writer's voice; the
+    /// press assembles them into the column (see `BleedOpinionDesk`).
+    var opinionJobs: [BleedOpinionDesk.Job]? = nil
 
     var needsLocalBrain: Bool { composedBody.isEmpty && !packet.isEmpty }
 }
@@ -1067,6 +1070,16 @@ struct BleedNewsCandidate: Equatable {
     var sourceName: String
 }
 
+/// A headline from Google News: attributed and dated, but the article behind it
+/// is never read, so nothing beyond the headline may print.
+struct BleedNewsHeadline: Equatable {
+    var headline: String
+    var link: URL
+    var sourceName: String
+    var site: URL
+    var publishedAt: Date
+}
+
 struct BleedNewsArticle: Equatable {
     var headline: String
     var url: URL
@@ -1270,6 +1283,147 @@ enum BleedInterestNewsDesk {
         No invented numbers, quotations, dates, comparisons, practical advice or claims of access.
         Penny may have one brief opinion about the actual finding; no generic future-of-the-field ending.
         """
+        return copy
+    }
+
+    // MARK: Headlines (Google News)
+
+    /// Google News answers in under a second, where GDELT often refuses or takes
+    /// half a minute. Its links are Google redirects, so the article itself is
+    /// never read: what prints is the headline, attributed, and nothing more.
+    static func googleNewsURL(for interest: String) -> URL? {
+        let topic = interest.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !topic.isEmpty else { return nil }
+        let phrase = topic.contains(" ") ? "\"\(topic)\"" : topic
+        var components = URLComponents(string: "https://news.google.com/rss/search")
+        components?.queryItems = [
+            URLQueryItem(name: "q", value: "\(phrase) when:7d"),
+            URLQueryItem(name: "hl", value: "en-US"),
+            URLQueryItem(name: "gl", value: "US"),
+            URLQueryItem(name: "ceid", value: "US:en")
+        ]
+        return components?.url
+    }
+
+    /// Dated, attributed headlines about the interest, best first. A headline
+    /// must name the interest itself: Google's matches can be about anything
+    /// that mentions it once, deep in the story.
+    static func headlines(fromGoogleNewsRSS xml: String, interest: String, now: Date) -> [BleedNewsHeadline] {
+        let interestWords = words(interest)
+        var seen = Set<String>()
+        // Google lists by relevance; that order is the best signal there is.
+        var rank: [String: Int] = [:]
+        return matches(#"<item\b[^>]*>([\s\S]*?)</item>"#, in: xml, group: 1).compactMap { item -> BleedNewsHeadline? in
+            guard let rawTitle = matches(#"<title\b[^>]*>([\s\S]*?)</title>"#, in: item, group: 1).first,
+                  let rawLink = matches(#"<link\b[^>]*>([\s\S]*?)</link>"#, in: item, group: 1).first,
+                  let link = URL(string: clean(rawLink)), link.scheme == "https",
+                  let stamp = matches(#"<pubDate\b[^>]*>([\s\S]*?)</pubDate>"#, in: item, group: 1).first,
+                  let published = rfc822Date(clean(stamp)) else { return nil }
+            let sourceTag = matches(#"<source\b[^>]*>[\s\S]*?</source>"#, in: item).first
+            let fullSource = matches(#"<source\b[^>]*>([\s\S]*?)</source>"#, in: item, group: 1).first.map(clean)?.nonEmpty
+            // "Bon Appétit: Recipes, Cooking… | Bon Appétit" is Bon Appétit.
+            let sourceName = fullSource.map { name in
+                (name.components(separatedBy: " | ").first ?? name).components(separatedBy: ": ").first ?? name
+            }?.trimmingCharacters(in: .whitespaces).nonEmpty
+            let site = sourceTag.flatMap { attributes($0)["url"] }.flatMap(URL.init(string:))
+            guard let sourceName, let site, validPublisherURL(site) else { return nil }
+            // Google appends " - Publisher" to every title.
+            var headline = clean(rawTitle)
+            for suffix in [fullSource, sourceName].compactMap({ $0 }) where headline.hasSuffix(" - \(suffix)") {
+                headline = String(headline.dropLast(suffix.count + 3))
+                break
+            }
+            let age = now.timeIntervalSince(published)
+            guard age >= 0, age <= maximumAge, headline.split(separator: " ").count >= 4,
+                  !isBackground(headline), !unwantedStockTip(headline, interest: interest),
+                  !isListing(headline),
+                  !words(headline).isDisjoint(with: interestWords),
+                  seen.insert(headline.lowercased()).inserted else { return nil }
+            rank[link.absoluteString] = rank.count
+            return BleedNewsHeadline(headline: headline, link: link, sourceName: sourceName, site: site, publishedAt: published)
+        }
+        .sorted {
+            let left = headlineValue($0, rank: rank[$0.link.absoluteString] ?? 50, interest: interest, now: now)
+            let right = headlineValue($1, rank: rank[$1.link.absoluteString] ?? 50, interest: interest, now: now)
+            if left != right { return left > right }
+            return $0.link.absoluteString < $1.link.absoluteString
+        }
+    }
+
+    static func chooseHeadline(from headlines: [BleedNewsHeadline], previouslyPrintedURLs: Set<String>) -> BleedNewsHeadline? {
+        let printed = Set(previouslyPrintedURLs.compactMap(URL.init(string:)).map(canonicalURL))
+        return headlines.first { !printed.contains(canonicalURL($0.link)) }
+    }
+
+    /// Shop listings and sale pages come back for craft interests ("… - For Sale",
+    /// "Personalised Tote Bag – Perfect Gift (Medium)").
+    static func isListing(_ headline: String) -> Bool {
+        let lowered = headline.lowercased()
+        let shop = ["for sale", "buy now", "% off", "deal alert", "best deals", "coupon", "promo code", "gift for", "perfect gift",
+                    "knitter's gift", "personalised", "personalized", "tote bag", "free shipping", "(small)", "(medium)", "(large)"]
+        return shop.contains(where: lowered.contains)
+    }
+
+    private static func headlineValue(_ headline: BleedNewsHeadline, rank: Int, interest: String, now: Date) -> Int {
+        let terms = words(headline.headline)
+        let actions = words("launch launched launches released releases discovers discovered discovery research researchers study built builds tested found reveals unveiled introduces introduced first record opens")
+        var value = max(0, 40 - rank * 2) + min(terms.intersection(actions).count, 2) * 4
+            + terms.intersection(words(interest)).count * 2
+            + max(0, 14 - Int(now.timeIntervalSince(headline.publishedAt) / 43_200))
+        // A publisher Google can only name by its domain is rarely one worth clipping.
+        if headline.sourceName.contains(".") { value -= 30 }
+        if !headline.sourceName.unicodeScalars.contains(where: { CharacterSet.letters.contains($0) && $0.isASCII }) { value -= 20 }
+        // "Jazz" is a basketball team as often as it's music: a match report is
+        // only news for a Reader whose interest is the sport.
+        let sport = words("sport sports basketball football soccer baseball hockey nba nfl nhl mlb team league")
+        let lowered = headline.headline.lowercased()
+        if words(interest).isDisjoint(with: sport),
+           [" win over ", " vs ", " vs. ", " beat ", " beats ", " defeat", " loss to ", " lose to ", " ejection", " playoff", " score "]
+            .contains(where: lowered.contains) || lowered.contains("final score")
+            || lowered.range(of: #"\b\d{1,3}-\d{1,3}\b"#, options: .regularExpression) != nil { value -= 40 }
+        return value
+    }
+
+    static func rfc822Date(_ value: String) -> Date? {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        for format in ["EEE, dd MMM yyyy HH:mm:ss zzz", "EEE, d MMM yyyy HH:mm:ss zzz", "EEE, dd MMM yyyy HH:mm:ss Z"] {
+            formatter.dateFormat = format
+            if let date = formatter.date(from: value) { return date }
+        }
+        return nil
+    }
+
+    /// Penny on a headline she hasn't read past. She says so, and never adds a fact.
+    static let headlineRemarks = [
+        "Penny has read the headline and nothing else, and would like that on the record before anyone asks her questions.",
+        "The rest is behind the link. Penny has not followed it, on principle, the principle being that she was busy.",
+        "Penny cut this out for you and is not taking questions about it.",
+        "Filed under things you'd want to know about. The paper takes no position, which is rare for the paper.",
+        "Penny says she'd have led with this. Nobody asked Penny.",
+        "Reported elsewhere, noticed here.",
+        "Penny suspects you've already heard. She is printing it anyway, in case you haven't."
+    ]
+
+    /// The clipping: a headline, its publisher and date, and Penny's remark.
+    /// Composed, never model-written: there's no article here to write from.
+    static func setting(_ brief: BleedColumnBrief, with headline: BleedNewsHeadline) -> BleedColumnBrief {
+        var copy = brief
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.dateFormat = "MMM d, yyyy"
+        copy.title = headline.headline
+        copy.byline = "clipped by Penny Blackletter · \(headline.sourceName) · \(formatter.string(from: headline.publishedAt))"
+        copy.newsHeadline = headline.headline
+        copy.newsURL = headline.link.absoluteString
+        copy.revision = BleedNewsroom.revision(headline.link.absoluteString)
+        let remark = headlineRemarks[abs(headline.headline.stableHash) % headlineRemarks.count]
+        let stop = [".", "?", "!", "…"].contains(where: headline.headline.hasSuffix) ? "" : "."
+        let body = "\(headline.sourceName) reports: \(headline.headline)\(stop)\n\n\(remark)"
+        copy.composedBody = body
+        copy.fallbackBody = body
+        copy.packet = ""
         return copy
     }
 
@@ -6189,10 +6343,13 @@ enum BleedCaptionDesk {
         return margins + tarot + plates + interleaves
     }
 
-    /// A kept paper that ran the competition: its margin is a caption entry.
+    /// A kept paper that ran the competition before it had an entry box: its margin
+    /// is a caption entry. On a paper with the box, the margin is a letter again.
     static func isEntry(_ page: BookPage) -> Bool {
-        page.type == .theBleed && page.userInput.contains("— \(title) —")
+        page.type == .theBleed && page.userInput.contains("— \(title) —") && !page.userInput.contains(entryBoxCopy)
     }
+
+    static let entryBoxCopy = "in the box under the picture"
 
     static func contentWords(_ text: String) -> Set<String> {
         Set(text.lowercased().split { !$0.isLetter }.map(String.init)
@@ -6217,7 +6374,7 @@ enum BleedCaptionDesk {
             pictureMark + picture.assetName,
             "\(picture.from): \(picture.title).",
             "",
-            "Write your caption in the margin of this paper, then keep it. Entries close tomorrow morning.",
+            "Write your caption in the box under the picture and enter it. Entries close when the results print.",
             "The Cast are entering too. Penny judges. Her decision is final, and so is her mood."
         ]
         let body = lines.joined(separator: "\n")
@@ -6245,7 +6402,9 @@ enum BleedCaptionDesk {
         let entry = ([day] + inputs.days).filter { seen.insert($0.id).inserted }.flatMap(\.pages)
             .filter { isEntry($0) && $0.createdAt >= opened.printedAt && $0.createdAt <= now }
             .max { $0.createdAt < $1.createdAt }
-        let caption = entry.flatMap(BleedNewsroom.letterText(of:))
+        // A caption typed on the paper itself wins; the kept paper's margin is the older way in.
+        let typed = BleedContestBox.entry(for: story, openedAt: opened.printedAt, in: inputs.bleedContestEntries, now: now)
+        let caption = typed.flatMap { BleedContestBox.cleanedCaption($0.text) } ?? entry.flatMap(BleedNewsroom.letterText(of:))
             .map { String($0.components(separatedBy: "\n").first ?? $0).trimmingCharacters(in: .whitespacesAndNewlines) }
             .flatMap { $0.isEmpty ? nil : String($0.prefix(160)) }
         let cast = Set(NarrativePackRegistry.entities.filter { $0.kind == .character }.map(\.id))
@@ -6365,6 +6524,85 @@ enum BleedCaptionDesk {
         }
         lines += ["", "The judge's decision is final. Appeals may be written in the margin, where they will be admired and ignored."]
         return lines.joined(separator: "\n")
+    }
+}
+
+// MARK: - Entering the paper's contests
+
+/// The Reader's entry in one of the paper's contests, made on the paper itself:
+/// a caption typed under the picture, a vote ticked in the poll's box.
+struct BleedContestEntry: Codable, Equatable {
+    var storyID: String
+    var text: String
+    var enteredAt: Date
+}
+
+/// Contests the Reader can enter from the paper they're reading. An entry is
+/// open until the results print; the last entry made before then counts. The
+/// margin of a kept paper still works as an entry, for papers kept before this.
+enum BleedContestBox {
+    enum Kind: Equatable { case caption, poll }
+
+    struct Slot: Equatable {
+        var storyID: String
+        var kind: Kind
+        /// The Reader's entry so far, if any.
+        var entry: String?
+        var isOpen: Bool
+    }
+
+    static let pollAnswers = ["Yes", "No"]
+    static let shelfLife: TimeInterval = 30 * 86_400
+
+    static func kind(of storyID: String) -> Kind? {
+        if storyID.hasPrefix("\(BleedCaptionDesk.competitionID):") { return .caption }
+        if storyID.hasPrefix("\(BleedWeekendDesk.pollID):") { return .poll }
+        return nil
+    }
+
+    /// The results column's storyID for a contest.
+    static func resultsStoryID(for storyID: String) -> String? {
+        switch kind(of: storyID) {
+        case .caption: return BleedCaptionDesk.resultsID + storyID.dropFirst(BleedCaptionDesk.competitionID.count)
+        case .poll: return BleedWeekendDesk.pollResultsID + storyID.dropFirst(BleedWeekendDesk.pollID.count)
+        case nil: return nil
+        }
+    }
+
+    /// Every contest a printed paper ran, with the Reader's entry and whether it's still open.
+    static func slots(in record: BleedPrintRecord?, history: [BleedPrintRecord], entries: [BleedContestEntry],
+                      now: Date) -> [Slot] {
+        guard let record else { return [] }
+        let printed = Set(history.flatMap(\.items).map(\.storyID))
+        return record.items.compactMap { item -> Slot? in
+            guard let kind = kind(of: item.storyID) else { return nil }
+            let closesAfter: TimeInterval = kind == .caption ? 4 * 86_400 : 5 * 86_400
+            let decided = resultsStoryID(for: item.storyID).map(printed.contains) ?? true
+            let open = !decided && now.timeIntervalSince(record.printedAt) < closesAfter
+            return Slot(storyID: item.storyID, kind: kind,
+                        entry: entry(for: item.storyID, openedAt: record.printedAt, in: entries, now: now)?.text,
+                        isOpen: open)
+        }
+    }
+
+    /// The last entry the Reader made for a contest, between its opening and now.
+    static func entry(for storyID: String, openedAt: Date, in entries: [BleedContestEntry], now: Date) -> BleedContestEntry? {
+        entries.filter { $0.storyID == storyID && $0.enteredAt >= openedAt.addingTimeInterval(-60) && $0.enteredAt <= now }
+            .max { $0.enteredAt < $1.enteredAt }
+    }
+
+    /// A typed caption, held to the size of a caption: one line, at most 160 characters.
+    static func cleanedCaption(_ raw: String) -> String? {
+        let line = raw.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty } ?? ""
+        let trimmed = line.trimmingCharacters(in: CharacterSet(charactersIn: "\"“”' "))
+        return trimmed.isEmpty ? nil : String(trimmed.prefix(160))
+    }
+
+    /// One entry per contest is kept: a new one replaces the old. A month of contests is remembered.
+    static func remembering(_ entry: BleedContestEntry, in entries: [BleedContestEntry]) -> [BleedContestEntry] {
+        (entries.filter { $0.storyID != entry.storyID && entry.enteredAt.timeIntervalSince($0.enteredAt) < shelfLife } + [entry])
+            .sorted { $0.enteredAt < $1.enteredAt }
     }
 }
 
@@ -6628,32 +6866,28 @@ enum BleedWeekendDesk {
 
     // MARK: Op-ed
 
-    /// A Cast member argues their own side in their own voice: of the Academy's
-    /// live argument if they've spoken in it, or for the business they're about.
-    /// The local model writes it from their stated position; the floor is the
-    /// position itself, as they put it to the paper.
-    static func opEd(inputs: BookSourceInputs, now: Date, history: [BleedPrintRecord]) -> BleedColumnBrief? {
+    /// A Cast member's opinion column, built the way a column is built: what they
+    /// think, why they think it, the other side named and answered, and a last
+    /// word. Each part is one sentence the local model writes in their voice (see
+    /// `BleedOpinionDesk`); each has a floor from their own stated position and
+    /// canon, so the column reads as an argument even with no model at all.
+    /// The subject is the Academy's live argument if they've spoken in it, or
+    /// else the business they're about.
+    static func opEd(inputs: BookSourceInputs, now: Date, history: [BleedPrintRecord],
+                     entities: [NarrativeWorldEntity] = NarrativePackRegistry.entities) -> BleedColumnBrief? {
         let recent = ranLately("\(opEdID):", history: history, now: now)
-        let cast = Set(NarrativePackRegistry.entities.filter { $0.kind == .character }.map(\.id))
-        var pick: (writer: String, title: String, facts: String, floor: String)?
+        let cast = Set(entities.filter { $0.kind == .character }.map(\.id))
+        var pick: BleedOpinionDesk.Subject?
         if let question = inputs.contestedQuestions.first(where: \.isLive) {
             for position in question.speakingPositions where cast.contains(position.holderID) && !recent.contains("\(opEdID):\(position.holderID)") {
-                let others = question.speakingPositions.filter { $0.holderID != position.holderID }
-                    .map { "\($0.holderName) says: \($0.claim)" }
-                let said = BleedFirstPerson.speak(position.claim, actorID: position.holderID)
-                let asked = question.question.trimmingCharacters(in: CharacterSet(charactersIn: "?"))
+                let other = question.speakingPositions.first { $0.holderID != position.holderID }
                 // The headline names what it's about, not the whole question.
+                let asked = question.question.trimmingCharacters(in: CharacterSet(charactersIn: "?"))
                 let thing = BraidScenePlan.fragment(of: question.question, fromEnd: false)
                 let about = thing == BraidScenePlan.quietTitle ? asked : WeeklyTaleBuilder.lowercasedArticle(thing)
-                let answers = question.speakingPositions.filter { $0.holderID != position.holderID }.prefix(2).map { other in
-                    let claim = other.claim.trimmingCharacters(in: .whitespacesAndNewlines)
-                    return "\(other.holderName) says \(claim.prefix(1).lowercased() + claim.dropFirst()) \(other.holderName) is welcome to that view, and to the consequences of it."
-                }
-                pick = (position.holderID, about,
-                        (["The question: \(question.question)", "Your position: \(position.claim)"] + others).joined(separator: "\n"),
-                        ([said, "That's where I stand on \(asked.prefix(1).lowercased() + asked.dropFirst())."] + answers
-                            + ["Anyone who thinks I'm wrong is welcome to write in. I'll read every letter, and I'll still be right."])
-                            .joined(separator: "\n\n"))
+                pick = BleedOpinionDesk.Subject(
+                    writerID: position.holderID, about: about, question: question.question,
+                    position: position.claim, otherName: other?.holderName, otherClaim: other?.claim)
                 break
             }
         }
@@ -6661,30 +6895,31 @@ enum BleedWeekendDesk {
             undertaking.isRunning && cast.contains(undertaking.actorID) && !recent.contains("\(opEdID):\(undertaking.actorID)")
                 && undertaking.currentBeat?.arrivesAs == .witnessedScene
         }) {
-            let id = business.actorID
-            pick = (id, business.title,
-                    "What you are doing: \(business.pursuit)\nWhy: \(business.why)\nWhere it stands: \(business.currentBeat?.line ?? "")",
-                    [BleedFirstPerson.pursuit(business.pursuit, actorID: id),
-                     BleedFirstPerson.speak(business.why, actorID: id) + " " + BleedFirstPerson.speak(business.currentBeat?.line ?? "", actorID: id),
-                     "And before anyone writes in: yes, I know how it looks. I'm doing it anyway, and I'd do it again."]
-                        .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: "\n\n"))
+            pick = BleedOpinionDesk.Subject(
+                writerID: business.actorID, about: business.title, question: nil,
+                position: BleedFirstPerson.pursuit(business.pursuit, actorID: business.actorID),
+                otherName: nil, otherClaim: nil, why: business.why, standing: business.currentBeat?.line)
         }
         guard let pick else { return nil }
-        let name = BleedDayDesk.castName(pick.writer)
-        let floor = pick.floor
-        return BleedColumnBrief(
-            id: opEdID, title: "Op-Ed: \(name) on \(WeeklyTaleBuilder.lowercasedArticle(pick.title))", byline: "op-ed" + suffix,
+        let name = BleedDayDesk.castName(pick.writerID)
+        let jobs = BleedOpinionDesk.jobs(for: pick, entities: entities)
+        let facts = ([pick.question.map { "The question: \($0)" }, "Your position: \(pick.position)"]
+            + [pick.otherName.flatMap { other in pick.otherClaim.map { "\(other) says: \($0)" } }]
+            + [pick.why.map { "Why: \($0)" }, pick.standing.map { "Where it stands: \($0)" }])
+            .compactMap { $0 }.joined(separator: "\n")
+        let brief = BleedColumnBrief(
+            id: opEdID, title: BleedOpinionDesk.headline(for: pick), byline: "op-ed by \(name)" + suffix,
             composedBody: "", packet: """
             OP-ED. Written by \(name), in the first person, for The Bleed's weekend paper.
             FACTS (the only facts the piece may use):
-            \(pick.facts)
-
-            Argue \(name)'s side, in their own voice, from these facts alone.
-            Write as \(name), saying I and my: never \(BleedFirstPerson.names(of: pick.writer).last ?? name) in the third person.
+            \(facts)
             """,
-            maxTokens: 320, storyID: "\(opEdID):\(pick.writer)", revision: BleedNewsroom.revision(pick.facts),
-            fallbackBody: floor.isEmpty ? nil : "\(floor)\n\nThe views expressed are \(BleedDayDesk.possessive(name)) own. The paper merely printed them.",
-            castIDs: [pick.writer])
+            maxTokens: 320, storyID: "\(opEdID):\(pick.writerID)", revision: BleedNewsroom.revision(facts),
+            castIDs: [pick.writerID])
+        var built = brief
+        built.opinionJobs = jobs
+        built.fallbackBody = BleedOpinionDesk.column(for: built, words: [:])
+        return built
     }
 
     // MARK: Five questions
@@ -6814,16 +7049,19 @@ enum BleedWeekendDesk {
         ("full-stops", "Are there too many full stops in the world?")
     ]
 
+    /// A kept poll paper from before the ballot box: its margin is the vote.
     static func isPollEntry(_ page: BookPage) -> Bool {
-        page.type == .theBleed && page.userInput.contains("— \(pollTitle) —")
+        page.type == .theBleed && page.userInput.contains("— \(pollTitle) —") && !page.userInput.contains(ballotBoxCopy)
     }
+
+    static let ballotBoxCopy = "in the ballot box below"
 
     /// A question for the weekend; the Reader answers YES or NO in the margin.
     static func poll(inputs: BookSourceInputs, now: Date, history: [BleedPrintRecord]) -> BleedColumnBrief? {
         guard ranLately("\(pollID):", history: history, now: now, days: 6).isEmpty else { return nil }
         let used = Set(history.flatMap(\.items).map(\.storyID).filter { $0.hasPrefix("\(pollID):") })
         guard let question = questions.first(where: { !used.contains("\(pollID):\($0.id)") }) else { return nil }
-        let body = [question.text, "", "Write YES or NO in the margin of this paper, and keep it. The Cast are voting too. Results next time."]
+        let body = [question.text, "", "Tick YES or NO in the ballot box below. The Cast are voting too. Results next time."]
             .joined(separator: "\n")
         return BleedColumnBrief(id: pollID, title: pollTitle, byline: "the poll" + suffix, composedBody: body, packet: "",
                                 maxTokens: 0, storyID: "\(pollID):\(question.id)", revision: BleedNewsroom.revision(body))
@@ -6851,7 +7089,8 @@ enum BleedWeekendDesk {
         let entry = ([day] + inputs.days).filter { seen.insert($0.id).inserted }.flatMap(\.pages)
             .filter { isPollEntry($0) && $0.createdAt >= opened.printedAt && $0.createdAt <= now }
             .max { $0.createdAt < $1.createdAt }
-        let margin = entry.flatMap(BleedNewsroom.letterText(of:))?.lowercased() ?? ""
+        let typed = BleedContestBox.entry(for: story, openedAt: opened.printedAt, in: inputs.bleedContestEntries, now: now)
+        let margin = (typed?.text ?? entry.flatMap(BleedNewsroom.letterText(of:)))?.trimmingCharacters(in: .whitespaces).lowercased() ?? ""
         let readerVote: Bool? = margin.hasPrefix("yes") || margin.hasPrefix("y ") || margin == "y" ? true
             : margin.hasPrefix("no") || margin == "n" ? false : nil
         let cast = Set(NarrativePackRegistry.entities.filter { $0.kind == .character }.map(\.id))
@@ -6869,13 +7108,191 @@ enum BleedWeekendDesk {
         let subject = BleedDayDesk.subject(inputs: inputs)
         var lines = [question.text, "YES · \(yes)", "NO · \(no)", ""]
         lines.append(readerVote.map { "\(subject) voted \($0 ? "yes" : "no"), and the paper counted it first." }
-                     ?? (entry == nil ? "No vote from \(subject). The ballot box was disappointed." : "\(subject) wrote something in the box that was neither yes nor no. The returning officer has framed it."))
+                     ?? (entry == nil && typed == nil ? "No vote from \(subject). The ballot box was disappointed." : "\(subject) wrote something in the box that was neither yes nor no. The returning officer has framed it."))
         lines += remarks
         lines += ["", yes == no ? "A dead heat. The question remains open, as most good questions do." : "The motion \(yes > no ? "carries" : "fails"). Nothing will change, which is how polls work."]
         return BleedColumnBrief(id: pollResultsID, title: "\(pollTitle): The Result", byline: "the poll" + suffix,
                                 composedBody: lines.joined(separator: "\n"), packet: "", maxTokens: 0,
                                 storyID: "\(pollResultsID):\(questionID)", revision: BleedNewsroom.revision(lines.joined()),
                                 sourcePageIDs: entry.map { [$0.id] } ?? [], urgency: BleedAlmanacDesk.news)
+    }
+}
+
+// MARK: - The opinion column
+
+/// The weekend opinion column. A small model asked for 150 words of argument from
+/// two lines of facts pads and repeats; asked for one sentence in one person's
+/// voice, it's good. So a column is four sentences, each its own job, set in the
+/// order a columnist sets them: what I think, why, the other side named and
+/// answered, the last word. The press supplies the rest, and every part has a
+/// floor from the writer's own stated position and canon.
+enum BleedOpinionDesk {
+    enum Part: String, Codable, CaseIterable { case claim, reason, otherSide, lastWord }
+
+    struct Job: Codable, Equatable {
+        var part: Part
+        var instructions: String
+        var prompt: String
+        var fallback: String
+        /// Printed before this part's sentence: what the other side said, reported.
+        var lead: String? = nil
+    }
+
+    /// What the column argues, and against whom.
+    struct Subject: Equatable {
+        var writerID: String
+        var about: String
+        var question: String?
+        var position: String
+        var otherName: String?
+        var otherClaim: String?
+        var why: String? = nil
+        var standing: String? = nil
+    }
+
+    /// An argument's headline is the argument: "It Was Always Blue", or "Why I'm
+    /// Buying Back the Bell". A position too long or tangled for that is headed
+    /// with who and what instead.
+    static func headline(for subject: Subject) -> String {
+        let name = BleedDayDesk.castName(subject.writerID)
+        let fallback = "\(name) on \(WeeklyTaleBuilder.lowercasedArticle(subject.about))"
+        let said = WonderBraid.sentences(BleedFirstPerson.speak(subject.position, actorID: subject.writerID)).first ?? ""
+        var line = said.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: ".!"))
+        for opener in ["I think that ", "I think ", "I believe that ", "I believe ", "I reckon ", "I'm sure that ", "I'm sure "]
+            where line.hasPrefix(opener) {
+            line = String(line.dropFirst(opener.count))
+            line = line.prefix(1).uppercased() + line.dropFirst()
+            break
+        }
+        if subject.question == nil {
+            // Business: the column says why they're doing it.
+            guard line.hasPrefix("I'm ") || line.hasPrefix("I am ") else { return fallback }
+            line = "Why " + line
+        }
+        let count = line.split(separator: " ").count
+        guard (3...9).contains(count), !line.contains(","), !line.contains(";"), !line.contains(":"),
+              !line.hasSuffix("?"), !line.contains("\"") else { return fallback }
+        return line
+    }
+
+    static func jobs(for subject: Subject, entities: [NarrativeWorldEntity] = NarrativePackRegistry.entities) -> [Job] {
+        let person = entities.first { $0.id == subject.writerID }
+        let name = BleedDayDesk.castName(subject.writerID)
+        let talk = person?.resolvedWritingVoice
+        let instructions = """
+        You are \(name), at the Academy in ReEnchanted, writing your opinion column for the weekend edition of the school paper.
+        Write ONE sentence, under 28 words, as yourself: I and my, never your own name. The way you talk: \(talk?.register ?? "plainly").
+        \(talk.map { BleedDeskReading.sentence($0.rhythm) } ?? "")
+        Plain everyday words. An opinion, sharp and specific, the way a real columnist puts it.
+        Never report a new event, sighting, quotation or fact, never propose a plan, and never mention a reader.
+        Return only the sentence, with no quotation marks and no name.
+        """
+        let said = BleedFirstPerson.speak(subject.position, actorID: subject.writerID)
+        var known = [subject.question.map { "The question: \($0)" }, "What you think: \(said)"].compactMap { $0 }
+        if let why = subject.why?.nonEmpty { known.append("Why you're doing it: \(BleedFirstPerson.speak(why, actorID: subject.writerID))") }
+        if let standing = subject.standing?.nonEmpty {
+            known.append("Where it stands: \(BleedFirstPerson.speak(standing, actorID: subject.writerID))")
+        }
+        let key = "\(subject.writerID)|\(subject.about)"
+        func pick(_ lines: [String], _ salt: String) -> String { lines[abs("\(key)|\(salt)".stableHash) % lines.count] }
+        func ask(_ extra: [String]) -> String { (known + extra).joined(separator: "\n") }
+
+        let belief = person?.beliefs.first.map(clause)
+        let reasonFloor = subject.why?.nonEmpty.map { BleedFirstPerson.speak($0, actorID: subject.writerID) }
+            ?? belief.map { "I've always believed \($0)." }
+            ?? pick(["I've said so before, and nothing since has changed my mind.",
+                     "I've thought about it more than anyone should, and I keep arriving at the same place."], "reason")
+        var jobs = [
+            Job(part: .claim, instructions: instructions,
+                prompt: ask(["The first line of your column: say plainly what you think."]), fallback: said),
+            Job(part: .reason, instructions: instructions,
+                prompt: ask([belief.map { "You believe \($0)." }, person?.faults.first.map { "Your blind spot: \(clause($0))." },
+                             "Give your reason, from what you believe: why you think so."].compactMap { $0 }),
+                fallback: reasonFloor)
+        ]
+        if let other = subject.otherName?.nonEmpty, let claim = subject.otherClaim?.nonEmpty {
+            jobs.append(Job(part: .otherSide, instructions: instructions,
+                            prompt: ask(["\(other) says: \(claim)", "Answer \(other) directly, by name: firm, fair, in your own way."]),
+                            fallback: pick(["\(other) is welcome to that view. I've heard it out, and I'm still not persuaded.",
+                                            "\(other) is right about plenty of things. Not this one.",
+                                            "I've read that twice, \(other). It didn't improve."], "other"),
+                            lead: reported(claim, by: other)))
+        } else {
+            jobs.append(Job(part: .otherSide, instructions: instructions,
+                            prompt: ask(["Some people think this is a bad idea.", "Answer them."]),
+                            fallback: pick(["And before anyone writes in: yes, I know how it looks. I'm doing it anyway.",
+                                            "People have told me it's a waste of time. People have been wrong before."], "other")))
+        }
+        jobs.append(Job(part: .lastWord, instructions: instructions,
+                        prompt: ask(["The last line of your column: short and dry, under 15 words, and it lands. No advice, no plan."]),
+                        fallback: pick(["Anyone who thinks I'm wrong is welcome to write in. I'll read every letter, and I'll still be right.",
+                                        "I'll be here next weekend, still right.",
+                                        "That's my view. I'm keeping it."], "last")))
+        return jobs
+    }
+
+    /// The column, from whatever the writer said and the floors for the rest.
+    static func column(for brief: BleedColumnBrief, words: [Part: String]) -> String {
+        guard let jobs = brief.opinionJobs, !jobs.isEmpty else { return brief.fallbackBody ?? "" }
+        var used = Set<String>()
+        func line(_ part: Part) -> String? {
+            guard let job = jobs.first(where: { $0.part == part }) else { return nil }
+            let text = (words[part] ?? job.fallback).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !text.isEmpty, used.insert(text.lowercased()).inserted else { return nil }
+            return text
+        }
+        let other = jobs.first { $0.part == .otherSide }?.lead
+        let paragraphs = [[line(.claim), line(.reason)], [other, line(.otherSide)], [line(.lastWord)]]
+            .map { $0.compactMap { $0 }.joined(separator: " ") }
+            .filter { !$0.isEmpty }
+        let writer = brief.castIDs?.first.map(BleedDayDesk.castName) ?? "the writer"
+        return (paragraphs + ["The views expressed are \(BleedDayDesk.possessive(writer)) own. The paper merely printed them."])
+            .joined(separator: "\n\n")
+    }
+
+    /// One sentence fit for the column, or nil and its floor prints instead.
+    static func usable(_ raw: String, part: Part, writerID: String) -> String? {
+        var text = raw.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "\"“”'"))
+        if let colon = text.range(of: ": "), text[..<colon.lowerBound].split(separator: " ").count <= 3 {
+            text = String(text[colon.upperBound...]).trimmingCharacters(in: CharacterSet(charactersIn: "\"“” "))
+        }
+        let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
+        guard (3...(part == .lastWord ? 20 : 34)).contains(words.count), !text.contains("\n"),
+              text.uppercased() != "OMIT" else { return nil }
+        let lower = text.lowercased()
+        guard !["i propose", "we should", "let's ", "i suggest", "we must", "reader", "as an ai", "column"].contains(where: lower.contains)
+        else { return nil }
+        // A columnist never names themself.
+        let selves = Set(BleedFirstPerson.names(of: writerID))
+        let bare = words.map { $0.trimmingCharacters(in: .punctuationCharacters).replacingOccurrences(of: "'s", with: "") }
+        guard !bare.contains(where: selves.contains) else { return nil }
+        if ![".", "!", "?", "…"].contains(where: text.hasSuffix) { text += "." }
+        return text
+    }
+
+    /// "Penny says the paint is fresh." A claim that already names its holder prints as it stands.
+    static func reported(_ claim: String, by other: String) -> String {
+        var text = claim.trimmingCharacters(in: .whitespacesAndNewlines)
+        if ![".", "!", "?", "…"].contains(where: text.hasSuffix) { text += "." }
+        let first = other.split(separator: " ").first.map(String.init) ?? other
+        if text.contains(first) { return text }
+        let opener = text.split(separator: " ").first.map(String.init) ?? ""
+        let common: Set<String> = ["The", "A", "An", "It", "It's", "Its", "This", "That", "There", "These", "Those", "Nobody",
+                                   "Someone", "Somebody", "Everyone", "Everybody", "Nothing", "Something", "Whoever", "Whatever"]
+        let said = common.contains(opener) ? text.prefix(1).lowercased() + text.dropFirst() : text
+        return "\(other) says \(said)"
+    }
+
+    /// A canon line as a clause: "Every word deserves a second chance." → "every word deserves a second chance".
+    static func clause(_ text: String) -> String {
+        var line = text.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "."))
+        // Only an ordinary opening word is lowered; a name stays a name.
+        let ordinary: Set<String> = ["A", "An", "The", "Every", "Each", "No", "Nothing", "Some", "Most", "All", "Any", "It",
+                                     "There", "Anyone", "Everyone", "Nobody", "People", "Things", "What", "Whatever", "If", "When"]
+        if let first = line.split(separator: " ").first.map(String.init), ordinary.contains(first) {
+            line = line.prefix(1).lowercased() + line.dropFirst()
+        }
+        return line
     }
 }
 

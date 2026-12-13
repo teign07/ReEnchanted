@@ -141,20 +141,22 @@ enum WritingDeskPlanner {
     /// Souvenirs kept in the last three days with enough of the reader's own
     /// words to react to, each assigned one speaker.
     static func refreshed(_ desk: WritingDesk, days: [BookDay], now: Date,
-                          belief: [String: Int] = [:]) -> WritingDesk {
-        var desk = settled(desk, days: days, now: now)
+                          belief: [String: Int] = [:],
+                          availableCast: [NarrativeWorldEntity] = NarrativePackRegistry.entities) -> WritingDesk {
+        var desk = settled(desk, days: days, now: now, availableCast: availableCast)
         let pages = days.flatMap(\.pages)
         let pageIDs = Set(pages.lazy.filter(canWriteFrom).map(\.id))
         let written = Set(desk.drawer.map(\.id))
         let rereadable = Set(desk.drawer.lazy.filter { $0.kind == .castThought && $0.disposition == .held }.map(\.id))
         desk.wants.removeAll { want in
             want.kind == .privateInterest || want.kind == .castReply // Reconsider against the current archive below.
+                || (want.kind == .castThought && !availableCast.contains { $0.kind == .character && $0.id == want.speakerID })
                 || want.expiresAt <= now
                 || (want.kind == .reread && !rereadable.contains(want.subject ?? ""))
                 || written.contains(want.id)
                 || !want.sourcePageIDs.allSatisfy(pageIDs.contains)
         }
-        let reply = CastCorrespondence.next(desk: desk, days: days, now: now)
+        let reply = CastCorrespondence.next(desk: desk, days: days, now: now, availableCast: availableCast)
         if let reply {
             desk.wants.append(reply.want)
         }
@@ -172,7 +174,8 @@ enum WritingDeskPlanner {
         for page in souvenirs {
             let id = "cast-thought:\(page.id)"
             guard page.id != reply?.want.sourcePageIDs.last, wanted.insert(id).inserted, !written.contains(id),
-                  let speaker = speaker(for: page.id, avoiding: recentSpeakers, belief: belief) else { continue }
+                  let speaker = speaker(for: page.id, avoiding: recentSpeakers, belief: belief,
+                                        availableCast: availableCast) else { continue }
             recentSpeakers.append(speaker.id)
             desk.wants.append(WritingWant(
                 id: id,
@@ -413,10 +416,10 @@ enum WritingDeskPlanner {
 
     /// A stable weighted draw among available voices. Raising one person's
     /// Belief improves only their draw. Already assigned notes stay theirs.
-    static func speaker(for pageID: String, avoiding recent: [String], belief: [String: Int] = [:]) -> NarrativeWorldEntity? {
-        let voiced = Set(CharacterVoiceCatalog.priorityCharacterIDs)
-        let cast = NarrativePackRegistry.entities
-            .filter { $0.kind == .character && voiced.contains($0.id) }
+    static func speaker(for pageID: String, avoiding recent: [String], belief: [String: Int] = [:],
+                        availableCast: [NarrativeWorldEntity] = NarrativePackRegistry.entities) -> NarrativeWorldEntity? {
+        let cast = availableCast
+            .filter { $0.kind == .character }
             .sorted { $0.id < $1.id }
         let fresh = cast.filter { !recent.contains($0.id) }
         let pool = fresh.isEmpty ? cast : fresh
@@ -432,10 +435,11 @@ enum WritingDeskPlanner {
     /// Kept pieces become the reader's; ones whose sources changed or whose
     /// moment passed are withdrawn. The drawer keeps a short history so a
     /// Souvenir is never written about twice.
-    static func settled(_ desk: WritingDesk, days: [BookDay], now: Date) -> WritingDesk {
+    static func settled(_ desk: WritingDesk, days: [BookDay], now: Date,
+                        availableCast: [NarrativeWorldEntity] = NarrativePackRegistry.entities) -> WritingDesk {
         var desk = desk
         let keptTags = Set(days.flatMap(\.pages).flatMap(\.tags))
-        let withdrawn = release(desk, days: days, now: now).withdrawn
+        let withdrawn = release(desk, days: days, now: now, availableCast: availableCast).withdrawn
         for index in desk.drawer.indices where desk.drawer[index].disposition == .held {
             if keptTags.contains(heldTagPrefix + desk.drawer[index].id) {
                 desk.drawer[index].disposition = .revealed
@@ -545,15 +549,21 @@ enum WritingDeskPlanner {
 
     /// What may be shown now, and what has to be withdrawn because its sources
     /// changed, vanished, or the moment passed. A withdrawn piece is never shown.
-    static func release(_ desk: WritingDesk, days: [BookDay], now: Date) -> (ready: [HeldWriting], withdrawn: Set<String>) {
+    static func release(_ desk: WritingDesk, days: [BookDay], now: Date,
+                        availableCast: [NarrativeWorldEntity] = NarrativePackRegistry.entities) -> (ready: [HeldWriting], withdrawn: Set<String>) {
         let pages = days.flatMap(\.pages)
         let keptTags = Set(pages.flatMap(\.tags))
         var ready: [HeldWriting] = []
         var withdrawn = Set<String>()
         for piece in desk.drawer where piece.disposition == .held {
             if keptTags.contains(heldTagPrefix + piece.id) { continue }
+            if piece.kind == .castThought,
+               !availableCast.contains(where: { $0.kind == .character && $0.id == piece.speakerID }) {
+                withdrawn.insert(piece.id)
+                continue
+            }
             if piece.kind == .castReply,
-               !CastCorrespondence.canDeliver(piece, pages: pages) {
+               !CastCorrespondence.canDeliver(piece, pages: pages, availableCast: availableCast) {
                 withdrawn.insert(piece.id)
                 continue
             }
@@ -632,22 +642,44 @@ struct CastCorrespondence {
     static let sourceKey = "answeredReplyPageID"
     static let signatureKey = "answeredReplySignature"
 
+    static func isMail(_ page: BookPage) -> Bool {
+        // Older Cast notes were kept as gossip with an explicit byline.
+        page.type == .note || page.type == .letter
+            || (page.type == .gossip && page.origin == .generated
+                && page.metadata?["castID"]?.nonEmpty != nil && page.playerReply.nonEmpty != nil)
+    }
+
     static func senderID(of page: BookPage) -> String? {
-        guard page.type == .note || page.type == .letter else { return nil }
-        let senders = Set(page.tags.filter { $0.hasPrefix("sender:") }.map { String($0.dropFirst(7)) })
-        guard let id = page.metadata?["senderID"]?.nonEmpty ?? senders.first,
-              senders.isEmpty || senders == [id] else { return nil }
-        return id
+        guard isMail(page) else { return nil }
+        var senders = Set(page.tags.filter { $0.hasPrefix("sender:") }.map { String($0.dropFirst(7)) })
+        for field in ["senderID", "castID"] {
+            if let value = page.metadata?[field]?.nonEmpty { senders.insert(value) }
+        }
+        return senders.count == 1 ? senders.first?.nonEmpty : nil
+    }
+
+    /// The reply is the Reader's ink alone. A sender's prompt or earlier
+    /// words may contain private or sensitive material and must not suppress
+    /// the Reader's answer when this shared safety gate evaluates it.
+    static func replyLine(from page: BookPage) -> String? {
+        guard isMail(page), page.playerReply.nonEmpty != nil,
+              page.privacy == .privateLocal,
+              senderID(of: page) != nil,
+              !page.tags.contains("weaving-forbidden") else { return nil }
+        var replyOnly = page
+        replyOnly.userInput = ""
+        replyOnly.promptText = ""
+        return InsideTheBook.line(from: replyOnly)
     }
 
     private static func isMailOrFieldwork(_ page: BookPage) -> Bool {
-        page.type == .note || page.type == .letter || page.metadata?["missionHostSlug"] != nil
+        isMail(page) || page.metadata?["missionHostSlug"] != nil
     }
 
     /// Only the host who sent the Reader out may take up the result. A
     /// Compass chapter, a mission prompt, or a photo alone supplies no words.
     private static func recipient(of page: BookPage) -> String? {
-        if page.type == .note || page.type == .letter { return senderID(of: page) }
+        if isMail(page) { return senderID(of: page) }
         guard let host = page.metadata?["missionHostSlug"]?.nonEmpty,
               let receipt = page.attributableLivedQuestReceipt, receipt.hasWrittenProof,
               receipt.sourceTags.contains("entity:\(host)") else { return nil }
@@ -660,12 +692,15 @@ struct CastCorrespondence {
         }
     }
 
-    static func canDeliver(_ piece: HeldWriting, pages: [BookPage]) -> Bool {
+    static func canDeliver(_ piece: HeldWriting, pages: [BookPage],
+                           availableCast: [NarrativeWorldEntity] = NarrativePackRegistry.entities) -> Bool {
         guard let sourceID = piece.sourcePageIDs.last,
               let source = pages.first(where: { $0.id == sourceID }),
               recipient(of: source) == piece.speakerID,
-              NarrativePackRegistry.entities.contains(where: { $0.id == piece.speakerID }) else { return false }
-        return InsideTheBook.line(from: source) != nil
+              availableCast.contains(where: { $0.id == piece.speakerID && $0.kind == .character }) else { return false }
+        let line = isMail(source)
+            ? replyLine(from: source) : InsideTheBook.line(from: source)
+        return line != nil
     }
 
     /// The original reply and any earlier links in this exchange must still
@@ -720,7 +755,8 @@ struct CastCorrespondence {
         return page.metadata?["noteProse"]?.nonEmpty
     }
 
-    static func next(desk: WritingDesk, days: [BookDay], now: Date) -> Self? {
+    static func next(desk: WritingDesk, days: [BookDay], now: Date,
+                     availableCast: [NarrativeWorldEntity] = NarrativePackRegistry.entities) -> Self? {
         let history = desk.drawer.filter { $0.kind == .castReply }
         guard !history.contains(where: {
             $0.disposition == .held || now.timeIntervalSince($0.writtenAt) < 4 * 86_400
@@ -738,14 +774,12 @@ struct CastCorrespondence {
         var considered = Set<String>()
         for page in recent {
             let id = "cast-reply:\(page.id)"
-            let fromFieldwork = page.type != .note && page.type != .letter
+            let fromFieldwork = !isMail(page)
             guard let senderID = recipient(of: page), considered.insert(senderID).inserted,
                   !answered.contains(page.id), !done.contains(id),
-                  CharacterVoiceCatalog.priorityCharacterIDs.contains(senderID),
-                  let sender = NarrativePackRegistry.entities.first(where: { $0.id == senderID && $0.kind == .character }),
+                  let sender = availableCast.first(where: { $0.id == senderID && $0.kind == .character }),
                   valid(page, pages: mail),
-                  let text = InsideTheBook.line(from: page),
-                  fromFieldwork || text == page.playerReply.trimmingCharacters(in: .whitespacesAndNewlines),
+                  let text = fromFieldwork ? InsideTheBook.line(from: page) : replyLine(from: page),
                   !ThinkingMaterials.contentWords(text).isEmpty,
                   let day = days.first(where: { $0.pages.contains { $0.id == page.id } }),
                   !DistressSignals.evaluate(day: day).isActive else { continue }
@@ -833,12 +867,15 @@ struct WritingDeskPageSourceAdapter: BookPageSourceAdapter {
         var pages: [SurfacePage] = []
         // One held piece a day, so a drawer emptying doesn't flood the desk.
         let revealedToday = day.pages.contains { $0.tags.contains(WritingDeskPlanner.heldTag) }
-        if !revealedToday, let next = WritingDeskPlanner.release(inputs.writingDesk, days: allDays, now: now).ready.first(where: {
+        let availableCast = NarrativePackRegistry.entities + inputs.customCastMembers.map(\.entity)
+        if !revealedToday, let next = WritingDeskPlanner.release(inputs.writingDesk, days: allDays, now: now,
+                                                                  availableCast: availableCast).ready.first(where: {
             !context.distress.isActive || ($0.kind != .privateInterest && $0.kind != .castReply)
         }) {
             pages.append(WritingDeskPlanner.revealSurface(next, now: now))
         }
-        let desk = WritingDeskPlanner.refreshed(inputs.writingDesk, days: allDays, now: now, belief: inputs.entityBeliefOffsets)
+        let desk = WritingDeskPlanner.refreshed(inputs.writingDesk, days: allDays, now: now,
+                                                belief: inputs.entityBeliefOffsets, availableCast: availableCast)
         if !context.distress.isActive,
            WritingDeskPlanner.shouldAsk(desk, localBrainReady: inputs.localBrainIsReady, now: now) {
             pages.append(WritingDeskPlanner.askSurface(desk, day: day, now: now))

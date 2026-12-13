@@ -834,6 +834,84 @@ final class WonderBraidCastVoiceTests: XCTestCase {
     XCTAssertTrue(line.contains("I did not leave the pen"))
   }
 
+  func testAnAnsweredLetterOrNoteKeepsBothVoicesThroughTheScrub() throws {
+    let reply = "I checked the other bag. It was in the other bag. I am not saying thank you."
+    for type in [BookPageType.letter, .note, .gossip] {
+      let page = BookPage(type: type, promptText: "From Wicker",
+                          userInput: "I have been meaning to write. Did you check the other bag?",
+                          playerReply: reply, origin: .generated,
+                          metadata: ["senderName": "Wicker Eddies", "senderID": "wicker-eddies"])
+      var day = BookDay.day(containing: page.createdAt)
+      day.pages = [page]
+      let plan = BraidScenePlanBuilder.plan(for: day)
+      let line = try XCTUnwrap(WonderBraid.bookLines(plan: plan, day: day).first, "\(type)")
+      XCTAssertTrue(line.contains("Wicker Eddies"), line)
+      XCTAssertTrue(line.contains("“Did you check the other bag?” You wrote back, «\(reply)»"), line)
+      XCTAssertFalse(plan.readerDayNarration.joined().contains("checked the other bag"))
+      let scrub = BraidTellingScrub.scrubbed("You did not finish the washing.\n\n" + line,
+        readerMaterial: "", isHardNight: false, verbatim: WonderBraid.verbatimLines(plan: plan, day: day))
+      XCTAssertEqual(scrub.text.components(separatedBy: reply).count, 2, scrub.text)
+    }
+  }
+
+  func testCorrespondenceKeepsTheSendersOwnWordsAndRespectsReaderBoundaries() {
+    var page = BookPage(type: .letter, promptText: "From Zara", userInput: "I heard the stair.",
+                        playerReply: "I", origin: .generated)
+    XCTAssertEqual(WonderBraid.correspondenceBody(page), "I heard the stair.")
+    page.playerReply = "It creaks going down."
+    page.userInput += "\n\n" + page.playerReply
+    XCTAssertEqual(WonderBraid.correspondenceBody(page), "I heard the stair.")
+    page.userInput = page.playerReply
+    XCTAssertEqual(WonderBraid.correspondenceBody(page), "")
+    page.userInput = "I regret that. What did it say?"
+    XCTAssertEqual(WonderBraid.quotedReply(to: page), "It creaks going down.")
+    page.playerReply = "I regret leaving the kitchen."
+    XCTAssertNil(WonderBraid.quotedReply(to: page))
+    page.playerReply = "It creaks going down."
+    for tag in [ReaderShelf.sealedTag, ReaderShelf.shadowTag, "weaving-forbidden", "heavy"] {
+      page.tags = [tag]
+      XCTAssertNil(WonderBraid.quotedReply(to: page), tag)
+    }
+    page.tags = []
+    page.privacy = .localSensitive
+    XCTAssertNil(WonderBraid.quotedReply(to: page))
+    page.privacy = .privateLocal
+    page.playerReply = ""
+    XCTAssertNil(WonderBraid.quotedReply(to: page))
+    page.playerReply = "It creaks going down. " + String(repeating: "Again ", count: 66)
+    XCTAssertEqual(WonderBraid.quotedReply(to: page), "It creaks going down.")
+    page.playerReply = String(repeating: "Again ", count: 66) + "."
+    XCTAssertNil(WonderBraid.quotedReply(to: page))
+  }
+
+  func testASelfDirectedThoughtNeverBecomesAdviceEvenInAnOverflowBeat() throws {
+    let thought = SceneEvidence(id: "coin#0.1", pageID: "coin", kind: .writtenLine,
+      text: "I should do that more often.", occurredAt: Date(), isUnclearedShadow: false)
+    let quote = "You wrote, «I should do that more often.»"
+    XCTAssertEqual(thought.narration, quote)
+    let page = BookPage(type: .diary, promptText: "Today",
+                        userInput: "Found a coin with a hole through it by the river. " + thought.text,
+                        origin: .userAuthored)
+    var day = BookDay.day(containing: page.createdAt)
+    day.pages = [page]
+    var plan = BraidScenePlanBuilder.plan(for: day)
+    XCTAssertTrue(plan.readerDayNarration.contains(quote))
+    XCTAssertTrue(plan.brief().contains(quote))
+    XCTAssertFalse(plan.brief().contains("You should do that more often."))
+    plan.carriedReturn = SceneReturn(evidenceID: thought.id, priorPageID: thought.pageID,
+                                    priorText: thought.text, daysSince: 7, isSpine: true, priorKind: .writtenLine)
+    XCTAssertTrue(plan.readerDayNarration.contains("7 days ago: " + quote))
+    plan.carriedReturn?.priorKind = .voiceRecording
+    XCTAssertFalse(plan.readerDayNarration.contains("7 days ago: " + quote))
+    let beats = WonderBraid.beats(details: ["You found a coin by the river.", thought.narration],
+                                  dateKey: "2026-10-15", resting: [], limit: 1)
+    XCTAssertTrue(try XCTUnwrap(beats.first).lines.isEmpty)
+    let prose = WonderBraid.paragraphs(of: beats.map(\.detail)).joined()
+    XCTAssertEqual(prose, "You found a coin by the river. " + quote)
+    let scrub = BraidTellingScrub.scrubbed(prose, readerMaterial: "", isHardNight: false, verbatim: [quote])
+    XCTAssertTrue(scrub.text.hasSuffix(quote), scrub.text)
+  }
+
   func testALetterNamesWhoWroteIt() throws {
     var letter = BookPage(type: .letter, promptText: "A letter from Zara Finch",
                           userInput: "I have been meaning to write. What did it say?")

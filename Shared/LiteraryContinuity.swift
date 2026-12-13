@@ -18867,6 +18867,7 @@ enum BraidPromptBuilder {
             }) {
             return true
         }
+        if page.type == .note, WonderBraid.castVoice(of: page) != nil { return true }
         if page.sourceID == "world-event-door" { return true }
         if page.type == .illustration, page.tags.contains("entity") {
             return true

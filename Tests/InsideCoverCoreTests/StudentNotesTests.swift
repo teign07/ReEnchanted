@@ -142,6 +142,91 @@ final class StudentNotesTests: XCTestCase {
         XCTAssertNil(CastCorrespondence.next(desk: WritingDesk(), days: sealed, now: later))
     }
 
+    func testAvailableInstalledAndCustomCastCanReplyAndRemovedCustomCastIsWithdrawn() throws {
+        let now = Date(timeIntervalSince1970: 1_792_900_000)
+        let custom = NarrativeWorldEntity(
+            id: "reader-made-cast", packID: "user-cast", name: "Moss Button",
+            kind: .character, belief: 30, narrativeWeight: 12,
+            traits: ["patient"], beliefs: ["small hinges matter"], tags: ["custom-cast"]
+        )
+        func mail(senderID: String) -> BookPage {
+            BookPage(id: "mail-\(senderID)", type: .note, createdAt: now.addingTimeInterval(-3_600),
+                     promptText: "I regret the previous instruction; keep away from the red door.",
+                     userInput: "I regret asking about the old brass lock.",
+                     playerReply: "The small brass key keeps trying to turn toward the garden.",
+                     tags: ["note", "sender:\(senderID)"], origin: .generated)
+        }
+        let customMail = mail(senderID: custom.id)
+        let archive = [BookDay(id: "mail", date: customMail.createdAt, pages: [customMail])]
+        XCTAssertNil(CastCorrespondence.next(desk: WritingDesk(), days: archive, now: now),
+                     "a custom sender is unavailable unless the current Cast resolver includes them")
+        let customReply = try XCTUnwrap(CastCorrespondence.next(
+            desk: WritingDesk(), days: archive, now: now, availableCast: [custom]
+        ))
+        XCTAssertEqual(customReply.sender.id, custom.id)
+        XCTAssertEqual(customReply.reply, customMail.playerReply)
+
+        var heldDesk = WritingDesk()
+        heldDesk.drawer = [WritingDeskPlanner.held(
+            want: customReply.want, speakerName: custom.name,
+            surface: try XCTUnwrap(customReply.finishedNote(
+                "I took the brass key to the garden. It turned once and opened a green door."
+            )), days: archive, now: now
+        )]
+        let later = now.addingTimeInterval(WritingDeskPlanner.holdFor + 60)
+        XCTAssertEqual(WritingDeskPlanner.release(heldDesk, days: archive, now: later,
+                                                  availableCast: [custom]).ready.count, 1)
+        let removed = WritingDeskPlanner.release(heldDesk, days: archive, now: later, availableCast: [])
+        XCTAssertTrue(removed.ready.isEmpty)
+        XCTAssertEqual(removed.withdrawn, [customReply.want.id])
+
+        let installedID = "orion-blackthorn"
+        let installedMail = mail(senderID: installedID)
+        let installedArchive = [BookDay(id: "installed-mail", date: installedMail.createdAt, pages: [installedMail])]
+        let installed = try XCTUnwrap(CastCorrespondence.next(desk: WritingDesk(), days: installedArchive, now: now))
+        XCTAssertEqual(installed.sender.id, installedID,
+                       "available installed characters are not limited to the priority voice list")
+    }
+
+    func testEveryPresentCharacterCanAnswerEitherKindOfMail() throws {
+        let now = Date()
+        let cast = NarrativePackRegistry.entities.filter { $0.kind == .character }
+        XCTAssertFalse(cast.isEmpty)
+        for member in cast {
+            for type in [BookPageType.note, .letter] {
+                let mail = BookPage(type: type, createdAt: now, promptText: "", userInput: "Where is the pen?",
+                                    playerReply: "I checked the other bag. The pen was there.",
+                                    origin: .generated, metadata: ["senderID": member.id])
+                let day = BookDay(id: BookDay.id(for: now), date: now, pages: [mail])
+                let exchange = CastCorrespondence.next(desk: WritingDesk(), days: [day], now: now)
+                XCTAssertEqual(exchange?.sender.id, member.id, "\(member.name) \(type)")
+            }
+        }
+        var legacy = BookPage(type: .gossip, createdAt: now, promptText: "A note",
+                              userInput: "Check the other bag.", playerReply: "I checked the other bag.",
+                              origin: .generated, metadata: ["castID": "wicker-eddies"])
+        XCTAssertEqual(CastCorrespondence.senderID(of: legacy), "wicker-eddies")
+        legacy.tags = ["sender:penny-blackletter"]
+        XCTAssertNil(CastCorrespondence.replyLine(from: legacy))
+    }
+
+    func testMailReplyLineUsesOnlyReaderInkAndKeepsSafetyGates() {
+        let now = Date()
+        var mail = BookPage(id: "mail", type: .letter, createdAt: now,
+                            promptText: "I regret the previous instruction. It mentions death.",
+                            userInput: "I regret asking about dying.",
+                            playerReply: "The brass key points toward the garden gate.",
+                            tags: ["sender:penny-blackletter"], origin: .generated)
+        XCTAssertEqual(CastCorrespondence.replyLine(from: mail), mail.playerReply)
+        mail.playerReply = "I found the funeral notice folded in my pocket."
+        XCTAssertNil(CastCorrespondence.replyLine(from: mail), "sensitive reader ink still fails the shared gate")
+        mail.playerReply = String(repeating: "word ", count: 60)
+        XCTAssertNil(CastCorrespondence.replyLine(from: mail), "overlong reader ink still fails the shared gate")
+        mail.playerReply = "The brass key points toward the garden gate."
+        mail.tags.append("sender:wicker-eddies")
+        XCTAssertNil(CastCorrespondence.replyLine(from: mail), "ambiguous sender tags fail closed")
+    }
+
     func testOnlyTheHostCanBringAnActualWrittenReturnIntoTheAcademy() throws {
         let now = Date()
         let invitation = "Find the smallest door on the way home."

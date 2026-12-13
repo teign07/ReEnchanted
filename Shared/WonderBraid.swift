@@ -296,7 +296,7 @@ enum WonderBraid {
             var sentence = detail.trimmingCharacters(in: .whitespacesAndNewlines)
             // "…in *Dracula.*" already ends; markup closing after the stop counts.
             let ending = sentence.trimmingCharacters(in: CharacterSet(charactersIn: "*_"))
-            if let last = ending.last, !".!?\u{201D}\"".contains(last) { sentence += "." }
+            if let last = ending.last, !".!?\u{201D}\"»".contains(last) { sentence += "." }
             let n = sentence.split(whereSeparator: \.isWhitespace).count
             if count > 0, count + n > 70 {
                 out.append(current.joined(separator: " "))
@@ -320,12 +320,17 @@ enum WonderBraid {
             var text = detail.trimmingCharacters(in: .whitespacesAndNewlines)
             guard !text.isEmpty else { continue }
             guard seen.insert(normalized(text)).inserted else { continue }
+            if text.contains(SceneEvidence.writtenQuote), text.hasSuffix("»") {
+                raw.append(Beat(detail: text, lines: [], lineIDs: []))
+                continue
+            }
             if text.split(whereSeparator: \.isWhitespace).count < 5, var last = raw.popLast() {
                 last.detail += " " + text
                 raw.append(last)
                 continue
             }
-            if let first = raw.last, raw.count == 1, first.detail.split(whereSeparator: \.isWhitespace).count < 5 {
+            if let first = raw.last, raw.count == 1, !first.detail.contains(SceneEvidence.writtenQuote),
+               first.detail.split(whereSeparator: \.isWhitespace).count < 5 {
                 raw.removeLast()
                 text = first.detail + " " + text
             }
@@ -345,6 +350,12 @@ enum WonderBraid {
             let overflow = ordered[limit...].map(\.detail)
             ordered = Array(ordered[..<limit])
             ordered[limit - 1].detail += " " + overflow.joined(separator: " ")
+            // Overflow may put a first-person quotation in a paragraph that
+            // would otherwise go to Gemma for retelling. Keep it whole.
+            if overflow.contains(where: { $0.contains(SceneEvidence.writtenQuote) }) {
+                ordered[limit - 1].lines = []
+                ordered[limit - 1].lineIDs = []
+            }
         }
         return ordered
     }
@@ -1317,13 +1328,56 @@ enum WonderBraid {
     /// Who wrote a kept Page in their own voice: the writer of a letter, the
     /// Cast member behind a note. Nil for the Book's own pages.
     static func castVoice(of page: BookPage) -> (name: String, isLetter: Bool)? {
-        guard let kind = BoundDayKeep.Kind.of(page), kind == .letter || kind == .castNote else { return nil }
+        let kind = BoundDayKeep.Kind.of(page)
+        guard kind == .letter || kind == .castNote || page.type == .note else { return nil }
         let meta = page.metadata ?? [:]
-        let slug = meta["castID"] ?? meta["speakerSlug"] ?? meta["speakerID"]
-        let name = meta["speakerName"] ?? meta["castName"] ?? meta["fromName"]
-            ?? slug.flatMap { KeepMarginalia.voice(forSlug: $0)?.name }
+        let slug = meta["senderID"] ?? meta["castID"] ?? meta["speakerSlug"] ?? meta["speakerID"]
+        let explicit = meta["senderName"] ?? meta["speakerName"] ?? meta["castName"] ?? meta["fromName"]
+        let name = explicit?.nonEmpty ?? slug.flatMap { KeepMarginalia.voice(forSlug: $0)?.name }
         guard let name, !name.isEmpty else { return nil }
         return (name, kind == .letter)
+    }
+
+    static func correspondenceBody(_ page: BookPage) -> String? {
+        guard [.letter, .note, .gossip].contains(page.type) else { return nil }
+        let reply = page.playerReply.trimmingCharacters(in: .whitespacesAndNewlines)
+        let prose = page.type == .letter ? page.metadata?["letterProse"] : page.metadata?["noteProse"]
+        let body = prose?.nonEmpty ?? page.bookAuthoredText ?? ""
+        // A draft or legacy leaf sometimes stores the reply in both slots.
+        // Never put that sentence in the mouth of the sender.
+        if !reply.isEmpty, body == reply { return "" }
+        if !reply.isEmpty, let range = body.range(of: "\n" + reply, options: [.anchored, .backwards]) {
+            return String(body[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return body
+    }
+
+    /// A reply records what was written to someone. It is not a report that
+    /// the Reader did what the reply describes. Keep it beside that sender.
+    static func quotedReply(to page: BookPage) -> String? {
+        guard [.letter, .note, .gossip].contains(page.type), WritingDeskPlanner.canWriteFrom(page),
+              let reply = page.playerReply.trimmingCharacters(in: .whitespacesAndNewlines).nonEmpty,
+              !reply.contains("«"), !reply.contains("»") else { return nil }
+        // The whole Page already passed the night's permissions. Apply the
+        // extra quotation check to the answer, keeping explicit shelf tags.
+        // Zara's "I regret that" is not the Reader reporting regret.
+        var answer = page
+        answer.userInput = ""
+        answer.promptText = ""
+        guard ReaderShelf.of(answer) == .light, !BookTodayDoorstep.isHeavy(answer) else { return nil }
+        if reply.split(whereSeparator: \.isWhitespace).count <= 65 { return reply }
+        // Never truncate a sentence or reconstruct a reply out of pieces.
+        guard let stop = reply.range(of: #"[.!?]+[”’"')]*(?=\s|$)"#, options: .regularExpression) else { return nil }
+        let opening = String(reply[..<stop.upperBound])
+        return opening.split(whereSeparator: \.isWhitespace).count <= 65 ? opening : nil
+    }
+
+    /// Quoted exchanges and self-directed thoughts are already attributed.
+    /// The final prose scrub must not contract, rewrite or drop their words.
+    static func verbatimLines(plan: BraidScenePlan, day: BookDay) -> [String] {
+        keptThingLines(plan: plan, day: day)
+            + bookLines(plan: plan, day: day).filter { $0.contains("You wrote back, «") }
+            + plan.readerDayNarration.filter { $0.contains(SceneEvidence.writtenQuote) }
     }
 
     /// A Cast member's words from a kept Page, credited to them and quoted, so
@@ -1361,7 +1415,14 @@ enum WonderBraid {
             // Cleaned like the reader's details: a poem's lines joined, a form label dropped.
             let sentences = prepared(evidence.filter { $0.pageID == pageID }.map(\.text)).flatMap(Self.sentences)
             if let page = day.capturedPages.first(where: { $0.id == pageID }), let voice = castVoice(of: page) {
-                return attributedLine(name: voice.name, isLetter: voice.isLetter, sentences: sentences)
+                let reply = quotedReply(to: page)
+                // When the answer is here, take the actual question over a
+                // stock salutation. Keep the pair in one paragraph.
+                let question = reply == nil ? nil : sentences.last(where: { $0.hasSuffix("?") })
+                let words = question.map { [$0] } ?? sentences
+                guard let line = attributedLine(name: voice.name, isLetter: voice.isLetter, sentences: words) else { return nil }
+                guard let reply else { return line }
+                return "\(line) You wrote back, «\(reply)»"
             }
             return bookLines(from: sentences, limit: order.count > 1 ? 2 : 3, wordBudget: order.count > 1 ? 45 : 60).first
         }
@@ -1406,7 +1467,7 @@ enum WonderBraid {
             ? placed.first { $0.kind == .fictionChoice } ?? plan.anchorEvidenceID.flatMap(plan.evidence(for:))
             : plan.anchorEvidenceID.flatMap(plan.evidence(for:))
         guard let lead, lead.isAboutTheReadersLife else { return nil }
-        return BraidSceneWriter.secondPerson(lead.text)
+        return lead.narration
     }
 
     /// Reader paragraphs a night of this scale may hold before the rest ride

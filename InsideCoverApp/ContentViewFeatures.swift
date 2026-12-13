@@ -2677,17 +2677,25 @@ extension ContentView {
             let printedURLs = Set(history.flatMap(\.items).compactMap(\.newsURL))
             // A quiet shelf need not make the article vanish. Try up to three
             // explicit interests, and publish only the first supported finding.
-            for interest in interests.prefix(3) {
+            // Only the first is worth waiting on GDELT for; after that, headlines.
+            for (index, interest) in interests.prefix(3).enumerated() {
                 guard personalizedWebResearchOptIn else { break }
                 statusMessage = "Penny is finding a recent story about \(interest)..."
-                guard let article = await BleedInterestSearcher().article(
-                    for: interest, previouslyPrintedURLs: printedURLs, now: pressTime
+                guard let found = await BleedInterestSearcher().find(
+                    for: interest, previouslyPrintedURLs: printedURLs, now: pressTime, readArticles: index == 0
                 ) else { continue }
                 guard personalizedWebResearchOptIn else { break }
                 let brief = BleedNewsroom.interestBrief(interest: interest, kind: kind, history: history)
-                pool.append(BleedInterestNewsDesk.setting(brief, with: article))
-                clippingSources = article.url.absoluteString
-                interestStatus = "published"
+                switch found {
+                case .article(let article):
+                    pool.append(BleedInterestNewsDesk.setting(brief, with: article))
+                    clippingSources = article.url.absoluteString
+                    interestStatus = "published"
+                case .headline(let headline):
+                    pool.append(BleedInterestNewsDesk.setting(brief, with: headline))
+                    clippingSources = headline.link.absoluteString
+                    interestStatus = "published-headline"
+                }
                 break
             }
         }

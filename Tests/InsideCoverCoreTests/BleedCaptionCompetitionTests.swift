@@ -48,7 +48,7 @@ final class BleedCaptionCompetitionTests: XCTestCase {
         let column = try XCTUnwrap(BleedCaptionDesk.competition(kind: .morning, inputs: .empty, now: now, calendar: calendar,
                                                                 history: [], pool: [picture]))
         XCTAssertTrue(column.composedBody.hasPrefix("PICTURE · TarotMajor12HangedMan\nFrom Serenity's deck: The Hanged Man."), column.composedBody)
-        XCTAssertTrue(column.composedBody.contains("margin of this paper"), column.composedBody)
+        XCTAssertTrue(column.composedBody.contains(BleedCaptionDesk.entryBoxCopy), column.composedBody)
         XCTAssertEqual(BleedPrintDesign.piece(title: column.title, byline: column.byline), .competition)
         XCTAssertNil(BleedCaptionDesk.competition(kind: .evening, inputs: .empty, now: now, calendar: calendar, history: [], pool: [picture]))
         XCTAssertNil(BleedCaptionDesk.competition(kind: .morning, inputs: .empty, now: now, calendar: calendar,

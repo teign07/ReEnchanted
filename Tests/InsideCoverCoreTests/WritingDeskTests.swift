@@ -37,7 +37,7 @@ final class WritingDeskTests: XCTestCase {
 
         XCTAssertEqual(desk.wants.map(\.id), ["cast-thought:fresh"])
         let want = try XCTUnwrap(desk.wants.first)
-        XCTAssertTrue(CharacterVoiceCatalog.priorityCharacterIDs.contains(want.speakerID))
+        XCTAssertTrue(NarrativePackRegistry.entities.contains { $0.kind == .character && $0.id == want.speakerID })
         // Same page, same speaker, every time.
         XCTAssertEqual(WritingDeskPlanner.speaker(for: "fresh", avoiding: [])?.id,
                        WritingDeskPlanner.speaker(for: "fresh", avoiding: [])?.id)
@@ -54,6 +54,21 @@ final class WritingDeskTests: XCTestCase {
         desk.lastAnsweredAt = now.addingTimeInterval(-60)
         XCTAssertFalse(WritingDeskPlanner.shouldAsk(desk, localBrainReady: true, now: now), "Later means not again today")
         XCTAssertFalse(WritingDeskPlanner.shouldAsk(WritingDesk(), localBrainReady: true, now: now), "nothing to write, no ask")
+    }
+
+    func testSouvenirNotesCanComeFromCustomCharactersButNeverAnEmptyChair() throws {
+        let writer = NarrativeWorldEntity(id: "moss", packID: "user-cast", name: "Moss Button",
+                                          kind: .character, belief: 8, narrativeWeight: 4)
+        let archive = days([souvenir("bread", hoursAgo: 1)])
+        var desk = WritingDeskPlanner.refreshed(WritingDesk(), days: archive, now: now, availableCast: [writer])
+        let want = try XCTUnwrap(desk.wants.first { $0.kind == .castThought })
+        XCTAssertEqual(want.speakerID, writer.id)
+        XCTAssertFalse(WritingDeskPlanner.refreshed(desk, days: archive, now: now, availableCast: [])
+            .wants.contains(want))
+        desk.drawer.append(WritingDeskPlanner.held(want: want, speakerName: writer.name,
+            surface: preparedNote(prose: "I moved the bread. The cat went with it."), days: archive, now: now))
+        XCTAssertTrue(WritingDeskPlanner.release(desk, days: archive, now: now, availableCast: [])
+            .withdrawn.contains(want.id))
     }
 
     func testBeliefHelpsAWriterWithoutTakingTheWholeDrawer() throws {

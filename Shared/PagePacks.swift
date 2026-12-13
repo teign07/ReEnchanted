@@ -3496,6 +3496,8 @@ struct PlayerVaultData: Codable, Equatable {
     var bleedFrontPages: [BleedFrontPageRecord]?
     /// The last week of papers exactly as printed, kept or not.
     var bleedPrintedPapers: [BleedPrintedPaper]?
+    /// Captions and votes entered on the paper itself, a month of them.
+    var bleedContestEntries: [BleedContestEntry]?
     var readerLearning: ReaderLearningModel?
     var ownedPacks: [String]?
     var currentArc: StoryArc?

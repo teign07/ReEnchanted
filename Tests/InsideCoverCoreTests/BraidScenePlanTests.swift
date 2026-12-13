@@ -107,6 +107,13 @@ final class BraidScenePlanTests: XCTestCase {
 
         XCTAssertEqual(selected.map(\.id), [fiction.id, concreteDetail.id])
         XCTAssertTrue(selected.first?.kind == .keptFiction, "the fiction stays beside the lived detail")
+
+        let choice = SceneEvidence(id: "gate#0", pageID: "gate", kind: .fictionChoice,
+            text: "I gave the fox my name.", occurredAt: fiction.occurredAt, isUnclearedShadow: false)
+        let both = BraidScenePlanBuilder.preservingReaderPlace(in: [choice, fiction],
+            from: [choice, fiction, concreteDetail], score: nil)
+        XCTAssertEqual(both.map(\.id), [choice.id, fiction.id, concreteDetail.id])
+        XCTAssertEqual(BraidScenePlanBuilder.preservingReaderPlace(in: both, from: both, score: nil), both)
     }
 
     func testReaderPlacePromotionDoesNotTurnKeptWordsOrUnclearedMaterialIntoLivedClaims() {

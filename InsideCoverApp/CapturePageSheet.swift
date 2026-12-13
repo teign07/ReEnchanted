@@ -1579,6 +1579,10 @@ struct CapturePageSheet: View {
     var onDeliverPactErrand: (String) -> Void = { _ in }
     /// The paper's assignment coupon opens the dare it printed.
     var onOpenBleedAssignment: ((SurfacePage) -> Void)? = nil
+    /// The paper's contests: what the Reader has entered, what's been decided, and where entries go.
+    var bleedContestEntries: [BleedContestEntry] = []
+    var bleedPrintHistory: [BleedPrintRecord] = []
+    var onEnterBleedContest: ((BleedContestEntry) -> Void)? = nil
     var allowsBleedInterestResearch = false
     var hasBleedReaderInterests = false
     var onSetPersonalizedWebResearch: (Bool) -> Void = { _ in }
@@ -6546,6 +6550,12 @@ struct CapturePageSheet: View {
                             plate: surface.mediaAssets.first { $0.metadata["bleedFrontPlate"] == "true" },
                             onTakeAssignment: onOpenBleedAssignment.flatMap { open in
                                 BleedDayDesk.assignmentIsOpen(in: surface, now: Date()) ? { open(surface) } : nil
+                            },
+                            contests: BleedContestBox.slots(
+                                in: BleedPrintRecord.decode(surface.payload.metadata[BleedPrintRecord.metadataKey]),
+                                history: bleedPrintHistory, entries: bleedContestEntries, now: Date()),
+                            onEnterContest: onEnterBleedContest.map { enter in
+                                { storyID, text in enter(BleedContestEntry(storyID: storyID, text: text, enteredAt: Date())) }
                             }
                         )
                     } else {
@@ -7997,10 +8007,10 @@ struct CapturePageSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(BookPalette.nightPanel.opacity(0.86), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .background(BookPalette.paper.opacity(0.72), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke(LeafInk.gold.opacity(0.24), lineWidth: 1)
+                        .stroke(BookPalette.ink.opacity(0.14), lineWidth: 1)
                 }
 
             Text("I won't settle it. Whose reading do you keep closer? Your agreement lends their reading a little Belief and takes a little from the margins.")
@@ -8035,16 +8045,18 @@ struct CapturePageSheet: View {
                 .font(.subheadline.weight(.bold))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
-                .background((selected ? BookPalette.teal : BookPalette.nightPanel).opacity(selected ? 0.28 : 0.88),
+                .background(selected ? BookPalette.nightPanel : BookPalette.paper.opacity(0.72),
                             in: RoundedRectangle(cornerRadius: 8, style: .continuous))
                 .overlay {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
-                        .stroke((selected ? BookPalette.teal : LeafInk.gold).opacity(selected ? 0.65 : 0.28), lineWidth: 1)
+                        .stroke(selected ? BookPalette.lampGold.opacity(0.65) : BookPalette.ink.opacity(0.14),
+                                lineWidth: selected ? 2 : 1)
                 }
         }
         .buttonStyle(.bookPress())
         .folioControlUnbroken()
-        .foregroundStyle(selected ? BookPalette.ink : BookPalette.ink.opacity(0.86))
+        .foregroundStyle(selected ? BookPalette.lampGold : BookPalette.ink)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func completeTwoReadingsIfNeeded() {
@@ -19271,6 +19283,8 @@ struct StoryPageProse: Equatable {
     var choices: [StoryPageChoiceDraft]
     var results: [String: String]
     var source: String
+    var mailPageID: String?
+    var mailSignature: String?
 
     init(scene: String, choices: [StoryPageChoiceDraft], results: [String: String], source: String = "generated") {
         self.scene = scene
@@ -19921,12 +19935,13 @@ enum StoryPagePromptBuilder {
         return draft.blueprint?.vignette
     }
 
-    static func prompt(for draft: StoryPageSceneDraft, nowPlaying: String? = nil, radioNarrativeEcho: RadioNarrativeEcho? = nil) -> String {
+    static func prompt(for draft: StoryPageSceneDraft, nowPlaying: String? = nil, radioNarrativeEcho: RadioNarrativeEcho? = nil,
+                       correspondence: VignetteCorrespondence? = nil) -> String {
         if draft.surface.type == .academyClass {
             return academyLessonPrompt(for: draft)
         }
         if let plan = vignettePlan(for: draft) {
-            return VignetteBrief.prompt(for: plan)
+            return VignetteBrief.prompt(for: plan, correspondence: correspondence)
         }
         if draft.surface.type != .bookFae, draft.blueprint != nil {
             return compactVignettePrompt(for: draft)
@@ -21431,12 +21446,22 @@ struct BleedNewspaperView: View {
     let plate: BookPageMediaAsset?
     /// Set when today's assignment can still be taken: the coupon becomes a door.
     var onTakeAssignment: (() -> Void)? = nil
+    /// The paper's contests, entered right here: a caption under the picture, a tick in the ballot box.
+    var contests: [BleedContestBox.Slot] = []
+    var onEnterContest: ((String, String) -> Void)? = nil
     @State private var screened: UIImage?
+    @State private var captionDraft = ""
+    @State private var editingCaption = false
+    /// Entries made while this paper is open, before the Book hands it a fresh copy.
+    @State private var entered: [String: String] = [:]
 
-    init(paper: BleedReadingCopy, plate: BookPageMediaAsset?, screened: UIImage? = nil, onTakeAssignment: (() -> Void)? = nil) {
+    init(paper: BleedReadingCopy, plate: BookPageMediaAsset?, screened: UIImage? = nil, onTakeAssignment: (() -> Void)? = nil,
+         contests: [BleedContestBox.Slot] = [], onEnterContest: ((String, String) -> Void)? = nil) {
         self.paper = paper
         self.plate = plate
         self.onTakeAssignment = onTakeAssignment
+        self.contests = contests
+        self.onEnterContest = onEnterContest
         _screened = State(initialValue: screened)
     }
 
@@ -21463,6 +21488,7 @@ struct BleedNewspaperView: View {
             editionStrip
             ForEach(Array(paper.articles.enumerated()), id: \.offset) { index, article in
                 pieceView(article)
+                if let slot = contestSlot(for: article) { contestBox(slot) }
                 if index < paper.articles.count - 1, piece(article) != .front {
                     Text("❦")
                         .font(.system(size: 13, design: .serif))
@@ -21483,6 +21509,135 @@ struct BleedNewspaperView: View {
         .background(newsprint, in: RoundedRectangle(cornerRadius: 6, style: .continuous))
         .overlay { RoundedRectangle(cornerRadius: 6, style: .continuous).stroke(ink.opacity(0.18), lineWidth: 1) }
         .task(id: plate?.reference) { if screened == nil { await screen() } }
+    }
+
+    // MARK: Contests
+
+    /// The contest a piece opened: the competition under its picture, the poll under its question.
+    private func contestSlot(for article: BleedReadingCopy.Article) -> BleedContestBox.Slot? {
+        let title = article.title.lowercased()
+        if title == BleedCaptionDesk.title.lowercased() { return contests.first { $0.kind == .caption } }
+        if title == BleedWeekendDesk.pollTitle.lowercased() { return contests.first { $0.kind == .poll } }
+        return nil
+    }
+
+    @ViewBuilder
+    private func contestBox(_ slot: BleedContestBox.Slot) -> some View {
+        let entry = entered[slot.storyID] ?? slot.entry
+        let canEnter = slot.isOpen && onEnterContest != nil
+        if canEnter || entry != nil {
+            VStack(alignment: .leading, spacing: 8) {
+                tracked(slot.kind == .poll ? "YOUR BALLOT" : "YOUR ENTRY", size: 9, color: accent)
+                switch slot.kind {
+                case .poll: ballot(slot, vote: entry, canEnter: canEnter)
+                case .caption: captionEntry(slot, entry: entry, canEnter: canEnter)
+                }
+                if !slot.isOpen, entry != nil {
+                    Text("Entries are closed. The result is in the paper.")
+                        .font(.system(.caption, design: .serif).italic())
+                        .foregroundStyle(soft)
+                }
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay { Rectangle().strokeBorder(ink.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [4, 3])) }
+        }
+    }
+
+    private func ballot(_ slot: BleedContestBox.Slot, vote: String?, canEnter: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                ForEach(BleedContestBox.pollAnswers, id: \.self) { answer in
+                    let chosen = vote?.caseInsensitiveCompare(answer) == .orderedSame
+                    Button {
+                        enter(slot, answer)
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: chosen ? "checkmark.square.fill" : "square")
+                            Text(answer.uppercased()).tracking(1.4)
+                        }
+                        .font(.system(.callout, design: .serif).weight(.bold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .foregroundStyle(chosen ? newsprint : ink)
+                        .background(chosen ? accent : accentPale, in: Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(!canEnter)
+                    .accessibilityLabel("Vote \(answer)")
+                    .accessibilityAddTraits(chosen ? .isSelected : [])
+                }
+            }
+            if let vote {
+                Text("Your vote, \(vote.lowercased()), is in the box.\(canEnter ? " You can change it until the result prints." : "")")
+                    .font(.system(.caption, design: .serif).italic())
+                    .foregroundStyle(soft)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func captionEntry(_ slot: BleedContestBox.Slot, entry: String?, canEnter: Bool) -> some View {
+        if let entry, !editingCaption {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("“\(entry)”")
+                    .font(BookHand.reader.font(19))
+                    .foregroundStyle(readerInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                HStack {
+                    Text("Entered. Penny judges when the results print.")
+                        .font(.system(.caption, design: .serif).italic())
+                        .foregroundStyle(soft)
+                    Spacer(minLength: 8)
+                    if canEnter {
+                        Button("Change it") {
+                            captionDraft = entry
+                            editingCaption = true
+                        }
+                        .font(.system(.caption, design: .serif).weight(.bold))
+                        .foregroundStyle(accent)
+                    }
+                }
+            }
+        } else if canEnter {
+            VStack(alignment: .leading, spacing: 8) {
+                TextField("Your caption", text: $captionDraft, axis: .vertical)
+                    .font(BookHand.reader.font(19))
+                    .foregroundStyle(readerInk)
+                    .lineLimit(1...3)
+                    .submitLabel(.done)
+                    .padding(8)
+                    .background(newsprint.opacity(0.6), in: Rectangle())
+                    .overlay { Rectangle().stroke(ink.opacity(0.25), lineWidth: 0.6) }
+                    .onSubmit { submitCaption(slot) }
+                Button {
+                    submitCaption(slot)
+                } label: {
+                    Label("Enter my caption", systemImage: "envelope")
+                        .font(.system(.callout, design: .serif).weight(.bold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .foregroundStyle(newsprint)
+                        .background(accent, in: Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(BleedContestBox.cleanedCaption(captionDraft) == nil)
+                .opacity(BleedContestBox.cleanedCaption(captionDraft) == nil ? 0.5 : 1)
+            }
+        }
+    }
+
+    private func submitCaption(_ slot: BleedContestBox.Slot) {
+        guard let caption = BleedContestBox.cleanedCaption(captionDraft) else { return }
+        enter(slot, caption)
+        editingCaption = false
+    }
+
+    private func enter(_ slot: BleedContestBox.Slot, _ text: String) {
+        guard slot.isOpen, let onEnterContest else { return }
+        entered[slot.storyID] = text
+        onEnterContest(slot.storyID, text)
+        BookFeedback.play(.select)
     }
 
     // MARK: Strip

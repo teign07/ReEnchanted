@@ -116,7 +116,8 @@ final class BleedEverydayAndWeekendTests: XCTestCase {
         XCTAssertTrue(column.needsLocalBrain)
         XCTAssertTrue(column.packet.contains("Your position: It was always blue."), column.packet)
         XCTAssertFalse(column.packet.contains("private guess"), column.packet)
-        XCTAssertTrue(column.title.hasPrefix("Op-Ed: \(BleedDayDesk.castName("wicker-eddies")) on"), column.title)
+        XCTAssertEqual(column.title, "It was always blue", "an op-ed's headline is its argument (the press title-cases it)")
+        XCTAssertEqual(column.byline, "op-ed by \(BleedDayDesk.castName("wicker-eddies"))\(BleedWeekendDesk.suffix)")
         let finished = BleedReaderDesk.finishing("The bench was blue when I got here.", brief: column)
         XCTAssertTrue(finished.hasSuffix("The paper merely printed them."), finished)
         XCTAssertEqual(BleedIssueCurator.desk(column), .weekend)
@@ -179,8 +180,9 @@ final class BleedEverydayAndWeekendTests: XCTestCase {
     func testThePollCountsTheReadersMarginAndTheCasts() throws {
         let opened = date(10, 31, 7)
         let poll = try XCTUnwrap(BleedWeekendDesk.poll(inputs: .empty, now: opened, history: []))
+        // A paper kept before the ballot box, when the margin was the ballot.
         let kept = BookPage(id: "kept", type: .theBleed, createdAt: date(10, 31, 20), promptText: "The Morning Edition, unfolded.",
-                            userInput: "THE BLEED\n\n— The Poll —\nthe poll · the weekend paper\n\n\(poll.composedBody)\n\nMargin note: Yes, obviously.")
+                            userInput: "THE BLEED\n\n— The Poll —\nthe poll · the weekend paper\n\nIs it the same heron every time?\n\nWrite YES or NO in the margin of this paper, and keep it.\n\nMargin note: Yes, obviously.")
         XCTAssertFalse(BleedNewsroom.isCorrespondence(kept), "a ballot is not a letter to the editor")
         var inputs = BookSourceInputs.empty
         named(&inputs)

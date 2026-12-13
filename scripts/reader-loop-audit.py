@@ -107,26 +107,58 @@ def replay(events, policy="observed-hours"):
     return bundles, same, delayed, missed, loose
 
 
-def pippa_draws(events, invest):
-    # Isolate WritingDeskPlanner.speaker with all nine voices, one fresh
-    # souvenir per draw, and three previous speakers. This is not story casting.
-    ids = source("Shared/NarrativeCore.swift").split("static let priorityCharacterIDs: [String] = [")[1].split("]")[0]
-    cast = sorted(re.findall(r'"([a-z-]+)"', ids))
-    target = "pippa-pilcrow"
-    assert target in cast
+def note_cast():
+    # Dictionary Rebellion installed, no visiting guest or custom members.
+    narrative = source("Shared/NarrativeCore.swift")
+    cast = []
+    for group in ("coreEntities", "dictionaryRebellionCast"):
+        rows = narrative.split("private static let " + group + ":")[1].split("\n    ]")[0]
+        cast.extend(re.findall(r'entity\(\s*"([^"]+)",\s*"[^"]+",\s*\.character\b', rows))
+    assert len(set(cast)) == len(cast) and "pippa-pilcrow" in cast and "ambrose-trencher" in cast
     desk = source("Shared/WritingDesk.swift")
     assert "desk.drawer.suffix(3)" in desk and "min(12, belief[entity.id] ?? 0))) / 6" in desk
+    assert "priorityCharacterIDs" not in desk.split("static func speaker(for pageID:")[1].split("func settled")[0]
+    return sorted(cast)
+
+
+def note_draw(key, actor, belief):
+    value = 0xCBF29CE484222325
+    for byte in f"{key}|{actor}".encode():
+        value = ((value ^ byte) * 0x100000001B3) % (1 << 64)
+    unit = ((value >> 12) + 0.5) / (1 << 52)
+    return -math.log(unit) / (1 + max(-3, min(12, belief)) / 6)
+
+
+def pippa_draws(events, invest):
+    # One fresh souvenir per draw, with the last three speakers resting.
+    cast = note_cast()
+    target = "pippa-pilcrow"
     speakers, belief = [], 0
     for e in events:
         belief += e.give if invest else 0
         def draw(actor):
-            value = 0xCBF29CE484222325
-            for byte in f"{e.reader}-{e.day}|{actor}".encode():
-                value = ((value ^ byte) * 0x100000001B3) % (1 << 64)
-            unit = ((value >> 12) + 0.5) / (1 << 52)
-            return -math.log(unit) / (1 + min(12, belief) / 6 if actor == target else 1)
+            return note_draw(f"{e.reader}-{e.day}", actor, belief if actor == target else 0)
         speakers.append(min((a for a in cast if a not in speakers[-3:]), key=draw))
     return speakers.count(target)
+
+
+def check_note_cast():
+    # No resting speakers here. Change just one weight on identical inputs.
+    cast = note_cast()
+    target = "pippa-pilcrow"
+    neutral, gifted = Counter(), Counter()
+    for index in range(4096):
+        key = f"souvenir-{index}"
+        scores = {actor: note_draw(key, actor, 0) for actor in cast}
+        ordinary = min(scores, key=scores.get)
+        neutral[ordinary] += 1
+        scores[target] = note_draw(key, target, 12)
+        favored = min(scores, key=scores.get)
+        assert favored in (ordinary, target)
+        gifted[favored] += 1
+    assert set(neutral) == set(cast) and gifted[target] > neutral[target]
+    print(f"Souvenir writers {len(neutral)}/{len(cast)}, Pippa in 4096 draws at 0 and 12 Belief",
+          neutral[target], gifted[target])
 
 
 def report(name, events):
@@ -362,6 +394,7 @@ def main():
         print(name, "auto attempts with one extra late visit on first keep:", len(replay(shifted)[0]))
     group = [e for e in roster if e.reader == "enthusiast"]
     print("Isolated Pippa draws, neutral then invested:", pippa_draws(group, False), pippa_draws(group, True))
+    check_note_cast()
     issues(roster, dict.fromkeys(e.reader for e in roster), args.issues)
     if args.events:
         with args.events.open("w", newline="") as out:

@@ -83,6 +83,102 @@ final class VignetteTests: XCTestCase {
         XCTAssertEqual(first, second)
     }
 
+    func testVignetteMailFollowsItsRecipientAndExpiresWithItsSource() throws {
+        let day = BookDay.day(containing: now)
+        let cast = NarrativePackRegistry.entities.filter { $0.kind == .character }
+        let packet = StoryScenePacketBuilder.packet(for: day, inputs: .empty, now: now)
+        var blueprint = try XCTUnwrap(packet.blueprint)
+        let plan = try XCTUnwrap(blueprint.vignette)
+        let owner = try XCTUnwrap(cast.first { $0.id == blueprint.leadID })
+        let absent = try XCTUnwrap(cast.first { $0.id != owner.id && $0.id != blueprint.companionID })
+        let reply = "The brass key points toward the garden gate."
+        var mail = BookPage(id: "fold", type: .note, createdAt: now.addingTimeInterval(-60),
+                            promptText: "A note", userInput: "I regret asking.", playerReply: reply,
+                            origin: .generated, metadata: ["senderID": owner.id])
+        var other = mail
+        other.id = "other"
+        other.createdAt = now
+        other.metadata = ["senderID": absent.id]
+        other.playerReply = "The saucer is missing its teaspoon."
+        func archive(_ pages: [BookPage]) -> [BookDay] {
+            var copy = day
+            copy.pages = pages
+            return [copy]
+        }
+        func recall(_ pages: [BookPage]) -> VignetteCorrespondence? {
+            VignetteCorrespondence.choose(for: blueprint, days: archive(pages), availableCast: cast, now: now)
+        }
+        XCTAssertNil(recall([other]))
+        let memory = try XCTUnwrap(recall([other, mail]))
+        XCTAssertEqual(memory.senderID, owner.id)
+        let brief = VignetteBrief.prompt(for: plan, correspondence: memory)
+        XCTAssertTrue(brief.contains("You wrote this to \(plan.lead.name)"))
+        XCTAssertTrue(brief.contains(reply))
+        XCTAssertTrue(memory.copiesMail(in: "Someone says, “THE BRASS KEY points toward the garden.”"))
+        XCTAssertFalse(memory.copiesMail(in: "The key wriggles out of the lock and makes for the garden."))
+        XCTAssertFalse(brief.contains("teaspoon"))
+        XCTAssertFalse(brief.contains("I regret"))
+        XCTAssertFalse(plan.encodedMetadata.contains(reply))
+        let surface = NarrativeOSPageSourceAdapter.draftCandidate(for: day, inputs: .empty, now: now)
+            .withMetadata([VignetteCorrespondence.sourceKey: mail.id,
+                           VignetteCorrespondence.signatureKey: memory.signature])
+        func readable(_ pages: [BookPage]) -> Bool {
+            VignetteCorrespondence.stillReadable(surface, days: archive(pages), customCast: [])
+        }
+        XCTAssertTrue(readable([mail]))
+        XCTAssertFalse(readable([]))
+        var edited = mail
+        edited.playerReply = "The glass key points toward the garden gate."
+        XCTAssertFalse(readable([edited]))
+        for tag in [ReaderShelf.sealedTag, ReaderShelf.shadowTag, "weaving-forbidden", "heavy"] {
+            var sealed = mail
+            sealed.tags.append(tag)
+            XCTAssertNil(recall([sealed]))
+            XCTAssertFalse(readable([sealed]))
+        }
+        let kept = BookPage(type: .narrativeOS, createdAt: now, promptText: "", origin: .generated,
+                            metadata: surface.payload.metadata)
+        XCTAssertNil(recall([mail, kept]))
+        blueprint.vignette?.keptWords = "The walk home took an hour."
+        XCTAssertNil(recall([mail]))
+        blueprint.vignette?.keptWords = nil
+        mail.createdAt = now.addingTimeInterval(-22 * 86_400)
+        XCTAssertNil(recall([mail]))
+    }
+
+    func testACompanionCanCarryAKeptAnswerButNeverAnUnseenDraft() throws {
+        var day = BookDay.day(containing: now)
+        var blueprint = try XCTUnwrap(StoryScenePacketBuilder.packet(for: day, inputs: .empty, now: now).blueprint)
+        let companion = NarrativeWorldEntity(id: "moss-button", packID: "custom", name: "Moss Button",
+                                            kind: .character, belief: 12, narrativeWeight: 10)
+        blueprint.companionID = companion.id
+        blueprint.companionName = companion.name
+        blueprint.vignette?.companion = VignetteSpeaker(name: "Moss", pronoun: nil, register: "", habit: "")
+        let letter = BookPage(id: "lamp", type: .letter, createdAt: now.addingTimeInterval(-90),
+                              promptText: "", userInput: "Where shall I put the moths?",
+                              playerReply: "File the moths under lamps.", tags: ["sender:moss-button"], origin: .generated)
+        day.pages = [letter]
+        func recall() -> VignetteCorrespondence? {
+            VignetteCorrespondence.choose(for: blueprint, days: [day], availableCast: [companion], now: now)
+        }
+        let first = try XCTUnwrap(recall())
+        XCTAssertTrue(first.direction.contains("You wrote this to Moss"))
+        let answer = "I filed the moths under lamps. The drawer glows now."
+        XCTAssertFalse(first.direction.contains(answer))
+        day.pages.append(BookPage(id: "answer", type: .note, createdAt: now, promptText: "",
+            userInput: answer, tags: [WritingDeskPlanner.heldTag], origin: .generated,
+            metadata: ["senderID": companion.id, "noteProse": answer, "evidencePageIDs": letter.id,
+                       CastCorrespondence.sourceKey: letter.id,
+                       CastCorrespondence.signatureKey: WritingDeskPlanner.evidenceSignature([letter.id], pages: [letter])]))
+        let kept = try XCTUnwrap(recall())
+        XCTAssertTrue(kept.direction.contains("Moss wrote this to you"))
+        XCTAssertTrue(kept.direction.contains(answer))
+        XCTAssertFalse(kept.direction.contains(letter.playerReply))
+        XCTAssertNil(VignetteCorrespondence.choose(for: blueprint, days: [day], availableCast: [], now: now))
+        day.pages[0].tags.append(ReaderShelf.sealedTag)
+        XCTAssertNil(recall())
+    }
+
     /// The brief names only the cast, so Gemma has nobody else to bring in. The
     /// old brief listed three full character sheets for a two-person scene.
     func testTheBriefNamesOnlyItsCast() throws {

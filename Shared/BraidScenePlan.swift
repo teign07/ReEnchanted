@@ -86,6 +86,22 @@ struct SceneEvidence: Equatable, Codable, Identifiable {
     /// to face them.
     var isAboutTheReadersLife: Bool { kind != .keptFiction && kind != .keptThing }
 
+    /// Facing “I should” toward the Reader turns their private thought into
+    /// an instruction from the Book. Let them own those words in both tellings.
+    var narration: String {
+        kind == .writtenLine ? Self.narrateWriting(text) : BraidSceneWriter.secondPerson(text)
+    }
+
+    static let writtenQuote = "You wrote, «"
+
+    static func narrateWriting(_ text: String) -> String {
+        if text.range(of: #"(?i)^I (?:should|ought to|must|had better)\b"#,
+                      options: .regularExpression) != nil {
+            return "\(writtenQuote)\(text)»"
+        }
+        return BraidSceneWriter.secondPerson(text)
+    }
+
     /// Whether this atom exists because the reader put their hand on it - wrote
     /// it, chose it, photographed it, spoke it, or kept it.
     ///
@@ -419,6 +435,11 @@ struct SceneReturn: Equatable, Codable {
     var daysSince: Int
     /// Whether this return is the night's spine rather than a passing echo.
     var isSpine: Bool
+    var priorKind: SceneEvidence.Kind? = nil
+
+    var narration: String {
+        priorKind == .writtenLine ? SceneEvidence.narrateWriting(priorText) : BraidSceneWriter.secondPerson(priorText)
+    }
 }
 
 /// What the last few nights looked like, so this one can differ on purpose.
@@ -1332,7 +1353,8 @@ enum BraidScenePlanBuilder {
                     // A gap the reader had to cross deliberately. Coming back to
                     // something after a week is the page's business; after two
                     // days it is an echo.
-                    isSpine: days >= 5
+                    isSpine: days >= 5,
+                    priorKind: prior.kind
                 )
                 if best == nil || rarity < best!.rarity
                     || (rarity == best!.rarity && days > best!.0.daysSince) {
@@ -1599,8 +1621,14 @@ enum BraidScenePlanBuilder {
         let isCoordinatedPaper = page.type == .theBleed
             && BleedPrintRecord.decode(page.metadata?[BleedPrintRecord.metadataKey]) != nil
         if !isAuthoredScene, !isCoordinatedPaper, BraidPromptBuilder.isLabyrinthReceipt(page) {
+            // An answered letter can store the answer a second time inside
+            // its visible body. Only the sender's words belong on this side.
+            let correspondence = WonderBraid.correspondenceBody(page)
+            // A reply alone is no evidence of what the sender said.
+            guard correspondence?.isEmpty != true else { return [] }
+            let body = correspondence ?? page.userInput
             let text = DeterministicBraidwright.strippedScaffolding(
-                SceneEvidence.withoutHeadline(page.userInput.nonEmpty ?? page.promptText.nonEmpty ?? "")
+                SceneEvidence.withoutHeadline(body.nonEmpty ?? page.promptText.nonEmpty ?? "")
             )
             guard !text.isEmpty else { return [] }
             // Same grain and same id rule as lived material, so an id can be
@@ -2992,17 +3020,17 @@ extension BraidScenePlan {
             guard let atom = evidence(for: placement.evidenceID) else { continue }
             switch atom.kind {
             case .writtenLine, .fictionChoice, .photograph, .voiceRecording:
-                lines.append(BraidSceneWriter.secondPerson(atom.text))
+                lines.append(atom.narration)
             case .keptFiction, .keptThing:
                 continue
             }
         }
         if let rememberedEvidenceID, let remembered = evidence(for: rememberedEvidenceID) {
-            lines.append("From an earlier page: \(BraidSceneWriter.secondPerson(remembered.text))")
+            lines.append("From an earlier page: \(remembered.narration)")
         }
         if let carriedReturn {
             let ago = carriedReturn.daysSince == 1 ? "One day ago" : "\(carriedReturn.daysSince) days ago"
-            lines.append("\(ago): \(BraidSceneWriter.secondPerson(carriedReturn.priorText))")
+            lines.append("\(ago): \(carriedReturn.narration)")
         }
         return lines
     }
@@ -3028,7 +3056,7 @@ extension BraidScenePlan {
                 // receives a narration copy already facing the reader, so the
                 // source evidence's first person cannot pull the finished Page
                 // away from the Book's reader-you / Book-I perspective.
-                livedMaterial.append(BraidSceneWriter.secondPerson(atom.text))
+                livedMaterial.append(atom.narration)
             }
         }
 
@@ -3036,7 +3064,7 @@ extension BraidScenePlan {
         let crossingLived = livedMaterial.first
         if let rememberedEvidenceID, let remembered = evidence(for: rememberedEvidenceID) {
             livedMaterial.append(
-                "An older detail may return: \(BraidSceneWriter.secondPerson(remembered.text))"
+                "An older detail may return: \(remembered.narration)"
             )
         }
         if let worldBeat {
@@ -3048,7 +3076,7 @@ extension BraidScenePlan {
         }
         if let carriedReturn {
             livedMaterial.append(
-                "A detail has returned after \(carriedReturn.daysSince) days: \(BraidSceneWriter.secondPerson(carriedReturn.priorText))"
+                "A detail has returned after \(carriedReturn.daysSince) days: \(carriedReturn.narration)"
             )
         }
 
@@ -3058,7 +3086,7 @@ extension BraidScenePlan {
                 .filter { seen.insert($0).inserted }
                 .map { value in
                     let clean = value.trimmingCharacters(in: .whitespacesAndNewlines)
-                    guard let last = clean.last, !".!?".contains(last) else { return clean }
+                    guard let last = clean.last, !".!?»".contains(last) else { return clean }
                     return clean + "."
                 }
                 .joined(separator: " ")
@@ -3070,6 +3098,9 @@ extension BraidScenePlan {
             "Address the reader as \"you\". Use \"I\", \"me\", and \"my\" only for me, the Book.",
             "Story shape: \(Self.formLine(form))"
         ]
+        if livedMaterial.contains(where: { $0.contains(SceneEvidence.writtenQuote) }) {
+            lines.append("Keep the reader's own words inside « » exactly as written, including the first person and tense.")
+        }
         let authoredSection = MonthlyIssueBraidMatter.promptSection(authoredStoryReceipts ?? [])
         if !authoredSection.isEmpty { lines.append(authoredSection) }
         if !worldMaterial.isEmpty {
@@ -4343,7 +4374,7 @@ enum BraidTellingScrub {
     }
 
     private static func quotedSpans(_ line: String) -> [String] {
-        let regex = try! NSRegularExpression(pattern: "\u{201C}[^\u{201D}]*\u{201D}")
+        let regex = try! NSRegularExpression(pattern: "\u{201C}[^\u{201D}]*\u{201D}|«[^»]*»")
         let ns = line as NSString
         return regex.matches(in: line, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range) }
     }

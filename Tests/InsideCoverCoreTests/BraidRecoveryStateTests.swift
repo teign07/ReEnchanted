@@ -298,6 +298,30 @@ final class BraidRecoveryStateTests: XCTestCase {
                                                        calendar: cal).map(\.id), ["today"])
     }
 
+    func testRecoveryDoesNotConsumeTheKeepAfterAnEarlierNineThirtyBraid() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let monday = date("2026-11-02T21:30:00Z")
+        let tuesday = date("2026-11-03T12:30:00Z")
+        let now = date("2026-11-04T12:30:00Z")
+        var first = BookDay.day(containing: monday, calendar: calendar)
+        first.pages = [
+            page(id: "braid", type: .bookOfYou, createdAt: monday, usedInBookOfYou: true),
+            page(id: "late", type: .souvenir, createdAt: monday.addingTimeInterval(60), usedInBookOfYou: false)
+        ]
+        var second = BookDay.day(containing: tuesday, calendar: calendar)
+        second.pages = [page(id: "lunch", type: .souvenir, createdAt: tuesday, usedInBookOfYou: false)]
+        let missing = try XCTUnwrap(MissedBraid.next(days: [first, second], ledger: .empty,
+                                                    readerStory: .empty, now: now, calendar: calendar))
+        let braid = missing.finishing(bookOfYouPage(id: "tuesday"), at: now)
+        let ids = BraidPageDetails.sourcePageIDs(in: braid)
+        XCTAssertEqual(ids, ["lunch"])
+        let saved = BraidRecoveryState.dayByMarkingCapturedPagesUsed(second, braid: braid, usedPageIDs: ids)
+        let today = BookDay.day(containing: now, calendar: calendar)
+        XCTAssertEqual(NightlyBraidWindow.pendingPages(for: today, previousDays: [first, saved], now: now,
+                                                       calendar: calendar).map(\.id), ["late"])
+    }
+
     func testSixWeeksAwaySeparatesLivedDaysAndDatesProtectedHistory() throws {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(secondsFromGMT: 0)!

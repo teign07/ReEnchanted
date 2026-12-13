@@ -67,6 +67,60 @@ def landing_audit(path):
         report_personal(data[key], [p for p in pages if p["origin"] == "userAuthored"], key)
 
 
+def phrases(text):
+    """A modest overlap check, allowing the Book to turn first person around."""
+    facing = {"i": "you", "my": "your", "me": "you", "was": "were", "am": "are"}
+    words = [facing.get(w, w) for w in tokens(text.replace("’", "'"))]
+    return set(zip(words, words[1:], words[2:], words[3:]))
+
+
+def voice_audit(stories_path, pages_path):
+    # Independent exports can reuse a diary and have different Page IDs.
+    # An overlap is evidence of wording on the same date, never of selection.
+    stories = json.loads(stories_path.read_text(encoding="utf-8"))
+    days = {day["id"]: day["pages"] for day in json.loads(pages_path.read_text(encoding="utf-8"))}
+    paired = linked = replies = echoed = exact = personal = matched = short = 0
+    for story in stories:
+        date = story["day"]
+        if date not in days:
+            continue
+        paired += 1
+        pages = days[date]
+        linked += len({page["id"] for page in pages} & cited_page_ids(story))
+        body = story["body"]
+        saved = phrases(body)
+        inputs = []
+        for page in pages:
+            source = "personal" if page["origin"] == "userAuthored" else "book"
+            inputs.append((source, page.get("userInput", "")))
+            if page.get("playerReply", "").strip():
+                inputs.append(("reply", page["playerReply"].strip()))
+        windows = [phrases(text) for _, text in inputs]
+        for index, (source, text) in enumerate(inputs):
+            if source == "book" or not text.strip():
+                continue
+            # Words shared with the sender or another entry cannot establish
+            # that an answer survived. Count each input at most once.
+            distinct = windows[index].difference(*windows[:index], *windows[index + 1:])
+            hit = bool(distinct & saved)
+            if source == "reply":
+                replies += 1
+                echoed += hit
+                exact += text in body
+                print(f"REPLY|day={date}|distinctPhrases={len(distinct)}"
+                      f"|overlap={len(distinct & saved)}|exact={str(text in body).lower()}")
+            else:
+                personal += 1
+                matched += hit
+                short += not distinct
+                for thought in re.finditer(r"\bI (?:should|must|ought to|had better)\b[^.!?]*[.!?]", text):
+                    if ("You" + thought.group()[1:]) in body:
+                        print(f"VOICE|day={date}|selfDirectedAsYou=true")
+    print(f"DAY_MATCH|dates={paired}|matchingPageIDs={linked}|personalInputs={personal}"
+          f"|withoutDistinctPhrase={short}|personalOverlaps={matched}|replies={replies}"
+          f"|replyOverlaps={echoed}|exactReplies={exact}|readerRecognition=unobserved")
+
+
 def monthly_audit(stories_path, route_path):
     stories = json.loads(stories_path.read_text(encoding="utf-8"))
     # A route is a hypothetical branch. Compare by content and exact passage,
@@ -115,6 +169,12 @@ def main():
         help="saved story JSON array",
     )
     parser.add_argument(
+        "--pages",
+        type=Path,
+        default=DEFAULT_ROOT / "docs/fixtures/october-simulation-kept-pages.json",
+        help="synthetic input days to compare with story wording by date",
+    )
+    parser.add_argument(
         "--monthly-input",
         type=Path,
         help="optional --issues JSON emitted by reader-loop-audit.py",
@@ -122,6 +182,7 @@ def main():
     args = parser.parse_args()
     try:
         landing_audit(args.landing)
+        voice_audit(args.stories, args.pages)
         monthly_audit(args.stories, args.monthly_input)
         print("EVIDENCE|citation=saved-tags|appearance=fixture-text|readerRecognition=unobserved")
     except (OSError, ValueError, TypeError) as error:

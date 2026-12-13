@@ -1411,6 +1411,7 @@ struct ContentView: View {
         // After a restart, this edition's paper is the copy the press already printed.
         inputs.preparedBleedEditionSurface = currentBleedPaper
         inputs.bleedPrintedPapers = vault.data.bleedPrintedPapers ?? []
+        inputs.bleedContestEntries = vault.data.bleedContestEntries ?? []
         inputs.bookJump = vault.data.bookJump ?? BookJumpState()
         inputs.readerLexicon = vault.data.readerLexicon ?? ReaderLexicon()
         inputs.preparedAnchorSurface = preparedAnchorSurface
@@ -1512,6 +1513,7 @@ struct ContentView: View {
         let insertionsByParent = Dictionary(grouping: pagesRisingFolioInsertions, by: \.parentDocumentID)
 
         func appendTree(_ surface: SurfacePage) {
+            guard VignetteCorrespondence.stillReadable(surface, days: days, customCast: customCastMembers) else { return }
             let documentID = pagesRisingDocumentID(for: surface)
             guard emittedDocumentIDs.insert(documentID).inserted else { return }
             result.append(surface)
@@ -4617,7 +4619,8 @@ struct ContentView: View {
         restoreRadioIfNeeded()
         LaunchBeat.event("jump+radio")
         if generation.preparedStoryPageSurface == nil,
-           let overnight = OvernightScribe.adoptDraft() {
+           let overnight = OvernightScribe.adoptDraft(),
+           VignetteCorrespondence.stillReadable(overnight, days: days, customCast: customCastMembers) {
             generation.preparedStoryPageSurface = overnight
             surfaceRefreshDate = Date()
             statusMessage = "I wrote a vignette while you slept."
@@ -9048,7 +9051,8 @@ struct ContentView: View {
 
         switch type {
         case .narrativeOS:
-            if let prepared = generation.preparedStoryPageSurface {
+            if let prepared = generation.preparedStoryPageSurface,
+               VignetteCorrespondence.stillReadable(prepared, days: days, customCast: customCastMembers) {
                 present(prepared)
             } else if let draft = await preparedPageOpeningSurface(
                 kind: .manual(type),
@@ -12035,11 +12039,17 @@ struct ContentView: View {
     }
 
     func openDeskSurface(_ surface: SurfacePage) {
+        guard VignetteCorrespondence.stillReadable(surface, days: days, customCast: customCastMembers) else {
+            surfaceRefreshDate = Date()
+            return
+        }
         // A cached leaf can outlive an edit or a seal while the desk refreshes.
         // Only a draft still in the drawer may be opened for the first time.
         if let id = surface.payload.metadata["heldWritingID"], surface.payload.metadata["keptPageID"] == nil {
             let desk = vault.data.writingDesk ?? WritingDesk()
-            guard WritingDeskPlanner.release(desk, days: days, now: Date()).ready.contains(where: { $0.id == id }) else {
+            let availableCast = NarrativePackRegistry.entities + customCastMembers.map(\.entity)
+            guard WritingDeskPlanner.release(desk, days: days, now: Date(),
+                                              availableCast: availableCast).ready.contains(where: { $0.id == id }) else {
                 surfaceRefreshDate = Date()
                 return
             }
@@ -12449,7 +12459,8 @@ struct ContentView: View {
 
 
     var storyFieldPreviewSurface: SurfacePage? {
-        if let prepared = generation.preparedStoryPageSurface {
+        if let prepared = generation.preparedStoryPageSurface,
+           VignetteCorrespondence.stillReadable(prepared, days: days, customCast: customCastMembers) {
             return prepared
         }
         var inputs = sourceInputs
@@ -16025,6 +16036,13 @@ struct ContentView: View {
                 }
             }
         }
+        sheet.bleedContestEntries = callbacks.view.vault.data.bleedContestEntries ?? []
+        sheet.bleedPrintHistory = callbacks.view.vault.data.bleedPrintHistory ?? []
+        sheet.onEnterBleedContest = { entry in
+            callbacks.view.vault.data.bleedContestEntries = BleedContestBox.remembering(
+                entry, in: callbacks.view.vault.data.bleedContestEntries ?? [])
+            callbacks.view.vault.save()
+        }
         sheet.allowsBleedInterestResearch = callbacks.view.personalizedWebResearchOptIn
         sheet.hasBleedReaderInterests = TheBleedEditionBuilder.selectedInterest(
             from: callbacks.view.selfFacts, dayID: callbacks.view.today.id, kind: .morning) != nil
@@ -16848,51 +16866,42 @@ struct ContentView: View {
         }
     }
 
-    /// The Book reconsiders the name it gave. This could never run before: the
-    /// outgrowing check needs a dated naming to measure against, and the tenure
-    /// was a type nobody persisted.
+    /// The reader kept "You Have Outgrown It", so the new name is theirs.
+    @MainActor
+    func adoptOutgrownRole(from surface: SurfacePage, now: Date = Date()) {
+        let existing = selfFacts.last { $0.questionID == ReaderRoleRegistry.roleFactID }
+        guard let fact = ReaderRoleRegistry.adoptingOutgrownRole(
+            pageMetadata: surface.payload.metadata,
+            existing: existing,
+            now: now
+        ), let role = ReaderRoleRegistry.role(named: fact.answer) else { return }
+        do {
+            try BookDatabase.upsertSelfFact(fact)
+            selfFacts = (try? BookDatabase.selfFacts()) ?? (selfFacts.filter { $0.id != fact.id } + [fact])
+        } catch {
+            statusMessage = slipLine("I couldn't write your new name down. Keep the page again and I'll try harder.", logging: error)
+            return
+        }
+        vault.data.roleTenures = ReaderRoleRegistry.tenures(vault.data.roleTenures ?? [], adopting: role.id, at: now)
+        vault.save()
+        surfaceRefreshDate = now
+    }
+
+    /// Keeps the dated tenure in step with the name the reader actually has.
     ///
-    /// Evidence-denominated, not calendar-only: 30 kept pages across 21 days,
-    /// and a challenger that beats the incumbent outright by the margin. The
-    /// Book does not rename anybody on a hunch.
+    /// This used to rename the reader by itself whenever the outgrowing check
+    /// passed. That made "You Have Outgrown It" a formality (refusing it did
+    /// nothing), and the two writers fought over the same fact. The rename is
+    /// now only ever the reader's yes on that page; this pass just records the
+    /// stretch, including for readers named before tenures were persisted.
     @MainActor
     func tendRole(now: Date = Date()) {
-        var tenures = vault.data.roleTenures ?? []
-        guard let index = tenures.lastIndex(where: { $0.isCurrent }),
-              let current = ReaderRoleRegistry.role(id: tenures[index].roleID) else { return }
-
-        let kept = (days + [today]).flatMap(\.capturedPages)
-        guard let successor = ReaderRoleRegistry.outgrownRole(
-            current: current,
-            keptPages: kept,
-            namedAt: tenures[index].namedAt,
-            now: now
-        ) else { return }
-
-        tenures[index].supersededAt = now
-        tenures.append(RoleTenure(roleID: successor.id, namedAt: now))
-        vault.data.roleTenures = tenures
+        guard let fact = selfFacts.last(where: { $0.questionID == ReaderRoleRegistry.roleFactID }),
+              let role = ReaderRoleRegistry.storedRole(in: fact) else { return }
+        let tenures = vault.data.roleTenures ?? []
+        guard !tenures.contains(where: { $0.isCurrent && $0.roleID == role.id }) else { return }
+        vault.data.roleTenures = ReaderRoleRegistry.tenures(tenures, adopting: role.id, at: fact.createdAt)
         vault.save()
-
-        // The name itself lives in the SelfFact the whole app reads.
-        if let existing = selfFacts.first(where: { $0.questionID == ReaderRoleRegistry.roleFactID }) {
-            let updated = SelfFact(
-                id: existing.id,
-                questionID: existing.questionID,
-                question: existing.question,
-                answer: successor.name,
-                bookTranslation: "The reader outgrew \(current.name) and is now \(successor.name). \(successor.gloss) Use the new name. The old one isn't a mistake: it was true, and then it stopped being.",
-                sensitivity: existing.sensitivity,
-                usePermission: existing.usePermission,
-                tags: existing.tags.filter { !$0.hasPrefix("role:") } + ["role:\(successor.id)", "outgrown:\(current.id)"],
-                createdAt: existing.createdAt,
-                updatedAt: now
-            )
-            try? BookDatabase.upsertSelfFact(updated)
-            selfFacts = (try? BookDatabase.selfFacts()) ?? selfFacts
-        }
-        statusMessage = "You've outgrown \(current.name). I've been watching it happen for a while and I'd rather say so than keep using a name that's stopped fitting."
-        surfaceRefreshDate = now
     }
 
     // MARK: - The Tale Grammar
@@ -18911,6 +18920,12 @@ struct ContentView: View {
 
     func saveSelfFactIfNeeded(surface: SurfacePage, answer: String) {
         guard surface.type == .aboutYou else { return }
+        // Keeping "You Have Outgrown It" is the yes. Whatever was written in
+        // the margin stays on the kept page; it is not the reader's new name.
+        if surface.payload.metadata["readerRoleOutgrown"] == "true" {
+            adoptOutgrownRole(from: surface)
+            return
+        }
         let trimmed = answer.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
@@ -20247,6 +20262,10 @@ struct ContentView: View {
     @discardableResult
     func prepareStoryPageIfPossible(force: Bool = false, draftOverride: SurfacePage? = nil) async -> Bool {
         let slot = SurfaceCadence.slotID(for: surfaceRefreshDate, hours: 4)
+        if let cached = generation.preparedStoryPageSurface,
+           !VignetteCorrespondence.stillReadable(cached, days: days, customCast: customCastMembers) {
+            generation.preparedStoryPageSurface = nil
+        }
         if force {
             guard !generation.isPreparingStoryPage, !localBrainTelemetry.isWorking else {
                 return false
@@ -20283,11 +20302,16 @@ struct ContentView: View {
         do {
             let prose: StoryPageProse
             #if NATIVE_LOCAL_BRAIN && canImport(MLXLLM) && canImport(MLXVLM) && canImport(MLXLMCommon) && canImport(MLXLMTokenizers) && canImport(MLXLMHFAPI) && canImport(MLX) && !targetEnvironment(simulator)
-            prose = try await MLXStoryPageWriter().write(surface: draft)
+            prose = try await MLXStoryPageWriter(days: days, customCast: customCastMembers).write(surface: draft)
             #else
             prose = try await FakeStoryPageWriter().write(surface: draft)
             #endif
-            generation.preparedStoryPageSurface = draft.preparedStoryPageCopy(prose: prose, slotID: slot)
+            let prepared = draft.preparedStoryPageCopy(prose: prose, slotID: slot)
+            guard VignetteCorrespondence.stillReadable(prepared, days: days, customCast: customCastMembers) else {
+                generation.preparedStoryPageSurface = nil
+                return false
+            }
+            generation.preparedStoryPageSurface = prepared
             surfaceRefreshDate = Date()
             generation.storyPageRecovery.recordSuccess()
             localBrainTelemetry.clearError()

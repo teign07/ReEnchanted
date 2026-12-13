@@ -210,6 +210,27 @@ final class LeafPresentationContractTests: XCTestCase {
         XCTAssertTrue(first.leafActivityPreview(from: first.payload.body).contains(dare.detail))
     }
 
+    /// The leaf sets the scene and names both readers. Printing the first
+    /// speech alone made one side look like the whole argument and pushed
+    /// "Take a side" onto a second leaf.
+    func testTwoReadingsLeafSetsTheSceneAndNamesBothReaders() {
+        let body = """
+        The page lay flat between them. "2 Coffees."
+
+        Zara Finch turned the page, her eyes flicking over the words like she was checking for hidden catches. "Two coffees. That's a small return. It proves you can find something solid."
+
+        Orion Blackthorn shook his head. "It's just a number."
+        """
+        let readings = page(.twoReadings, body: body,
+                            metadata: ["entityAName": "Zara Finch", "entityBName": "Orion Blackthorn"])
+        let preview = readings.leafActivityPreview(from: readings.payload.body)
+        XCTAssertTrue(preview.hasPrefix("The page lay flat between them."), preview)
+        XCTAssertFalse(preview.contains("hidden catches"), "no single speech on the leaf: \(preview)")
+        XCTAssertTrue(preview.contains("Zara Finch and Orion Blackthorn don't agree"), preview)
+        XCTAssertTrue(preview.hasSuffix(readings.leafUnfoldLine))
+        XCTAssertEqual(readings.leafInvitation?.title, "Take a side")
+    }
+
     func testALongOpeningIsCutBetweenSentences() {
         let sentence = "The lamp is on and the kettle's ticking as it cools down slowly. "
         let story = page(.narrativeOS, body: String(repeating: sentence, count: 12))

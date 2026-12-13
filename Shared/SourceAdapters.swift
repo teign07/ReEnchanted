@@ -235,6 +235,8 @@ struct BookSourceInputs: Equatable {
     var bleedFrontPages: [BleedFrontPageRecord] = []
     /// A week of papers as printed: what the Reader read, whether or not they kept it.
     var bleedPrintedPapers: [BleedPrintedPaper] = []
+    /// Captions and votes the Reader entered on the paper itself.
+    var bleedContestEntries: [BleedContestEntry] = []
     var preparedBleedEditionSurface: SurfacePage?
     var bookJump: BookJumpState = BookJumpState()
     var radio: RadioPlaybackState = .off
@@ -11137,7 +11139,8 @@ struct NarrativeOSPageSourceAdapter: BookPageSourceAdapter {
             inputs: inputs,
             now: now
         )
-        if let prepared = inputs.preparedStoryPageSurface {
+        if let prepared = inputs.preparedStoryPageSurface,
+           VignetteCorrespondence.stillReadable(prepared, days: inputs.days, customCast: inputs.customCastMembers) {
             return [Self.authorCapabilities(on: prepared)] + authored
         }
         var seenRecipes = Set<String>()
